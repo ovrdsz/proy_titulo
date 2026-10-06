@@ -1,0 +1,6 @@
+# Repos de aplicaciones (versionados por separado)
+proyecto_muni/
+proyecto_muni_backend/
+
+# Secretos locales
+.env
