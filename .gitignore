@@ -4,3 +4,6 @@ proyecto_muni_backend/
 
 # Secretos locales
 .env
+
+# Certificados HTTPS locales (mkcert): contienen claves privadas, no se commitean
+https/

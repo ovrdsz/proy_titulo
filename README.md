@@ -59,7 +59,8 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f backend
 
 Con el stack arriba:
 
-- Frontend: <http://localhost:3000>
+- Frontend: <http://localhost:3000> y (HTTPS para geolocalización)
+  <https://localhost:443>
 - API / Django admin: <http://localhost:8000/admin/>
 - Credenciales de demo (tras `seed_usuarios`): `admin@muni.cl / password123`.
 
@@ -90,6 +91,39 @@ Con el stack arriba:
    propios).
 4. `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build`.
 5. Opcional: `exec backend python manage.py seed_usuarios`.
+
+## HTTPS local (para geolocalización desde el teléfono)
+
+Los navegadores exigen HTTPS para pedir la ubicación del dispositivo. El stack
+levanta un proxy con certificado de una CA local creada con
+[mkcert](https://github.com/FiloSottile/mkcert) (servicio `caddy`, puerto 443).
+
+Secreto: todo el contenido de `./https/` (claves privadas incluidas) no se
+commitea (ver `.gitignore`).
+
+**Regenerar el certificado** (necesario si cambia la IP del PC):
+
+```powershell
+winget install -e --id FiloSottile.mkcert
+mkcert -install
+mkcert -cert-file https\cert.pem -key-file https\key.pem <IP-del-PC> localhost 127.0.0.1
+Copy-Item (Join-Path (mkcert -CAROOT) "rootCA.pem") https\rootCA.pem -Force
+```
+
+**Confiar la CA en el teléfono** (una vez por dispositivo):
+
+- **Android**: enviar `https/rootCA.pem` (correo/USB), luego Ajustes → Seguridad →
+  Instalar certificado → Certificado CA, y probar en Chrome abriendo
+  `https://<IP-del-PC>`.
+- **iPhone/iPad**: enviar `rootCA.pem` (AirDrop/correo), Ajustes → General →
+  VPN y administración de dispositivos → instalar el perfil, y activarlo en
+  Ajustes → General → Información → Configuración de confianza de certificados.
+
+Reiniciar el proxy tras regenerar el certificado:
+
+```powershell
+docker compose -f docker-compose.yml -f docker-compose.dev.yml restart caddy
+```
 
 ## Limitaciones conocidas
 
