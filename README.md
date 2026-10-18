@@ -48,6 +48,12 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
 # Datos de demo (usuarios, empresas) una vez que el stack está arriba
 docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python manage.py seed_usuarios
 
+# Tras cambiar package.json / package-lock.json del frontend: el volumen
+# frontend_node_modules conserva lo instalado, así que --build no basta.
+docker compose -f docker-compose.yml -f docker-compose.dev.yml rm -sf frontend
+docker volume rm muni_frontend_node_modules
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build frontend
+
 # Detener (conserva datos) / detener y borrar datos (destructivo)
 docker compose -f docker-compose.yml -f docker-compose.dev.yml down
 docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
@@ -79,6 +85,11 @@ Con el stack arriba:
   `/media/` sin infra extra (WhiteNoise resuelve el `/static/` del admin).
   No es un despliegue endurecido; para exposición pública real faltan HTTPS,
   secretos, `DEBUG=False` y servir media desde un proxy.
+- **Dependencias del frontend**: `node_modules` vive en el volumen
+  `muni_frontend_node_modules`, poblado al construir la imagen. Si cambia
+  `package.json`, `up --build` no lo actualiza (el volumen ya tiene contenido y
+  tapa el de la imagen): hay que borrar el volumen y recrear el servicio (ver
+  Comandos).
 - **Un stack a la vez**: el contenedor `muni_postgres` es el mismo que el del
   repo backend. No mantener ambos Compose corriendo en paralelo.
 
