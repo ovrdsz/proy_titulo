@@ -45,8 +45,10 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 # Producción: imágenes autocontenidas (next start / gunicorn + WhiteNoise)
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build
 
-# Datos de demo (usuarios, empresas) una vez que el stack está arriba
+# Datos de demo (usuarios, empresas, contratos y tickets) una vez que el stack está arriba
 docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python manage.py seed_usuarios
+docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python manage.py seed_contratos
+docker compose -f docker-compose.yml -f docker-compose.dev.yml exec backend python manage.py seed_tickets
 
 # Tras cambiar package.json / package-lock.json del frontend: el volumen
 # frontend_node_modules conserva lo instalado, así que --build no basta.
@@ -78,7 +80,8 @@ Con el stack arriba:
 - **Base de datos**: el servicio `db` reutiliza el volumen
   `proyecto_muni_backend_pgdata` creado por el `docker-compose.yml` del repo
   backend, para no duplicar datos. En máquinas nuevas se crea vacío y se rellena
-  con `migrate` (automático) + `seed_usuarios` (manual).
+  con `migrate` (automático) + `seed_usuarios`, `seed_contratos` y
+  `seed_tickets` (manuales, en ese orden).
 - **Media**: las fotografías se comparten con el host vía bind mount de
   `./proyecto_muni_backend/media` (mismo directorio que usa el flujo local).
 - **Variante prod**: pragmática de propósito — `DEBUG=True` permite servir
@@ -101,7 +104,8 @@ Con el stack arriba:
 3. `Copy-Item .env.example .env` (o copiar el `.env` existente con valores
    propios).
 4. `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build`.
-5. Opcional: `exec backend python manage.py seed_usuarios`.
+5. Opcional: `exec backend python manage.py seed_usuarios`, luego
+   `seed_contratos` y `seed_tickets`.
 
 ## HTTPS local (para geolocalización desde el teléfono)
 
