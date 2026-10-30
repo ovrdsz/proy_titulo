@@ -53,11 +53,13 @@ services:
       context: ./proyecto_muni
       args:
         BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
+        NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY:-}
     image: muni_frontend
     container_name: muni_frontend
     restart: unless-stopped
     environment:
       BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
+      NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY:-}
     depends_on:
       - backend
     ports:
