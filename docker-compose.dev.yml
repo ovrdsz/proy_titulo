@@ -6,6 +6,10 @@ services:
     volumes:
       - ./proyecto_muni_backend:/app
 
+  scheduler:
+    volumes:
+      - ./proyecto_muni_backend:/app
+
   frontend:
     build:
       target: dev

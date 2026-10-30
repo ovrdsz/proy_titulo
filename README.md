@@ -63,6 +63,10 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml down -v
 # Logs y estado
 docker compose -f docker-compose.yml -f docker-compose.dev.yml ps
 docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f backend
+docker compose -f docker-compose.yml -f docker-compose.dev.yml logs -f scheduler
+
+# Revisar vencimientos ahora (el scheduler también corre al iniciar y cada 24 h)
+docker compose -f docker-compose.yml -f docker-compose.dev.yml exec scheduler python manage.py marcar_vencidos
 ```
 
 Con el stack arriba:
@@ -95,6 +99,10 @@ Con el stack arriba:
   Comandos).
 - **Un stack a la vez**: el contenedor `muni_postgres` es el mismo que el del
   repo backend. No mantener ambos Compose corriendo en paralelo.
+- **Vencimientos**: el servicio `scheduler` ejecuta `marcar_vencidos` al
+  iniciar y cada 24 horas, después de esperar las migraciones. Si el comando
+  falla, el contenedor termina y Docker lo reinicia; el error queda en
+  `logs scheduler`.
 
 ## Probar en otra máquina
 
