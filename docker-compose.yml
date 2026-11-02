@@ -1,109 +1,23 @@
-name: muni
-
-x-backend-environment: &backend-environment
-  SECRET_KEY: ${SECRET_KEY:-django-insecure-dev}
-  DEBUG: ${DEBUG:-True}
-  ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
-  DB_NAME: ${DB_NAME:-muni}
-  DB_USER: ${DB_USER:-postgres}
-  DB_PASSWORD: ${DB_PASSWORD:-postgres}
-  DB_HOST: db
-  DB_PORT: 5432
-  CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
-  CONSULTA_EXTERNA_DIAS: ${CONSULTA_EXTERNA_DIAS:-30}
+name: muni-frontend
 
 services:
-  db:
-    image: postgres:18
-    container_name: muni_postgres
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${DB_NAME:-muni}
-      POSTGRES_USER: ${DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
-    ports:
-      - "${DB_PORT:-5432}:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-muni}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - muni
-
-  backend:
-    build:
-      context: ./proyecto_muni_backend
-    image: muni_backend
-    container_name: muni_backend
-    restart: unless-stopped
-    environment: *backend-environment
-    depends_on:
-      db:
-        condition: service_healthy
-    ports:
-      - "8000:8000"
-    volumes:
-      - ./proyecto_muni_backend/media:/app/media
-    networks:
-      - muni
-
-  # Ejecuta marcar_vencidos al iniciar y cada 24 horas. Espera las migraciones
-  # que aplica el backend y termina si el comando falla (Docker lo reinicia).
-  scheduler:
-    build:
-      context: ./proyecto_muni_backend
-    image: muni_backend
-    container_name: muni_scheduler
-    restart: unless-stopped
-    environment:
-      <<: *backend-environment
-      TZ: America/Santiago
-    depends_on:
-      db:
-        condition: service_healthy
-    command:
-      - sh
-      - -euc
-      - |
-        until python manage.py migrate --check; do
-          echo "Esperando migraciones del backend..."
-          sleep 5
-        done
-        while true; do
-          python manage.py marcar_vencidos
-          sleep 86400
-        done
-    networks:
-      - muni
-
   frontend:
     build:
-      context: ./proyecto_muni
+      context: .
       args:
-        BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
+        BACKEND_URL: ${BACKEND_URL:-http://muni-backend:8000}
         NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY:-}
     image: muni_frontend
-    container_name: muni_frontend
+    container_name: muni-frontend
     restart: unless-stopped
     environment:
-      BACKEND_URL: ${BACKEND_URL:-http://backend:8000}
+      BACKEND_URL: ${BACKEND_URL:-http://muni-backend:8000}
       NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY:-}
-    depends_on:
-      - backend
     ports:
       - "3000:3000"
     networks:
-      - muni
+      - red-muni
 
 networks:
-  muni:
-    driver: bridge
-
-volumes:
-  pgdata:
-    # Reutiliza el volumen creado por proyecto_muni_backend/docker-compose.yml.
-    # En otras máquinas este compose lo crea vacío automáticamente.
-    name: proyecto_muni_backend_pgdata
+  red-muni:
+    external: true

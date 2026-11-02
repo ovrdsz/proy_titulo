@@ -1,0 +1,21 @@
+import type { ReactNode } from "react";
+import { IconoOjo } from "@/components/iconos";
+import { Logo } from "@/components/logo";
+import { Chip } from "@/components/ui/chip";
+
+export default function ConsultaLayout({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-col bg-paper">
+      <header className="border-b border-ink-200/60 bg-surface/70 backdrop-blur">
+        <div className="mx-auto flex h-14 w-full max-w-2xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Logo size="sm" />
+          <Chip className="border-verde-200 bg-verde-50 text-verde-700">
+            <IconoOjo className="h-3 w-3" />
+            Consulta pública · solo lectura
+          </Chip>
+        </div>
+      </header>
+      {children}
+    </div>
+  );
+}

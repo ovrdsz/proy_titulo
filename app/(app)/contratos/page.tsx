@@ -1,0 +1,263 @@
+import Link from "next/link";
+import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
+import { EtiquetaPrioridad } from "@/components/badges/etiqueta-prioridad";
+import { IconoFlechaDerecha, IconoMas } from "@/components/iconos";
+import { Chip } from "@/components/ui/chip";
+import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
+import { BotonEnlace } from "@/components/ui/boton-enlace";
+import {
+  Tabla,
+  TablaCuerpo,
+  TablaCelda,
+  TablaEncabezado,
+  TablaCabecera,
+  TablaFila,
+} from "@/components/ui/tabla";
+import { formatearMonto } from "@/lib/contratos";
+import { listarContratos } from "@/lib/contratos-servidor";
+import { listarTickets } from "@/lib/tickets-servidor";
+
+export default async function ContratosPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ contrato?: string }>;
+}) {
+  const { contrato: contratoParam } = await searchParams;
+  const contratos = await listarContratos();
+  const contratoSeleccionado =
+    contratos.find((c) => c.codigo === contratoParam) ?? contratos[0];
+
+  const ticketsDelContrato = contratoSeleccionado
+    ? await obtenerTicketsDelContrato(contratoSeleccionado.codigo)
+    : { tickets: [], total: 0, pagina: 1, totalPaginas: 1 };
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13px] text-ink-500">
+          Catastro de contratos fiscalizados por la municipalidad.
+        </p>
+        <BotonEnlace icon={<IconoMas className="h-4 w-4" />} href="/contratos/nuevo">
+          Nuevo contrato
+        </BotonEnlace>
+      </div>
+
+      {contratos.length === 0 ? (
+        <Tarjeta className="p-6">
+          <p className="text-[13px] font-semibold text-ink-900">
+            No hay contratos registrados
+          </p>
+          <p className="mt-1 text-[12px] text-ink-500">
+            Crea el primer contrato para asociarlo a las empresas fiscalizadas.
+          </p>
+        </Tarjeta>
+      ) : (
+        <>
+          <Tarjeta className="tabla-admin overflow-hidden">
+            <TarjetaHeader
+              title="Contratos vigentes"
+              description={`${contratos.length} contratos en fiscalización`}
+            />
+            <TarjetaBody className="p-0">
+              <Tabla>
+                <TablaCabecera>
+                  <TablaFila>
+                    <TablaEncabezado>Código</TablaEncabezado>
+                    <TablaEncabezado>Nombre del contrato</TablaEncabezado>
+                    <TablaEncabezado>RUT empresa</TablaEncabezado>
+                    <TablaEncabezado>Empresa</TablaEncabezado>
+                    <TablaEncabezado>Inicio</TablaEncabezado>
+                    <TablaEncabezado>Término</TablaEncabezado>
+                    <TablaEncabezado>Respuesta</TablaEncabezado>
+                    <TablaEncabezado className="w-8" />
+                  </TablaFila>
+                </TablaCabecera>
+                <TablaCuerpo>
+                  {contratos.map((c) => (
+                    <TablaFila
+                      key={c.codigo}
+                      className={
+                        c.codigo === contratoSeleccionado.codigo
+                          ? "bg-verde-50/60"
+                          : ""
+                      }
+                    >
+                      <TablaCelda>
+                        <Link
+                          href={`/contratos?contrato=${c.codigo}`}
+                          className="font-mono text-[12px] font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
+                        >
+                          {c.codigo}
+                        </Link>
+                      </TablaCelda>
+                      <TablaCelda
+                        dataLabel="Nombre del contrato"
+                        title={c.nombre}
+                        className="max-w-72 whitespace-normal text-[13px] font-medium text-ink-800"
+                      >
+                        {c.nombre}
+                      </TablaCelda>
+                      <TablaCelda
+                        dataLabel="RUT empresa"
+                        className="text-[13px] tabular-nums text-ink-500"
+                      >
+                        {c.rutEmpresa}
+                      </TablaCelda>
+                      <TablaCelda
+                        dataLabel="Empresa"
+                        title={c.empresa}
+                        className="max-w-56 truncate text-[13px]"
+                      >
+                        {c.empresa}
+                      </TablaCelda>
+                      <TablaCelda
+                        dataLabel="Fecha de inicio"
+                        className="text-[13px] tabular-nums text-ink-500"
+                      >
+                        {c.fechaInicio}
+                      </TablaCelda>
+                      <TablaCelda
+                        dataLabel="Fecha de término"
+                        className="text-[13px] tabular-nums text-ink-500"
+                      >
+                        {c.fechaTermino}
+                      </TablaCelda>
+                      <TablaCelda dataLabel="Día de respuesta a ticket">
+                        <Chip className="border-ink-200 bg-ink-50 text-ink-600">
+                          {c.diaRespuestaTicket}{" "}
+                          {c.diaRespuestaTicket === 1 ? "día" : "días"}
+                        </Chip>
+                      </TablaCelda>
+                      <TablaCelda>
+                        <IconoFlechaDerecha className="h-4 w-4 text-ink-300" />
+                      </TablaCelda>
+                    </TablaFila>
+                  ))}
+                </TablaCuerpo>
+              </Tabla>
+            </TarjetaBody>
+          </Tarjeta>
+
+          <Tarjeta className="mt-4 overflow-hidden">
+            <TarjetaHeader
+              title={`Órdenes de compra · ${contratoSeleccionado.nombre}`}
+              description={`${contratoSeleccionado.codigo} · ${contratoSeleccionado.empresa}`}
+              action={
+                <div className="flex items-center gap-2">
+                  <Chip className="border-ink-200 bg-ink-50 text-ink-600">
+                    {contratoSeleccionado.ordenesCompra.length}{" "}
+                    {contratoSeleccionado.ordenesCompra.length === 1
+                      ? "orden"
+                      : "órdenes"}
+                  </Chip>
+                  <BotonEnlace
+                    variant="secondary"
+                    size="sm"
+                    icon={<IconoMas className="h-3.5 w-3.5" />}
+                    href={`/contratos/ordenes/nuevo?contrato=${contratoSeleccionado.codigo}`}
+                  >
+                    Nueva orden
+                  </BotonEnlace>
+                </div>
+              }
+            />
+            <TarjetaBody className="p-0">
+              <Tabla>
+                <TablaCabecera>
+                  <TablaFila>
+                    <TablaEncabezado>Código de la orden de compra</TablaEncabezado>
+                    <TablaEncabezado>Monto</TablaEncabezado>
+                    <TablaEncabezado>Fecha de la orden de compra</TablaEncabezado>
+                  </TablaFila>
+                </TablaCabecera>
+                <TablaCuerpo>
+                  {contratoSeleccionado.ordenesCompra.map((oc) => (
+                    <TablaFila key={oc.codigo}>
+                      <TablaCelda>
+                        <span className="font-mono text-[12px] font-medium text-ink-700">
+                          {oc.codigo}
+                        </span>
+                      </TablaCelda>
+                      <TablaCelda className="font-medium tabular-nums text-ink-900">
+                        {formatearMonto(oc.monto)}
+                      </TablaCelda>
+                      <TablaCelda className="text-[13px] tabular-nums text-ink-500">
+                        {oc.fecha}
+                      </TablaCelda>
+                    </TablaFila>
+                  ))}
+                  {contratoSeleccionado.ordenesCompra.length === 0 ? (
+                    <TablaFila>
+                      <TablaCelda
+                        colSpan={3}
+                        className="py-6 text-center text-[12px] text-ink-400"
+                      >
+                        Este contrato aún no tiene órdenes de compra.
+                      </TablaCelda>
+                    </TablaFila>
+                  ) : null}
+                </TablaCuerpo>
+              </Tabla>
+            </TarjetaBody>
+          </Tarjeta>
+
+          <Tarjeta className="mt-4 overflow-hidden">
+            <TarjetaHeader
+              title="Tickets del contrato"
+              description={`${ticketsDelContrato.total} tickets asociados`}
+            />
+            <TarjetaBody className="p-0">
+              <Tabla>
+                <TablaCabecera>
+                  <TablaFila>
+                    <TablaEncabezado>Código</TablaEncabezado>
+                    <TablaEncabezado>Estado</TablaEncabezado>
+                    <TablaEncabezado>Prioridad</TablaEncabezado>
+                    <TablaEncabezado>Fecha de creación</TablaEncabezado>
+                  </TablaFila>
+                </TablaCabecera>
+                <TablaCuerpo>
+                  {ticketsDelContrato.tickets.map((ticket) => (
+                    <TablaFila key={ticket.codigo}>
+                      <TablaCelda>
+                        <Link
+                          href={`/tickets/${ticket.codigo}`}
+                          className="font-mono text-[12px] font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
+                        >
+                          {ticket.codigo}
+                        </Link>
+                      </TablaCelda>
+                      <TablaCelda>
+                        <EtiquetaEstado estado={ticket.estado} />
+                      </TablaCelda>
+                      <TablaCelda>
+                        <EtiquetaPrioridad prioridad={ticket.prioridad} />
+                      </TablaCelda>
+                      <TablaCelda className="text-[13px] tabular-nums text-ink-500">
+                        {ticket.fechaCreacion}
+                      </TablaCelda>
+                    </TablaFila>
+                  ))}
+                  {ticketsDelContrato.tickets.length === 0 ? (
+                    <TablaFila>
+                      <TablaCelda
+                        colSpan={4}
+                        className="py-6 text-center text-[12px] text-ink-400"
+                      >
+                        Este contrato aún no tiene tickets de fiscalización.
+                      </TablaCelda>
+                    </TablaFila>
+                  ) : null}
+                </TablaCuerpo>
+              </Tabla>
+            </TarjetaBody>
+          </Tarjeta>
+        </>
+      )}
+    </>
+  );
+}
+
+async function obtenerTicketsDelContrato(codigo: string) {
+  return listarTickets({ contrato: codigo, page_size: 5 });
+}

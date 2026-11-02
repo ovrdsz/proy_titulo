@@ -1,0 +1,369 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MapaReferencial } from "@/components/mapa-simulado";
+import { GaleriaFotos } from "@/components/galeria-fotos";
+import { ListaAdjuntos } from "@/components/adjuntos";
+import {
+  IconoAlerta,
+  IconoCamara,
+  IconoVolver,
+  IconoCheckCircular,
+  IconoImprimir,
+  IconoLapiz,
+} from "@/components/iconos";
+import { EtiquetaPrioridad } from "@/components/badges/etiqueta-prioridad";
+import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
+import { AccionesTicket } from "@/components/acciones-ticket";
+import { BitacoraEnVivo } from "@/components/bitacora-en-vivo";
+import { BotonEnlaceConsulta } from "@/components/boton-enlace-consulta";
+import { ProveedorActuaciones } from "@/components/puente-actuaciones";
+import { Boton } from "@/components/ui/boton";
+import { BotonEnlace } from "@/components/ui/boton-enlace";
+import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
+import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
+import {
+  esAutorizado,
+  puedeCerrarTicket,
+  rolInterfaz,
+  verificarSesion,
+} from "@/lib/sesion";
+import { obtenerTicket } from "@/lib/tickets-servidor";
+import { formatearMonto } from "@/lib/contratos";
+import type { TicketConFotos } from "@/lib/tickets";
+
+function DatoMeta({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+        {label}
+      </p>
+      <p className="mt-0.5 text-[13px] font-medium text-ink-800">{value}</p>
+    </div>
+  );
+}
+
+function TarjetaVencimiento({
+  ticket,
+  className = "",
+}: {
+  ticket: TicketConFotos;
+  className?: string;
+}) {
+  const vencido = ticket.diasRestantes != null && ticket.diasRestantes < 0;
+  return (
+    <Tarjeta className={`p-5 text-center ${className}`}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+        {vencido ? "Vencido hace" : "Vence en"}
+      </p>
+      <p
+        className={`mt-1 text-5xl font-semibold tracking-tight tabular-nums ${
+          vencido ? "text-red-600" : "text-verde-700"
+        }`}
+      >
+        {ticket.diasRestantes != null ? Math.abs(ticket.diasRestantes) : "—"}
+      </p>
+      <p className="mt-1 text-xs text-ink-500">
+        {vencido ? "días desde el vencimiento" : "días hábiles restantes"}
+      </p>
+      <div className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-ink-50 px-3 py-2 text-[11px] text-ink-500">
+        {vencido ? (
+          <IconoAlerta className="h-3.5 w-3.5 text-red-500" />
+        ) : (
+          <IconoCheckCircular className="h-3.5 w-3.5 text-verde-700" />
+        )}
+        Plazo de {ticket.plazoDias} días · {ticket.fechaVencimiento}
+      </div>
+    </Tarjeta>
+  );
+}
+
+export default async function TicketDetallePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const ticket = await obtenerTicket(id);
+  if (!ticket) notFound();
+  const contrato = ticket.contratoDetalle;
+  const ordenesCompra = contrato?.ordenesCompra ?? [];
+  const vencido = ticket.diasRestantes != null && ticket.diasRestantes < 0;
+  const usuario = await verificarSesion();
+  const rol = rolInterfaz(usuario.rol);
+  const esSupervisor = rol === "empresa";
+  const esCreador = usuario.id === ticket.creadorId;
+  const puedeParticipar = puedeCerrarTicket(usuario.cargo, esCreador);
+  const puedeGenerarEnlace = esAutorizado(usuario.cargo);
+
+  return (
+    <ProveedorActuaciones>
+      <Link
+        href="/tickets"
+        className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 transition-colors hover:text-ink-800"
+      >
+        <IconoVolver className="h-3.5 w-3.5" />
+        Volver al listado
+      </Link>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <TarjetaVencimiento ticket={ticket} className="lg:hidden" />
+        <div className="min-w-0 space-y-6">
+          <Tarjeta className="p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-mono text-lg font-semibold tracking-tight text-ink-900">
+                  {ticket.codigo}
+                </span>
+                <EtiquetaEstado estado={ticket.estado} />
+                <EtiquetaPrioridad prioridad={ticket.prioridad} />
+              </div>
+              {esSupervisor ? null : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Boton
+                    variant="secondary"
+                    size="sm"
+                    icon={<IconoLapiz className="h-3.5 w-3.5" />}
+                  >
+                    Editar
+                  </Boton>
+                  {puedeGenerarEnlace ? (
+                    <BotonEnlaceConsulta codigo={ticket.codigo} />
+                  ) : null}
+                  <AccionesTicket
+                    codigo={ticket.codigo}
+                    estado={ticket.estado}
+                    puedeParticipar={puedeParticipar}
+                  />
+                </div>
+              )}
+            </div>
+            <p className="mt-3 text-sm leading-relaxed text-ink-700 wrap-break-word">
+              {ticket.descripcion}
+            </p>
+            <div className="mt-4 grid gap-x-6 gap-y-3 border-t border-ink-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+              <DatoMeta label="Número" value={`N° ${ticket.numero}`} />
+              <DatoMeta label="Empresa" value={ticket.empresa} />
+              <DatoMeta label="Área responsable" value={ticket.area} />
+              <DatoMeta label="Supervisor" value={ticket.supervisor} />
+              <DatoMeta label="Creado por" value={ticket.creador} />
+              <DatoMeta
+                label="Fecha de creación"
+                value={`${ticket.fechaCreacion} · ${ticket.horaCreacion}`}
+              />
+              <DatoMeta label="Plazo para subsanar" value={`${ticket.plazoDias} días hábiles`} />
+              <DatoMeta label="Fecha de vencimiento" value={ticket.fechaVencimiento} />
+              <DatoMeta label="Coordenadas" value={ticket.coordenadas} />
+            </div>
+            <div className="mt-4 rounded-lg border border-ink-100 bg-ink-50/70 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500">
+                  Progreso del plazo
+                </p>
+                <ChipVencimiento dias={ticket.diasRestantes ?? 0} />
+              </div>
+              <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-ink-200/60">
+                <div
+                  className={vencido ? "bg-rojo" : "bg-verde-600"}
+                  style={{ width: `${Math.max(0, Math.min(100, ((ticket.plazoDias - (ticket.diasRestantes ?? 0)) / ticket.plazoDias) * 100))}%` }}
+                />
+              </div>
+              <p className="mt-1.5 text-[11px] text-ink-400">
+                Registrada el {ticket.fechaCreacion} · vence el{" "}
+                {ticket.fechaVencimiento}
+              </p>
+            </div>
+          </Tarjeta>
+
+          {ticket.constanciaCierre ? (
+            <Tarjeta className="border-verde-100 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full border border-verde-100 bg-verde-50 text-verde">
+                    <IconoCheckCircular className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-[13px] font-semibold text-ink-900">
+                      Constancia de cierre y conformidad
+                    </p>
+                    <p className="text-[11px] text-ink-400">
+                      Conformidad otorgada por {ticket.constanciaCierre.quien} ·{" "}
+                      {ticket.constanciaCierre.cuando}
+                    </p>
+                  </div>
+                </div>
+                <EtiquetaEstado estado="SUBSANADO_CONFORME" />
+              </div>
+              <p className="mt-3 rounded-lg bg-ink-50/70 px-3 py-2.5 text-[13px] italic leading-relaxed text-ink-600 wrap-break-word">
+                “{ticket.constanciaCierre.comentario}”
+              </p>
+            </Tarjeta>
+          ) : null}
+
+          <Tarjeta>
+            <TarjetaHeader
+              title="Bitácora"
+              description="Registro cronológico de la observación"
+              action={
+                esSupervisor ? null : (
+                  <BotonEnlace
+                    href={`/tickets/${ticket.codigo}/imprimir`}
+                    variant="secondary"
+                    size="sm"
+                    icon={<IconoImprimir className="h-3.5 w-3.5" />}
+                  >
+                    Exportar PDF
+                  </BotonEnlace>
+                )
+              }
+            />
+            <TarjetaBody>
+              <BitacoraEnVivo
+                codigo={ticket.codigo}
+                eventosIniciales={ticket.actuaciones ?? []}
+                rol={rol}
+                estado={ticket.estado}
+                nombre={esSupervisor ? ticket.supervisor : usuario.nombre}
+                puedeRegistrar={esSupervisor || puedeParticipar}
+              />
+            </TarjetaBody>
+          </Tarjeta>
+        </div>
+
+        <div className="space-y-6">
+          <TarjetaVencimiento ticket={ticket} className="hidden lg:block" />
+
+          {contrato ? (
+            <Tarjeta>
+              <TarjetaHeader
+                title="Contrato asociado"
+                action={
+                  <Link
+                    href={`/contratos?contrato=${contrato.codigo}`}
+                    className="text-[11px] font-medium text-verde-700 transition-colors hover:text-verde-800"
+                  >
+                    Ver contrato
+                  </Link>
+                }
+              />
+              <TarjetaBody className="space-y-3">
+                <div>
+                  <p className="font-mono text-[11px] font-medium text-verde-700">
+                    {contrato.codigo}
+                  </p>
+                  <p className="mt-0.5 text-[13px] font-medium leading-snug text-ink-800">
+                    {contrato.nombre}
+                  </p>
+                  <p className="mt-1 text-[12px] text-ink-500">
+                    {contrato.empresa} · RUT {contrato.rutEmpresa}
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-ink-100 bg-ink-50/50 p-3 text-[11px]">
+                  <div>
+                    <p className="font-semibold uppercase tracking-wide text-ink-400">
+                      Inicio
+                    </p>
+                    <p className="mt-0.5 tabular-nums text-ink-700">
+                      {contrato.fechaInicio}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-semibold uppercase tracking-wide text-ink-400">
+                      Término
+                    </p>
+                    <p className="mt-0.5 tabular-nums text-ink-700">
+                      {contrato.fechaTermino}
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+                    Órdenes de compra asociadas
+                  </p>
+                  <ul className="divide-y divide-ink-100 rounded-lg border border-ink-100">
+                    {ordenesCompra.map((oc) => (
+                      <li
+                        key={oc.codigo}
+                        className="flex items-center justify-between px-3 py-2 text-[12px]"
+                      >
+                        <span className="font-mono text-ink-500">{oc.codigo}</span>
+                        <span className="font-medium tabular-nums text-ink-800">
+                          {formatearMonto(oc.monto)}
+                        </span>
+                      </li>
+                    ))}
+                    {ordenesCompra.length === 0 ? (
+                      <li className="px-3 py-2 text-[12px] text-ink-400">
+                        Sin órdenes de compra registradas.
+                      </li>
+                    ) : null}
+                  </ul>
+                </div>
+              </TarjetaBody>
+            </Tarjeta>
+          ) : (
+            <Tarjeta>
+              <TarjetaHeader title="Contrato asociado" />
+              <TarjetaBody>
+                <p className="font-mono text-[12px] text-ink-600">
+                  {ticket.contrato}
+                </p>
+                <p className="mt-1 text-[12px] text-ink-400">
+                  No se pudieron cargar los antecedentes del contrato.
+                </p>
+              </TarjetaBody>
+            </Tarjeta>
+          )}
+
+          <Tarjeta>
+            <TarjetaHeader
+              title="Fotografías iniciales"
+              description="Registradas al crear el ticket"
+            />
+            <TarjetaBody>
+              {ticket.fotos && ticket.fotos.length > 0 ? (
+                <GaleriaFotos fotos={ticket.fotos} />
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-ink-200 bg-ink-50/40 px-4 py-6 text-center">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-100 text-ink-400">
+                    <IconoCamara className="h-4 w-4" />
+                  </span>
+                  <p className="text-[12px] font-medium text-ink-500">
+                    Sin fotografías registradas
+                  </p>
+                  <p className="text-[11px] text-ink-400">
+                    Este ticket no tiene evidencia fotográfica adjunta.
+                  </p>
+                </div>
+              )}
+            </TarjetaBody>
+          </Tarjeta>
+
+          {ticket.adjuntos?.length ? (
+            <Tarjeta>
+              <TarjetaHeader
+                title="Antecedentes"
+                description="Documentos adjuntos al ticket"
+              />
+              <TarjetaBody>
+                <ListaAdjuntos adjuntos={ticket.adjuntos} />
+              </TarjetaBody>
+            </Tarjeta>
+          ) : null}
+
+          <Tarjeta>
+            <TarjetaHeader title="Ubicación" />
+            <TarjetaBody className="space-y-2">
+              <p className="text-[13px] font-medium text-ink-800">
+                {ticket.direccion}
+              </p>
+              <p className="text-[12px] text-ink-500">
+                {ticket.sector} · {ticket.referencia}
+              </p>
+              <MapaReferencial coords={ticket.coordenadas} />
+            </TarjetaBody>
+          </Tarjeta>
+        </div>
+      </div>
+    </ProveedorActuaciones>
+  );
+}

@@ -1,0 +1,106 @@
+import type { TicketEstado } from "./datos/tipos";
+import { formatearRelativo } from "./tickets";
+
+export type TipoNotificacion =
+  | "CREACION"
+  | "RESPUESTA"
+  | "COMENTARIO"
+  | "SOLICITUD_SUBSANACION"
+  | "CONFORMIDAD"
+  | "CIERRE"
+  | "REAPERTURA"
+  | "VENCIMIENTO";
+
+export interface NotificacionDTO {
+  id: number;
+  tipo: TipoNotificacion;
+  texto: string;
+  leida: boolean;
+  fecha_creacion: string;
+  ticket: { codigo: string; estado: TicketEstado };
+}
+
+export interface PaginaNotificacionesDTO {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  no_leidas: number;
+  results: NotificacionDTO[];
+}
+
+export interface NotificacionResumen {
+  id: number;
+  tipo: TipoNotificacion;
+  codigo: string;
+  texto: string;
+  leida: boolean;
+  cuando: string;
+}
+
+export interface ResumenNotificaciones {
+  noLeidas: number;
+  total: number;
+  notificaciones: NotificacionResumen[];
+}
+
+export const PUNTO_NOTIFICACION: Record<TipoNotificacion, string> = {
+  CREACION: "bg-azul",
+  RESPUESTA: "bg-amarillo",
+  COMENTARIO: "bg-ink-400",
+  SOLICITUD_SUBSANACION: "bg-rojo",
+  CONFORMIDAD: "bg-verde",
+  CIERRE: "bg-verde",
+  REAPERTURA: "bg-azul",
+  VENCIMIENTO: "bg-rojo",
+};
+
+export function mapearNotificacion(
+  dto: NotificacionDTO,
+  ahora: Date = new Date(),
+): NotificacionResumen {
+  return {
+    id: dto.id,
+    tipo: dto.tipo,
+    codigo: dto.ticket.codigo,
+    texto: dto.texto,
+    leida: dto.leida,
+    cuando: formatearRelativo(dto.fecha_creacion, ahora),
+  };
+}
+
+export function resumirNotificaciones(
+  pagina: PaginaNotificacionesDTO,
+  ahora: Date = new Date(),
+): ResumenNotificaciones {
+  return {
+    noLeidas: pagina.no_leidas,
+    total: pagina.count,
+    notificaciones: pagina.results.map((dto) => mapearNotificacion(dto, ahora)),
+  };
+}
+
+// El sondeo trae solo la primera página: se refresca esa y se conservan las
+// notificaciones ya cargadas más abajo, para no perder el scroll.
+export function fusionarPrimeraPagina(
+  actuales: NotificacionResumen[],
+  nuevas: NotificacionResumen[],
+): NotificacionResumen[] {
+  const refrescadas = new Set(nuevas.map((n) => n.id));
+  const anteriores = actuales.filter((n) => !refrescadas.has(n.id));
+  return [...nuevas, ...anteriores];
+}
+
+// Al pedir la página siguiente solo se anexan las notificaciones nuevas,
+// evitando duplicados por id.
+export function anexarPagina(
+  actuales: NotificacionResumen[],
+  nuevas: NotificacionResumen[],
+): NotificacionResumen[] {
+  const cargadas = new Set(actuales.map((n) => n.id));
+  return [...actuales, ...nuevas.filter((n) => !cargadas.has(n.id))];
+}
+
+export function formatearContador(noLeidas: number): string {
+  if (noLeidas <= 0) return "";
+  return noLeidas > 9 ? "9+" : String(noLeidas);
+}

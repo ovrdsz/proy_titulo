@@ -1,0 +1,295 @@
+import Link from "next/link";
+import { FiltrosDashboard } from "@/components/filtros-dashboard";
+import { GraficoBarras, BarraDistribucion } from "@/components/graficos";
+import {
+  IconoAlerta,
+  IconoFlechaDerecha,
+  IconoReloj,
+  IconoOjo,
+  IconoTicket,
+} from "@/components/iconos";
+import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
+import { TarjetaIndicador } from "@/components/tarjeta-indicador";
+import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
+import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
+import { type SegmentoDistribucion } from "@/lib/datos";
+import { listarAreas, listarSupervisores } from "@/lib/admin-servidor";
+import { listarEmpresas } from "@/lib/contratos-servidor";
+import { obtenerResumenTickets } from "@/lib/tickets-servidor";
+import { listarActuacionesRecientes } from "@/lib/actuaciones-servidor";
+import {
+  DIAS_POR_VENCER,
+  construirQueryTickets,
+  fechaISO,
+  filtrosTicketsDesdeDashboard,
+  formatearPromedioDias,
+  hoyEnSantiago,
+  normalizarPeriodo,
+  sumarDiasHabiles,
+  type FiltrosTickets,
+  type FiltrosDashboard as ValoresFiltrosDashboard,
+} from "@/lib/tickets";
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = (await searchParams) ?? {};
+  const valor = (clave: string) => {
+    const dato = params[clave];
+    return typeof dato === "string" ? dato : "";
+  };
+
+  const filtros: ValoresFiltrosDashboard = {
+    periodo: normalizarPeriodo(valor("periodo")),
+    empresa: valor("empresa"),
+    area: valor("area"),
+    estado: valor("estado"),
+    supervisor: valor("supervisor"),
+  };
+
+  const [
+    {
+      total,
+      porEstado,
+      porMes,
+      porVencer,
+      proximosVencer,
+      respondidos,
+      tiempoRespuesta,
+      tiempoCierre,
+    },
+    actividad,
+    empresas,
+    areas,
+    supervisores,
+  ] = await Promise.all([
+    obtenerResumenTickets(filtrosTicketsDesdeDashboard(filtros)),
+    listarActuacionesRecientes(),
+    listarEmpresas(),
+    listarAreas(),
+    listarSupervisores(),
+  ]);
+
+  const segmentos: SegmentoDistribucion[] = [
+    { label: "Abiertos", valor: porEstado.ABIERTO, color: "bg-azul" },
+    {
+      label: "Respondidos",
+      valor: porEstado.RESPONDIDO,
+      color: "bg-amarillo",
+    },
+    {
+      label: "Requiere nueva subsanación",
+      valor: porEstado.REQUIERE_NUEVA_SUBSANACION,
+      color: "bg-rojo-300",
+    },
+    { label: "Vencidos", valor: porEstado.VENCIDO, color: "bg-rojo" },
+    {
+      label: "Subsanados conforme",
+      valor: porEstado.SUBSANADO_CONFORME,
+      color: "bg-verde",
+    },
+    { label: "Cerrados", valor: porEstado.CERRADO, color: "bg-ink-200" },
+  ];
+
+  // Los KPI llevan al listado con los filtros del dashboard; el estado lo fija
+  // cada tarjeta según su propia cuenta.
+  const sinEstado = { ...filtrosTicketsDesdeDashboard(filtros), estado: "" };
+  const enlaceTickets = (extra: FiltrosTickets = {}) =>
+    `/tickets${construirQueryTickets({ ...sinEstado, ...extra })}`;
+  const hoy = hoyEnSantiago();
+  const enlacePorVencer = enlaceTickets({
+    vencimiento_desde: fechaISO(hoy),
+    vencimiento_hasta: sumarDiasHabiles(hoy, DIAS_POR_VENCER),
+  });
+
+  const secundarios: { label: string; value: string; detalle?: string }[] = [
+    { label: "Abiertos", value: String(porEstado.ABIERTO) },
+    {
+      label: "Respondidos",
+      value: String(respondidos),
+      detalle: "Con al menos una respuesta en el historial",
+    },
+    {
+      label: "Requiere nueva subsanación",
+      value: String(porEstado.REQUIERE_NUEVA_SUBSANACION),
+    },
+    {
+      label: "Subsanados conforme",
+      value: String(porEstado.SUBSANADO_CONFORME),
+    },
+    { label: "Cerrados", value: String(porEstado.CERRADO) },
+    {
+      label: "Tiempo promedio de respuesta",
+      value: formatearPromedioDias(tiempoRespuesta),
+      detalle: `${tiempoRespuesta.muestra} tickets con respuesta`,
+    },
+    {
+      label: "Tiempo promedio de cierre",
+      value: formatearPromedioDias(tiempoCierre),
+      detalle: `${tiempoCierre.muestra} tickets cerrados`,
+    },
+  ];
+
+  return (
+    <>
+      <FiltrosDashboard
+        filtros={filtros}
+        catalogos={{
+          empresas,
+          areas: areas.filter((area) => area.activa).map((area) => area.nombre),
+          supervisores: supervisores.map((supervisor) => supervisor.nombre),
+        }}
+      />
+
+      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <TarjetaIndicador
+          label="Total de tickets"
+          value={String(total)}
+          icon={<IconoTicket className="h-4 w-4" />}
+          href={enlaceTickets()}
+        />
+        <TarjetaIndicador
+          label="Pendientes de revisión"
+          value={String(porEstado.RESPONDIDO)}
+          detail="Respuesta de la empresa sin revisar"
+          icon={<IconoOjo className="h-4 w-4" />}
+          tone="amarillo"
+          href={enlaceTickets({ estado: "RESPONDIDO" })}
+        />
+        <TarjetaIndicador
+          label="Vencidos"
+          value={String(porEstado.VENCIDO)}
+          detail="Plazo vencido, ticket sin cerrar"
+          icon={<IconoAlerta className="h-4 w-4" />}
+          tone="rojo"
+          href={enlaceTickets({ estado: "VENCIDO" })}
+        />
+        <TarjetaIndicador
+          label="Por vencer"
+          value={String(porVencer)}
+          detail={`Próximos ${DIAS_POR_VENCER} días hábiles`}
+          icon={<IconoReloj className="h-4 w-4" />}
+          href={enlacePorVencer}
+        />
+      </div>
+
+      <Tarjeta className="mt-4">
+        <TarjetaHeader
+          title="Indicadores de gestión"
+          description="Conteos por estado y tiempos promedio del periodo filtrado"
+        />
+        <TarjetaBody>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 xl:grid-cols-7">
+            {secundarios.map((item) => (
+              <div key={item.label} className="flex min-w-0 flex-col">
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400 break-words">
+                  {item.label}
+                </dt>
+                <dd
+                  className="mt-auto pt-1 text-[17px] font-semibold tabular-nums text-ink-900"
+                  title={item.detalle}
+                >
+                  {item.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </TarjetaBody>
+      </Tarjeta>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-3">
+        <Tarjeta className="flex flex-col lg:col-span-2">
+          <TarjetaHeader
+            title="Tickets creados por mes"
+            description="Evolución mensual de observaciones registradas"
+          />
+          <TarjetaBody className="flex flex-1 flex-col">
+            <GraficoBarras datos={porMes} />
+          </TarjetaBody>
+        </Tarjeta>
+        <Tarjeta>
+          <TarjetaHeader
+            title="Plazos críticos"
+            description="Los plazos más próximos, vencidos primero"
+          />
+          <TarjetaBody className="space-y-2 p-3">
+            {proximosVencer.map((t) => (
+              <Link
+                key={t.codigo}
+                href={`/tickets/${t.codigo}`}
+                className="flex items-center justify-between gap-3 rounded-lg border border-ink-100 px-3 py-2.5 transition-colors hover:border-verde-200 hover:bg-verde-50/40"
+              >
+                <div className="min-w-0">
+                  <p className="font-mono text-[12px] font-medium text-verde-700">
+                    {t.codigo}
+                  </p>
+                  <p className="truncate text-[11px] text-ink-400">
+                    {t.empresa}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {t.diasRestantes != null ? (
+                    <ChipVencimiento dias={t.diasRestantes} />
+                  ) : null}
+                  <IconoFlechaDerecha className="h-3.5 w-3.5 text-ink-300" />
+                </div>
+              </Link>
+            ))}
+            {proximosVencer.length === 0 ? (
+              <p className="px-1 py-2 text-xs text-ink-400">
+                No hay tickets con plazo pendiente.
+              </p>
+            ) : null}
+          </TarjetaBody>
+        </Tarjeta>
+      </div>
+
+      <div className="mt-4 grid gap-4 lg:grid-cols-5">
+        <Tarjeta className="lg:col-span-2">
+          <TarjetaHeader
+            title="Distribución por estado"
+            description="Composición de la cartera actual"
+          />
+          <TarjetaBody>
+            <BarraDistribucion segmentos={segmentos} />
+          </TarjetaBody>
+        </Tarjeta>
+        <Tarjeta className="lg:col-span-3">
+          <TarjetaHeader
+            title="Actividad reciente"
+            description="Últimos movimientos de la bitácora"
+          />
+          <TarjetaBody className="space-y-3">
+            {actividad.map((a) => (
+              <Link
+                key={a.id}
+                href={`/tickets/${a.codigo}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-100 px-3 py-2.5 transition-colors hover:border-ink-200 hover:bg-ink-50/60"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="font-mono text-[12px] font-medium text-ink-700">
+                    {a.codigo}
+                  </span>
+                  <p className="truncate text-[12px] text-ink-500">{a.texto}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <EtiquetaEstado estado={a.estado} />
+                  <span className="text-[11px] tabular-nums text-ink-400">
+                    {a.cuando}
+                  </span>
+                </div>
+              </Link>
+            ))}
+            {actividad.length === 0 ? (
+              <p className="px-1 py-2 text-xs text-ink-400">
+                Sin movimientos recientes en la bitácora.
+              </p>
+            ) : null}
+          </TarjetaBody>
+        </Tarjeta>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,28 @@
+import { Logo } from "@/components/logo";
+import { Tarjeta } from "@/components/ui/tarjeta";
+import { FormularioLogin } from "@/components/auth/formulario-login";
+
+export default function LoginPage() {
+  return (
+    <div className="relative flex min-h-dvh items-center justify-center px-4">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(1100px_480px_at_50%_0%,rgba(14,112,72,0.15),transparent_60%)] dark:bg-[radial-gradient(1100px_480px_at_50%_0%,rgba(75,193,141,0.07),transparent_60%)]" />
+      <div className="relative w-full max-w-sm">
+        <div className="login-entrada mb-6 flex flex-col items-center text-center">
+          <Logo size="lg" showName={false} />
+          <h1 className="mt-4 text-xl font-semibold tracking-tight text-ink-900">
+            Fiscalización de Contratos
+          </h1>
+          <p className="mt-1 text-[13px] text-ink-500">
+            Sistema de gestión de tickets · Municipalidad
+          </p>
+        </div>
+        <Tarjeta className="login-entrada login-entrada-2 p-6">
+          <FormularioLogin />
+        </Tarjeta>
+        <p className="login-entrada login-entrada-3 mt-6 text-center text-[11px] text-ink-500">
+          Departamento de Fiscalización · Ilustre Municipalidad
+        </p>
+      </div>
+    </div>
+  );
+}

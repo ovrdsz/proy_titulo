@@ -1,0 +1,884 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *):not(.forzar-claro, .forzar-claro *));
+
+:root {
+  --background: #f7f7f3;
+  --foreground: #1c231b;
+  color-scheme: light;
+}
+
+.dark {
+  --background: #0f1211;
+  --foreground: #f0f3f0;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  --color-verde: #0e7048;
+  --color-verde-50: #e8f4ec;
+  --color-verde-100: #cbe7d6;
+  --color-verde-200: #a1d3b6;
+  --color-verde-300: #6dbb94;
+  --color-verde-400: #3ba073;
+  --color-verde-500: #1a875c;
+  --color-verde-600: #0e7048;
+  --color-verde-700: #0c5b3b;
+  --color-verde-750: #0a5335;
+  --color-verde-800: #084630;
+  --color-verde-900: #06382a;
+
+  --color-ink-50: #f5f6f3;
+  --color-ink-100: #e8eae5;
+  --color-ink-200: #d4d8d1;
+  --color-ink-300: #b2b7af;
+  --color-ink-400: #6c736a;
+  --color-ink-500: #5c635a;
+  --color-ink-600: #484f46;
+  --color-ink-700: #373e35;
+  --color-ink-800: #282f26;
+  --color-ink-900: #1c231b;
+  --color-ink-950: #121811;
+
+  --color-paper: #f7f7f3;
+  --color-surface: #ffffff;
+
+  --color-azul: #14567f;
+  --color-azul-50: #e6f0f7;
+  --color-azul-100: #c9dff0;
+
+  --color-rojo: #9e2222;
+  --color-rojo-50: #fbeaea;
+  --color-rojo-100: #f3cdcd;
+  --color-rojo-300: #d98f8f;
+  --color-rojo-700: #8a1c1c;
+
+  --color-amarillo: #7d6408;
+  --color-amarillo-50: #faf3d7;
+  --color-amarillo-100: #f0e2a8;
+
+  --color-red-50: #fdeceb;
+  --color-red-200: #eeb3b0;
+  --color-red-500: #d34a41;
+  --color-red-600: #c0392f;
+  --color-red-700: #a02a24;
+  --color-red-800: #86221d;
+  --color-red-900: #6d1b17;
+
+  --color-amber-50: #fbf3d9;
+  --color-amber-200: #ecdca4;
+  --color-amber-500: #a08014;
+  --color-amber-600: #8a6d05;
+  --color-amber-700: #6f5604;
+
+  --shadow-tarjeta: 0 1px 2px rgb(18 24 16 / 0.05);
+  --shadow-panel:
+    0 12px 32px -12px rgb(18 24 16 / 0.18),
+    0 2px 8px rgb(18 24 16 / 0.06);
+  --shadow-drawer: 8px 0 24px rgb(18 24 16 / 0.18);
+}
+
+.dark {
+  --color-paper: #0f1211;
+  --color-surface: #171a19;
+
+  /* Neutros puros: sin tinte verde en fondos, textos ni bordes */
+  --color-ink-50: #1d211f;
+  --color-ink-100: #262a28;
+  --color-ink-200: #353b38;
+  --color-ink-300: #596059;
+  --color-ink-400: #8b928b;
+  --color-ink-500: #a2a9a2;
+  --color-ink-600: #bcc3bc;
+  --color-ink-700: #d3d9d3;
+  --color-ink-800: #e6eae6;
+  --color-ink-900: #f0f3f0;
+  --color-ink-950: #fafbfa;
+
+  --color-verde: #4bc18d;
+  --color-verde-50: #0c2a1d;
+  --color-verde-100: #103d2a;
+  --color-verde-200: #144e35;
+  --color-verde-300: #196445;
+  --color-verde-400: #22805a;
+  --color-verde-500: #2f9d70;
+  --color-verde-600: #1c8158;
+  --color-verde-700: #52bd8f;
+  --color-verde-750: #1e8257;
+  --color-verde-800: #86d3ab;
+  --color-verde-900: #b6e9cd;
+
+  --color-azul: #63aede;
+  --color-azul-50: #0f2432;
+  --color-azul-100: #16344c;
+
+  --color-rojo: #e2685f;
+  --color-rojo-50: #2e1413;
+  --color-rojo-100: #451d1c;
+  --color-rojo-300: #b36460;
+  --color-rojo-700: #8a1c1c;
+
+  --color-amarillo: #d9c352;
+  --color-amarillo-50: #2a2511;
+  --color-amarillo-100: #40381a;
+
+  --color-red-50: #361816;
+  --color-red-200: #5c2622;
+  --color-red-500: #e8837e;
+  --color-red-600: #e06a65;
+  --color-red-700: #f19a95;
+  --color-red-800: #8f2722;
+  --color-red-900: #7a201c;
+
+  --color-amber-50: #333119;
+  --color-amber-200: #45411f;
+  --color-amber-500: #c2bb3a;
+  --color-amber-600: #d9c352;
+  --color-amber-700: #e0da6a;
+
+  --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-panel:
+    0 12px 32px -12px rgb(0 0 0 / 0.6),
+    0 2px 8px rgb(0 0 0 / 0.4);
+  --shadow-drawer: 8px 0 24px rgb(0 0 0 / 0.5);
+}
+
+/* Isla clara dentro de un documento oscuro: reaplica la paleta base en el
+   subárbol para que un panel claro (p. ej. la vista de impresión) no dependa
+   del resto de la página ni apague el tema oscuro fuera de él. */
+.forzar-claro {
+  --background: #f7f7f3;
+  --foreground: #1c231b;
+  color-scheme: light;
+
+  --color-paper: #f7f7f3;
+  --color-surface: #ffffff;
+
+  --color-ink-50: #f5f6f3;
+  --color-ink-100: #e8eae5;
+  --color-ink-200: #d4d8d1;
+  --color-ink-300: #b2b7af;
+  --color-ink-400: #6c736a;
+  --color-ink-500: #5c635a;
+  --color-ink-600: #484f46;
+  --color-ink-700: #373e35;
+  --color-ink-800: #282f26;
+  --color-ink-900: #1c231b;
+  --color-ink-950: #121811;
+
+  --color-verde: #0e7048;
+  --color-verde-50: #e8f4ec;
+  --color-verde-100: #cbe7d6;
+  --color-verde-200: #a1d3b6;
+  --color-verde-300: #6dbb94;
+  --color-verde-400: #3ba073;
+  --color-verde-500: #1a875c;
+  --color-verde-600: #0e7048;
+  --color-verde-700: #0c5b3b;
+  --color-verde-750: #0a5335;
+  --color-verde-800: #084630;
+  --color-verde-900: #06382a;
+
+  --color-azul: #14567f;
+  --color-azul-50: #e6f0f7;
+  --color-azul-100: #c9dff0;
+
+  --color-rojo: #9e2222;
+  --color-rojo-50: #fbeaea;
+  --color-rojo-100: #f3cdcd;
+  --color-rojo-300: #d98f8f;
+  --color-rojo-700: #8a1c1c;
+
+  --color-amarillo: #7d6408;
+  --color-amarillo-50: #faf3d7;
+  --color-amarillo-100: #f0e2a8;
+
+  --color-red-50: #fdeceb;
+  --color-red-200: #eeb3b0;
+  --color-red-500: #d34a41;
+  --color-red-600: #c0392f;
+  --color-red-700: #a02a24;
+  --color-red-800: #86221d;
+  --color-red-900: #6d1b17;
+
+  --color-amber-50: #fbf3d9;
+  --color-amber-200: #ecdca4;
+  --color-amber-500: #a08014;
+  --color-amber-600: #8a6d05;
+  --color-amber-700: #6f5604;
+
+  --shadow-tarjeta: 0 1px 2px rgb(18 24 16 / 0.05);
+  --shadow-panel:
+    0 12px 32px -12px rgb(18 24 16 / 0.18),
+    0 2px 8px rgb(18 24 16 / 0.06);
+  --shadow-drawer: 8px 0 24px rgb(18 24 16 / 0.18);
+}
+
+/* Reserva siempre el espacio de la barra de desplazamiento vertical para
+   que, al abrir un panel de filtros desplegable (que alarga la página), la
+   topbar y el contenido no se corran horizontalmente. */
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Entrada del contenido al navegar entre páginas.
+   Siempre animada en todo equipo, incluso con "reducir movimiento"
+   activo en el sistema: es sutil (180 ms, 4 px) y el usuario la pidió
+   explícitamente; el resto de las animaciones sí respeta la preferencia. */
+@keyframes pagina-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pagina-entrada {
+  animation: pagina-entrada 0.18s ease-out;
+}
+
+/* Entrada de la vista de login: un solo momento escalonado (encabezado,
+   tarjeta y pie). Se anima en todo equipo, incluso con "reducir movimiento"
+   activo, igual que `pagina-entrada`: es breve y sutil, y así se pidió. */
+@keyframes login-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-entrada {
+  animation: login-entrada 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Escalona el encabezado (sin retraso), la tarjeta y el pie. */
+.login-entrada-2 {
+  animation-delay: 80ms;
+}
+
+.login-entrada-3 {
+  animation-delay: 160ms;
+}
+
+/* Error del login: se repite en cada intento fallido (el componente remonta
+   el aviso con una clave distinta por envío). */
+@keyframes login-error {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.login-error {
+  animation: login-error 0.2s ease-out both;
+}
+
+/* Entrada de un evento recién agregado a la bitácora */
+/* La bitácora anima su contenido en todo equipo, incluso con
+   "reducir movimiento" activado en el sistema: es su comportamiento
+   característico y el usuario lo pidió explícitamente. */
+@keyframes evento-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.evento-entrada {
+  animation: evento-entrada 0.28s ease-out;
+}
+
+/* Resaltado temporal de cada evento recién agregado a la bitácora */
+@keyframes evento-destacado {
+  0% {
+    background-color: var(--color-verde-50);
+    box-shadow: 0 0 0 2px var(--color-verde-100);
+  }
+  100% {
+    background-color: var(--color-surface);
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.evento-destacado .tarjeta-evento {
+  animation: evento-destacado 2s ease-out forwards;
+}
+
+/* Modal de acciones del ticket: entrada y salida del fondo y del panel.
+   Las salidas usan "forwards" para mantener el estado final hasta que el
+   componente se desmonta. */
+@keyframes modal-fondo-entrada {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-panel-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modal-fondo-salida {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-panel-salida {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+}
+
+.modal-fondo {
+  animation: modal-fondo-entrada 0.2s ease-out;
+}
+
+.modal-panel {
+  animation: modal-panel-entrada 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.modal-fondo-salida {
+  animation: modal-fondo-salida 0.22s ease-in-out forwards;
+}
+
+.modal-panel-salida {
+  animation: modal-panel-salida 0.22s ease-in-out forwards;
+}
+
+/* Confirmación visual de éxito: insignia circular que crece con rebote y
+   tick que se dibuja, más la entrada escalonada del texto. */
+@keyframes insignia-exito-entrada {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes insignia-exito-trazo {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes exito-texto {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.insignia-exito {
+  animation: insignia-exito-entrada 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.insignia-exito-trazo {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: insignia-exito-trazo 0.45s ease-out 0.18s forwards;
+}
+
+.exito-aparece {
+  animation: exito-texto 0.3s ease-out both;
+}
+
+/* Estas animaciones se mantienen en todo equipo, incluso con "reducir
+   movimiento" activo en el sistema. Motivo: en PC con esa preferencia
+   (Windows con "efectos de animación" desactivados, `prefers-reduced-motion:
+   reduce` en el navegador) no se veía ninguna animación y el usuario las pidió
+   explícitamente. Es la misma decisión ya tomada para `pagina-entrada` y para
+   las animaciones de la bitácora; son breves y sutiles. */
+
+/* Botón de notificaciones: sacudida de la campana al abrir el panel y
+   entrada del panel. Se animan en todo equipo, incluso con "reducir
+   movimiento" activo: en esta máquina (Windows con los efectos de animación
+   desactivados) esa preferencia siempre está activa y no se vería ninguna.
+   Es la misma decisión ya tomada para `pagina-entrada` y para las animaciones
+   de la bitácora; son breves y sutiles. */
+@keyframes campana-sacudida {
+  0% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-12deg);
+  }
+  30% {
+    transform: rotate(10deg);
+  }
+  45% {
+    transform: rotate(-6deg);
+  }
+  60% {
+    transform: rotate(3deg);
+  }
+  75% {
+    transform: rotate(-1.5deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes notificaciones-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.campana-sacudida {
+  animation: campana-sacudida 0.5s ease-in-out;
+}
+
+.notificaciones-entrada {
+  animation: notificaciones-entrada 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Panel de filtros desplegable: la altura se transiciona con
+   `grid-template-rows` (0fr → 1fr), que sí permite animar hacia el alto
+   automático del contenido. Se anima en todo equipo, incluso con "reducir
+   movimiento" activo, igual que `pagina-entrada` y las animaciones de la
+   bitácora y las notificaciones. */
+.filtros-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease-out;
+}
+
+.filtros-panel-abierto {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* Formulario de administración: se despliega y se pliega con el mismo
+   efecto que el panel de filtros del dashboard. Usa animaciones (no
+   transiciones) porque el formulario se monta y desmonta; la salida lleva
+   `forwards` para mantener el estado final hasta el desmontaje. Se anima en
+   todo equipo, igual que el resto de las animaciones del proyecto. */
+@keyframes form-admin-entrada {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@keyframes form-admin-salida {
+  from {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+.form-admin {
+  display: grid;
+}
+
+.form-admin-entrada {
+  animation: form-admin-entrada 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.form-admin-salida {
+  animation: form-admin-salida 0.2s ease-in-out forwards;
+}
+
+/* Scroll horizontal de tablas: scrollbar sutil que siga el tema */
+.overflow-x-auto {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-400) transparent;
+}
+
+.overflow-x-auto::-webkit-scrollbar {
+  height: 8px;
+}
+
+.overflow-x-auto::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.overflow-x-auto::-webkit-scrollbar-thumb {
+  background: var(--color-ink-400);
+  border-radius: 999px;
+}
+
+/* Tablas del panel de administración: bajo `sm` cada fila se apila como ficha.
+   La primera columna (sin `data-label`) es el título, la última celda son las
+   acciones y las demás se muestran como etiqueta/valor usando el `data-label`
+   de la columna. En escritorio la tabla se mantiene igual. */
+@media (max-width: 639px) {
+  .tabla-admin table,
+  .tabla-admin thead,
+  .tabla-admin tbody,
+  .tabla-admin tr,
+  .tabla-admin th,
+  .tabla-admin td {
+    display: block;
+  }
+
+  .tabla-admin colgroup {
+    display: none;
+  }
+
+  /* Encabezado fuera de pantalla: los lectores de pantalla lo siguen leyendo. */
+  .tabla-admin thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tabla-admin tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 0.75rem;
+    row-gap: 0.375rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .tabla-admin tbody td {
+    padding: 0;
+    white-space: normal;
+  }
+
+  .tabla-admin tbody td[data-label] {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.75rem;
+    text-align: left;
+  }
+
+  .tabla-admin tbody td[data-label]::before {
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-ink-400);
+  }
+
+  .tabla-admin tbody td[data-label] > * {
+    justify-self: start;
+    text-align: left;
+  }
+
+  .tabla-admin tbody td:first-child {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .tabla-admin tbody td:last-child {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+}
+
+/* Impresión: fuerza paleta clara oficial y preserva colores de fondo en etiquetas y gráficos */
+
+/* Hoja del reporte PDF: margen uniforme en todas las páginas. */
+@page {
+  size: A4;
+  margin: 18mm 14mm 16mm;
+}
+
+/* Marco del reporte. thead y tfoot se repiten en cada hoja impresa. */
+.reporte-marco {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.reporte-marco > thead > tr > td,
+.reporte-marco > tbody > tr > td,
+.reporte-marco > tfoot > tr > td {
+  padding: 0;
+}
+
+/* Corrido del reporte: invisible en pantalla. */
+.reporte-corrido {
+  display: none;
+}
+
+@media print {
+  .reporte-corrido {
+    display: flex;
+    justify-content: space-between;
+    gap: 6mm;
+    font-size: 9px;
+    line-height: 1.3;
+    color: var(--color-ink-500);
+  }
+
+  .reporte-marco > thead > tr > td {
+    padding-bottom: 4mm;
+  }
+
+  .reporte-marco > thead > tr > td > .reporte-corrido {
+    padding-bottom: 1.5mm;
+    border-bottom: 1px solid var(--color-ink-200);
+  }
+
+  .reporte-marco > tfoot > tr > td {
+    padding-top: 4mm;
+  }
+
+  .reporte-marco > tfoot > tr > td > .reporte-corrido {
+    padding-top: 1.5mm;
+    border-top: 1px solid var(--color-ink-200);
+  }
+}
+
+@media print {
+  :root,
+  .dark {
+    --background: #ffffff;
+    --foreground: #1c231b;
+    --color-paper: #ffffff;
+    --color-surface: #ffffff;
+    --color-ink-50: #f5f6f3;
+    --color-ink-100: #e8eae5;
+    --color-ink-200: #d4d8d1;
+    --color-ink-300: #b2b7af;
+    --color-ink-400: #6c736a;
+    --color-ink-500: #5c635a;
+    --color-ink-600: #484f46;
+    --color-ink-700: #373e35;
+    --color-ink-800: #282f26;
+    --color-ink-900: #1c231b;
+    --color-ink-950: #121811;
+    --color-verde: #0e7048;
+    --color-verde-50: #e8f4ec;
+    --color-verde-100: #cbe7d6;
+    --color-verde-200: #a1d3b6;
+    --color-verde-300: #6dbb94;
+    --color-verde-400: #3ba073;
+    --color-verde-500: #1a875c;
+    --color-verde-600: #0e7048;
+    --color-verde-700: #0c5b3b;
+    --color-verde-750: #0a5335;
+    --color-verde-800: #084630;
+    --color-verde-900: #06382a;
+    --color-azul: #14567f;
+    --color-azul-50: #e6f0f7;
+    --color-azul-100: #c9dff0;
+    --color-rojo: #9e2222;
+    --color-rojo-50: #fbeaea;
+    --color-rojo-100: #f3cdcd;
+    --color-rojo-300: #d98f8f;
+    --color-rojo-700: #8a1c1c;
+    --color-amarillo: #7d6408;
+    --color-amarillo-50: #faf3d7;
+    --color-amarillo-100: #f0e2a8;
+    --color-red-50: #fdeceb;
+    --color-red-200: #eeb3b0;
+    --color-red-500: #d34a41;
+    --color-red-600: #c0392f;
+    --color-red-700: #a02a24;
+    --color-amber-50: #fbf3d9;
+    --color-amber-500: #a08014;
+    --color-amber-600: #8a6d05;
+    color-scheme: light;
+  }
+
+  body {
+    background: #ffffff;
+    color: #1c231b;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+
+/* Loader de generación de reporte PDF (rollingRock) */
+.loader-reporte {
+  --color-1: #fff;
+  --color-2: var(--color-rojo);
+  --size: 1px;
+
+  display: inline-block;
+  position: relative;
+  font-size: calc(16 * var(--size));
+  width: 5.5em;
+  height: 5.5em;
+}
+
+.loader-reporte::before {
+  content: "";
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(45deg);
+  height: 100%;
+  width: calc(4 * var(--size));
+  background: var(--color-1);
+  left: 50%;
+  top: 50%;
+}
+
+.loader-reporte::after {
+  content: "";
+  position: absolute;
+  left: 0.2em;
+  bottom: 0.18em;
+  width: 1em;
+  height: 1em;
+  background-color: var(--color-2);
+  border-radius: 15%;
+  animation: rollingRock 2.5s cubic-bezier(0.79, 0, 0.47, 0.97) infinite;
+}
+
+@keyframes rollingRock {
+  0% {
+    transform: translate(0, -1em) rotate(-45deg);
+  }
+  5% {
+    transform: translate(0, -1em) rotate(-50deg);
+  }
+  20% {
+    transform: translate(1em, -2em) rotate(47deg);
+  }
+  25% {
+    transform: translate(1em, -2em) rotate(45deg);
+  }
+  30% {
+    transform: translate(1em, -2em) rotate(40deg);
+  }
+  45% {
+    transform: translate(2em, -3em) rotate(137deg);
+  }
+  50% {
+    transform: translate(2em, -3em) rotate(135deg);
+  }
+  55% {
+    transform: translate(2em, -3em) rotate(130deg);
+  }
+  70% {
+    transform: translate(3em, -4em) rotate(217deg);
+  }
+  75% {
+    transform: translate(3em, -4em) rotate(220deg);
+  }
+  100% {
+    transform: translate(0, -1em) rotate(-225deg);
+  }
+}
+
+/* Opciones del reporte: el panel baja y cada alcance entra escalonado. */
+@keyframes reporte-menu-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes reporte-opcion-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reporte-menu-abierto {
+  animation: reporte-menu-entrada 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reporte-menu-abierto > a {
+  animation: reporte-opcion-entrada 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reporte-menu-abierto > a:nth-child(1) {
+  animation-delay: 30ms;
+}
+
+.reporte-menu-abierto > a:nth-child(2) {
+  animation-delay: 80ms;
+}
+
+

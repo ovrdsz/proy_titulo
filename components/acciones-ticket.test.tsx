@@ -1,0 +1,476 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, useEffect } from "react";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+import type { EventoBitacora } from "@/lib/datos";
+import type { ActuacionDTO } from "@/lib/tickets";
+import { AccionesTicket } from "./acciones-ticket";
+import {
+  ProveedorActuaciones,
+  usePuenteActuaciones,
+  type OpcionesRegistro,
+} from "./puente-actuaciones";
+
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
+const fetchMock = vi.fn();
+beforeEach(() => {
+  refresh.mockReset();
+  vi.stubGlobal("fetch", fetchMock);
+  fetchMock.mockReset();
+});
+
+function actuacion(id: number): ActuacionDTO {
+  return {
+    id,
+    tipo: "CONFORMIDAD",
+    autor: {
+      id: 3,
+      nombre: "Carolina Vega",
+      rut: null,
+      rol: "MUNICIPAL",
+      cargo: "INSPECTOR",
+      empresa: null,
+    },
+    texto: "Verificado en terreno.",
+    estado_desde: "RESPONDIDO",
+    estado_hasta: "SUBSANADO_CONFORME",
+    fecha_creacion: "2026-03-16T10:05:00Z",
+    fotos: [],
+  };
+}
+
+/* Receptor de prueba: se suscribe al puente igual que lo hace la bitácora. */
+function Receptor({
+  onEvento,
+}: {
+  onEvento: (evento: EventoBitacora, opciones?: OpcionesRegistro) => void;
+}) {
+  const puente = usePuenteActuaciones();
+  useEffect(() => puente?.suscribir(onEvento), [puente, onEvento]);
+  return null;
+}
+
+describe("AccionesTicket", () => {
+  test("en RESPONDIDO ofrece conformidad y solicitud de subsanación", () => {
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        estado="RESPONDIDO"
+        puedeParticipar
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /dar conformidad/i }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i }),
+    ).toBeDefined();
+  });
+
+  test("en CERRADO solo reabrir", () => {
+    render(
+      <AccionesTicket codigo="FIS-2026-0147" estado="CERRADO" puedeParticipar />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /reabrir ticket/i }),
+    ).toBeDefined();
+    expect(screen.queryByRole("button", { name: /cerrar ticket/i })).toBeNull();
+  });
+
+  test("sin facultad no ve acciones de participación", () => {
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        estado="RESPONDIDO"
+        puedeParticipar={false}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /solicitar nueva subsanación/i }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: /dar conformidad/i }),
+    ).toBeNull();
+  });
+
+  test("sin facultad no ve cerrar ni reabrir", () => {
+    const { unmount } = render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        estado="SUBSANADO_CONFORME"
+        puedeParticipar={false}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /cerrar ticket/i })).toBeNull();
+    unmount();
+
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        estado="CERRADO"
+        puedeParticipar={false}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: /reabrir ticket/i }),
+    ).toBeNull();
+  });
+
+  test("confirmar conformidad envía el tipo correcto", async () => {
+    fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        estado="RESPONDIDO"
+        puedeParticipar
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Verificado en terreno." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect((fetchMock.mock.calls[0][1].body as FormData).get("tipo")).toBe(
+      "CONFORMIDAD",
+    );
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  test("permite adjuntar fotografías a una actuación de estado", async () => {
+    fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        estado="RESPONDIDO"
+        puedeParticipar
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Verificado con evidencia." },
+    });
+    fireEvent.change(screen.getByLabelText("Adjuntar fotografías"), {
+      target: {
+        files: [new File(["foto"], "evidencia.jpg", { type: "image/jpeg" })],
+      },
+    });
+
+    expect(
+      await screen.findByRole("img", { name: "evidencia.jpg" }),
+    ).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const cuerpo = fetchMock.mock.calls[0][1].body as FormData;
+    expect(cuerpo.get("tipo")).toBe("CONFORMIDAD");
+    expect((cuerpo.getAll("fotos")[0] as File).name).toBe("evidencia.jpg");
+  });
+
+  test("muestra la confirmación visual y cierra el modal solo", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue({
+        status: 201,
+        ok: true,
+        json: async () => actuacion(7),
+      });
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          estado="RESPONDIDO"
+          puedeParticipar
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Verificado en terreno." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect(screen.getByText("Conformidad registrada")).toBeDefined();
+      expect(screen.queryByRole("textbox")).toBeNull();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+
+      expect(screen.queryByText("Conformidad registrada")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("entrega el evento creado a la bitácora sin desplazar la vista", async () => {
+    const receptor = vi.fn();
+    fetchMock.mockResolvedValue({
+      status: 201,
+      ok: true,
+      json: async () => actuacion(7),
+    });
+
+    render(
+      <ProveedorActuaciones>
+        <Receptor onEvento={receptor} />
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          estado="RESPONDIDO"
+          puedeParticipar
+        />
+      </ProveedorActuaciones>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Verificado en terreno." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(receptor).toHaveBeenCalled());
+    expect(receptor.mock.calls[0][0]).toMatchObject({ id: 7 });
+    expect(receptor.mock.calls[0][1]).toEqual({ desplazar: false });
+  });
+
+  test("mantiene la confirmación cuando el nuevo estado no tiene acciones", async () => {
+    fetchMock.mockResolvedValue({
+      status: 201,
+      ok: true,
+      json: async () => actuacion(9),
+    });
+    const { rerender } = render(
+      <AccionesTicket codigo="FIS-2026-0147" estado="CERRADO" puedeParticipar />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /reabrir ticket/i }));
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() =>
+      expect(screen.getByText("Ticket reabierto")).toBeDefined(),
+    );
+
+    // `router.refresh()` deja el ticket en ABIERTO, que no ofrece acciones.
+    rerender(
+      <AccionesTicket codigo="FIS-2026-0147" estado="ABIERTO" puedeParticipar />,
+    );
+
+    expect(screen.getByText("Ticket reabierto")).toBeDefined();
+  });
+
+  test("mantiene la confirmación durante la animación de cierre", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue({
+        status: 201,
+        ok: true,
+        json: async () => actuacion(7),
+      });
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          estado="RESPONDIDO"
+          puedeParticipar
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Verificado." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByText("Conformidad registrada")).toBeDefined();
+
+      // A los 2,2 s arranca la salida: debe seguir viéndose la confirmación,
+      // no el formulario anterior.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(2_300);
+      });
+      expect(screen.getByText("Conformidad registrada")).toBeDefined();
+      expect(screen.queryByRole("textbox")).toBeNull();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(800);
+      });
+      expect(screen.queryByText("Conformidad registrada")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("cierra por el respaldo aunque no llegue el evento de animación", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue({
+        status: 201,
+        ok: true,
+        json: async () => actuacion(7),
+      });
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          estado="RESPONDIDO"
+          puedeParticipar
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Verificado." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByText("Conformidad registrada")).toBeDefined();
+
+      // En un navegador el modal cierra al terminar la animación; aquí, sin
+      // animaciones reales, lo cierra el temporizador de respaldo.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_000);
+      });
+
+      expect(screen.queryByText("Conformidad registrada")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("marca la fotografía rechazada en el modal", async () => {
+    fetchMock.mockResolvedValue({
+      status: 400,
+      ok: false,
+      json: async () => ({ fotos: { "0": ["Adjunte una imagen válida."] } }),
+    });
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        estado="RESPONDIDO"
+        puedeParticipar
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Verificado con evidencia." },
+    });
+    fireEvent.change(screen.getByLabelText("Adjuntar fotografías"), {
+      target: {
+        files: [new File(["foto"], "foto-danada.jpg", { type: "image/jpeg" })],
+      },
+    });
+    await screen.findByRole("img", { name: "foto-danada.jpg" });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    const mensaje = await screen.findByText(/Adjunte una imagen válida/);
+    expect(mensaje.textContent).toContain("foto-danada.jpg");
+    expect(
+      screen
+        .getByRole("img", { name: "foto-danada.jpg" })
+        .parentElement?.getAttribute("aria-invalid"),
+    ).toBe("true");
+  });
+
+  test("un error interno muestra la referencia en el modal", async () => {
+    fetchMock.mockResolvedValue({
+      status: 500,
+      ok: false,
+      json: async () => ({ error: "error-interno", referencia: "a1b2c3d4" }),
+    });
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        estado="RESPONDIDO"
+        puedeParticipar
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+    fireEvent.change(screen.getByRole("textbox"), {
+      target: { value: "Verificado en terreno." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Referencia: a1b2c3d4.",
+    );
+  });
+
+  test("Escape cierra el modal con su animación de salida", async () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          estado="RESPONDIDO"
+          puedeParticipar
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+      fireEvent(
+        screen.getByRole("dialog", { name: "Dar conformidad" }),
+        new Event("cancel", { cancelable: true, bubbles: true }),
+      );
+
+      // Sigue montado durante la animación; se desmonta al terminar el respaldo.
+      expect(screen.getByRole("dialog")).toBeDefined();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(800);
+      });
+      expect(screen.queryByRole("dialog")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("no cierra mientras envía", async () => {
+    vi.useFakeTimers();
+    try {
+      // Envío que nunca responde: el modal queda en estado "enviando".
+      fetchMock.mockReturnValue(new Promise(() => {}));
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          estado="RESPONDIDO"
+          puedeParticipar
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Verificado." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+      fireEvent(
+        screen.getByRole("dialog"),
+        new Event("cancel", { cancelable: true, bubbles: true }),
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(800);
+      });
+
+      expect(screen.getByRole("dialog")).toBeDefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
