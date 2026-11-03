@@ -23,6 +23,12 @@ AGENTS.md
 
 # Certificados HTTPS locales (mkcert): contienen claves privadas, no se commitean
 https/
+
+# TestSprite
+testsprite_tests/
 testsprite_tests/tmp/
 # TestSprite-generated scripts may contain local test credentials
 testsprite_tests/*.py
+
+# Docker 
+.dockerignore
