@@ -2,8 +2,24 @@
 proyecto_muni/
 proyecto_muni_backend/
 
+# Dependencias y artefactos de build
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+
+# Generado por Next
+next-env.d.ts
+
+# Dump local del dev server (se sacó del índice)
+dash.html
+
+# Instrucciones locales para agentes
+AGENTS.md
+
 # Secretos locales
 .env
+.env*.local
 
 # Certificados HTTPS locales (mkcert): contienen claves privadas, no se commitean
 https/
