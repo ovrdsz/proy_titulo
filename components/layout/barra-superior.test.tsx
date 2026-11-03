@@ -110,6 +110,16 @@ describe("BarraSuperior", () => {
     ).toBe(true);
   });
 
+  test("muestra el evento y el código del ticket", () => {
+    renderBarra();
+
+    fireEvent.click(screen.getByRole("button", { name: /notificaciones/i }));
+
+    expect(screen.getByText("Respuesta recibida")).toBeTruthy();
+    expect(screen.getByText("Observación creada")).toBeTruthy();
+    expect(screen.getByText("FIS-2026-0147")).toBeTruthy();
+  });
+
   test("al elegir una notificación se cierra el panel", () => {
     renderBarra();
 

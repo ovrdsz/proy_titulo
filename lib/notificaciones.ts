@@ -54,6 +54,17 @@ export const PUNTO_NOTIFICACION: Record<TipoNotificacion, string> = {
   VENCIMIENTO: "bg-rojo",
 };
 
+export const TITULO_NOTIFICACION: Record<TipoNotificacion, string> = {
+  CREACION: "Observación creada",
+  RESPUESTA: "Respuesta recibida",
+  COMENTARIO: "Nuevo comentario",
+  SOLICITUD_SUBSANACION: "Nueva subsanación solicitada",
+  CONFORMIDAD: "Conformidad declarada",
+  CIERRE: "Ticket cerrado",
+  REAPERTURA: "Ticket reabierto",
+  VENCIMIENTO: "Plazo vencido",
+};
+
 export function mapearNotificacion(
   dto: NotificacionDTO,
   ahora: Date = new Date(),

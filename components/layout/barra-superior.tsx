@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { logout } from "@/lib/acciones";
 import {
   PUNTO_NOTIFICACION,
+  TITULO_NOTIFICACION,
   anexarPagina,
   formatearContador,
   fusionarPrimeraPagina,
@@ -303,22 +304,36 @@ export function BarraSuperior({
                     <Link
                       href={`/tickets/${n.codigo}`}
                       onClick={() => alAbrirNotificacion(n)}
-                      className="flex items-start gap-2.5 px-4 py-3 transition-colors hover:bg-ink-50/60 active:bg-ink-100/70"
+                      className={`flex items-start gap-2.5 px-4 py-3 transition-colors hover:bg-ink-50/60 active:bg-ink-100/70 ${
+                        n.leida ? "" : "bg-verde-50/50"
+                      }`}
                     >
                       <span
                         className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${PUNTO_NOTIFICACION[n.tipo]}`}
                       />
                       <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p
+                            className={`min-w-0 text-[12px] leading-snug ${
+                              n.leida
+                                ? "text-ink-700"
+                                : "font-semibold text-ink-900"
+                            }`}
+                          >
+                            {TITULO_NOTIFICACION[n.tipo]}
+                          </p>
+                          <span className="shrink-0 font-mono text-[10px] text-ink-400">
+                            {n.codigo}
+                          </span>
+                        </div>
                         <p
-                          className={`text-[12px] leading-snug wrap-break-word ${
-                            n.leida
-                              ? "text-ink-500"
-                              : "font-medium text-ink-800"
+                          className={`mt-0.5 line-clamp-2 text-[11px] leading-snug wrap-break-word ${
+                            n.leida ? "text-ink-500" : "text-ink-700"
                           }`}
                         >
                           {n.texto}
                         </p>
-                        <p className="mt-0.5 text-[11px] tabular-nums text-ink-400">
+                        <p className="mt-1 text-[11px] tabular-nums text-ink-400">
                           {n.cuando}
                         </p>
                       </div>
