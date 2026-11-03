@@ -30,7 +30,7 @@ export interface DestinatarioAdmin {
 export interface EmpresaAdmin {
   rut: string;
   nombre: string;
-  activa: boolean;
+  activo: boolean;
 }
 
 export interface UsuarioAdmin {

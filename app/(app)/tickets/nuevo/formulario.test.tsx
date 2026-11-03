@@ -13,6 +13,7 @@ const CONTRATOS: Contrato[] = [
     fechaInicio: "2 ene 2026",
     fechaTermino: "31 dic 2026",
     diaRespuestaTicket: 3,
+    vigente: true,
     ordenesCompra: [],
   },
   {
@@ -23,6 +24,7 @@ const CONTRATOS: Contrato[] = [
     fechaInicio: "1 feb 2026",
     fechaTermino: "31 ene 2027",
     diaRespuestaTicket: 5,
+    vigente: false,
     ordenesCompra: [],
   },
   {
@@ -33,6 +35,7 @@ const CONTRATOS: Contrato[] = [
     fechaInicio: "1 mar 2025",
     fechaTermino: "28 feb 2027",
     diaRespuestaTicket: 5,
+    vigente: true,
     ordenesCompra: [],
   },
   {
@@ -43,6 +46,7 @@ const CONTRATOS: Contrato[] = [
     fechaInicio: "15 sep 2025",
     fechaTermino: "14 mar 2026",
     diaRespuestaTicket: 4,
+    vigente: true,
     ordenesCompra: [],
   },
   {
@@ -53,6 +57,7 @@ const CONTRATOS: Contrato[] = [
     fechaInicio: "1 jul 2024",
     fechaTermino: "30 jun 2026",
     diaRespuestaTicket: 3,
+    vigente: false,
     ordenesCompra: [],
   },
 ];
@@ -113,25 +118,25 @@ function renderFormulario(opciones: { puedeModificarFecha?: boolean } = {}) {
           id: 1,
           nombre: "Patricia Muñoz",
           rut: "9.876.543-3",
-          empresa: "76.123.456-0",
+          empresa_rut: "76.123.456-0",
         },
         {
           id: 2,
           nombre: "Carlos Herrera",
           rut: "9.123.456-4",
-          empresa: "78.456.789-3",
+          empresa_rut: "78.456.789-3",
         },
         {
           id: 3,
           nombre: "Andrea Rojas",
           rut: "8.987.654-0",
-          empresa: "77.890.123-4",
+          empresa_rut: "77.890.123-4",
         },
         {
           id: 4,
           nombre: "Felipe Contreras",
           rut: "8.456.789-2",
-          empresa: "79.321.654-8",
+          empresa_rut: "79.321.654-8",
         },
       ]}
       areas={["Obras Municipales", "Medio Ambiente"]}
@@ -258,12 +263,50 @@ describe("FormularioNuevoTicket", () => {
       target: { value: "78.456.789-3" },
     });
 
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(
       screen.getByDisplayValue("CT-2025-027 · Pavimentación Calle Los Álamos"),
     ).toBeDefined();
     expect(screen.getByDisplayValue("Carlos Herrera")).toBeDefined();
     expect(screen.getByLabelText(/Contrato asociado/).tagName).toBe("INPUT");
     expect(screen.getByLabelText(/Supervisor asignado/).tagName).toBe("INPUT");
+  });
+
+  test("advierte si la empresa no tiene contratos vigentes y permite cancelar", async () => {
+    renderFormulario();
+    const empresa = screen.getByLabelText(
+      /Empresa o entidad/,
+    ) as HTMLSelectElement;
+
+    fireEvent.change(empresa, { target: { value: "79.321.654-8" } });
+
+    expect(
+      screen.getByRole("dialog", { name: "Empresa sin contrato vigente" }),
+    ).toBeDefined();
+    expect(empresa.value).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: /^cancelar$/i }));
+
+    await vi.waitFor(
+      () => expect(screen.queryByRole("dialog")).toBeNull(),
+      { timeout: 1_500 },
+    );
+    expect(empresa.value).toBe("");
+  });
+
+  test("permite continuar con una empresa sin contratos vigentes", async () => {
+    renderFormulario();
+    const empresa = screen.getByLabelText(
+      /Empresa o entidad/,
+    ) as HTMLSelectElement;
+
+    fireEvent.change(empresa, { target: { value: "79.321.654-8" } });
+    fireEvent.click(screen.getByRole("button", { name: /^continuar$/i }));
+
+    await vi.waitFor(() => expect(empresa.value).toBe("79.321.654-8"), {
+      timeout: 1_500,
+    });
+    expect(screen.getByDisplayValue("Felipe Contreras")).toBeDefined();
   });
 
   test("filtra los contratos de la empresa y deja elegir si hay varios", () => {

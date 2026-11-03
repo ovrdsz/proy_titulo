@@ -15,10 +15,12 @@ import {
 const DTO: ContratoDTO = {
   codigo: "CT-2024-018",
   nombre: "Mejoramiento Avenida Principal, Etapa II",
-  empresa: { rut: "76.123.456-0", nombre: "Constructora Los Andes SpA" },
+  empresa_rut: "76.123.456-0",
+  empresa_nombre: "Constructora Los Andes SpA",
   fecha_inicio: "2026-01-02",
   fecha_termino: "2026-12-31",
-  dia_respuesta_ticket: 3,
+  dias_respuesta_ticket: 3,
+  vigente: true,
   ordenes_compra: [
     { codigo: "OC-4500123456", monto: 45800000, fecha: "2026-01-15" },
   ],
@@ -45,10 +47,18 @@ describe("mapearContrato", () => {
       fechaInicio: "2 ene 2026",
       fechaTermino: "31 dic 2026",
       diaRespuestaTicket: 3,
+      vigente: true,
       ordenesCompra: [
         { codigo: "OC-4500123456", monto: 45800000, fecha: "15 ene 2026" },
       ],
     });
+  });
+
+  test("acepta el listado sin órdenes de compra", () => {
+    const { ordenes_compra, ...listado } = DTO;
+
+    expect(ordenes_compra).toHaveLength(1);
+    expect(mapearContrato(listado).ordenesCompra).toEqual([]);
   });
 });
 
@@ -133,7 +143,7 @@ describe("cuerpos de envío", () => {
     expect(construirCuerpoContrato(CONTRATO)).toMatchObject({
       codigo: "CT-2026-001",
       empresa_rut: "76.123.456-0",
-      dia_respuesta_ticket: 5,
+      dias_respuesta_ticket: 5,
     });
     expect(
       construirCuerpoOrdenCompra({

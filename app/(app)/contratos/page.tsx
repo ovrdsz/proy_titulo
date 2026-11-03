@@ -14,7 +14,7 @@ import {
   TablaFila,
 } from "@/components/ui/tabla";
 import { formatearMonto } from "@/lib/contratos";
-import { listarContratos } from "@/lib/contratos-servidor";
+import { listarContratos, obtenerContrato } from "@/lib/contratos-servidor";
 import { listarTickets } from "@/lib/tickets-servidor";
 
 export default async function ContratosPage({
@@ -24,8 +24,11 @@ export default async function ContratosPage({
 }) {
   const { contrato: contratoParam } = await searchParams;
   const contratos = await listarContratos();
-  const contratoSeleccionado =
+  const resumen =
     contratos.find((c) => c.codigo === contratoParam) ?? contratos[0];
+  const contratoSeleccionado = resumen
+    ? ((await obtenerContrato(resumen.codigo)) ?? resumen)
+    : undefined;
 
   const ticketsDelContrato = contratoSeleccionado
     ? await obtenerTicketsDelContrato(contratoSeleccionado.codigo)
@@ -42,7 +45,7 @@ export default async function ContratosPage({
         </BotonEnlace>
       </div>
 
-      {contratos.length === 0 ? (
+      {!contratoSeleccionado ? (
         <Tarjeta className="p-6">
           <p className="text-[13px] font-semibold text-ink-900">
             No hay contratos registrados

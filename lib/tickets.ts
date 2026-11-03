@@ -91,7 +91,7 @@ export interface TicketDTO {
   prioridad: string;
   empresa: EmpresaResumenDTO;
   contrato: string;
-  contrato_detalle?: ContratoDTO;
+  contrato_detalle?: ContratoDTO | null;
   area: string;
   supervisor: UsuarioResumenDTO;
   fecha_observacion: string;

@@ -160,6 +160,46 @@ describe("mapearTicket", () => {
   test("sin antecedentes deja la lista vacía", () => {
     expect(mapearTicket(dtoBase).adjuntos).toEqual([]);
   });
+
+  test("mapea el detalle del contrato asociado", () => {
+    const ticket = mapearTicket({
+      ...dtoBase,
+      contrato_detalle: {
+        codigo: "CT-2024-018",
+        nombre: "Mejoramiento de vías",
+        empresa_rut: "76.123.456-0",
+        empresa_nombre: "Constructora Los Andes SpA",
+        fecha_inicio: "2026-01-02",
+        fecha_termino: "2026-12-31",
+        dias_respuesta_ticket: 3,
+        vigente: true,
+        ordenes_compra: [
+          { codigo: "OC-1", monto: 1500000, fecha: "2026-01-15" },
+        ],
+      },
+    });
+
+    expect(ticket.contratoDetalle).toEqual({
+      codigo: "CT-2024-018",
+      nombre: "Mejoramiento de vías",
+      rutEmpresa: "76.123.456-0",
+      empresa: "Constructora Los Andes SpA",
+      fechaInicio: "2 ene 2026",
+      fechaTermino: "31 dic 2026",
+      diaRespuestaTicket: 3,
+      vigente: true,
+      ordenesCompra: [
+        { codigo: "OC-1", monto: 1500000, fecha: "15 ene 2026" },
+      ],
+    });
+  });
+
+  test("sin detalle del contrato deja el campo vacío", () => {
+    expect(mapearTicket(dtoBase).contratoDetalle).toBeUndefined();
+    expect(
+      mapearTicket({ ...dtoBase, contrato_detalle: null }).contratoDetalle,
+    ).toBeUndefined();
+  });
 });
 
 describe("construirQueryTickets", () => {

@@ -698,7 +698,7 @@ export function PanelAdmin({
   const supervisores = datos.usuarios.filter((u) => u.rol === "EMPRESA");
 
   const opcionesEmpresas = datos.empresas
-    .filter((empresa) => empresa.activa)
+    .filter((empresa) => empresa.activo)
     .map((empresa) => ({
       valor: empresa.rut,
       label: `${empresa.rut} · ${empresa.nombre}`,
@@ -850,16 +850,16 @@ export function PanelAdmin({
           eliminable
           filas={datos.empresas}
           idDe={(fila) => fila.rut as string}
-          iniciales={{ rut: "", nombre: "", activa: true }}
+          iniciales={{ rut: "", nombre: "", activo: true }}
           columnas={[
             { label: "RUT", ...texto("rut") },
             nombreFila("nombre"),
-            estado("activa"),
+            estado("activo"),
           ]}
           campos={[
             { nombre: "rut", label: "RUT", tipo: "rut", requerido: true },
             { nombre: "nombre", label: "Nombre", requerido: true },
-            { nombre: "activa", label: "Activa", tipo: "checkbox" },
+            { nombre: "activo", label: "Activa", tipo: "checkbox" },
           ]}
         />
 

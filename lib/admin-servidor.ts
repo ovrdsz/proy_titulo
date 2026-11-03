@@ -47,7 +47,7 @@ export interface Supervisor {
   id: number;
   nombre: string;
   rut: string | null;
-  empresa: string;
+  empresa_rut: string;
 }
 
 export async function listarSupervisores(): Promise<Supervisor[]> {

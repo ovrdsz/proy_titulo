@@ -40,11 +40,13 @@ export interface OrdenCompraDTO {
 export interface ContratoDTO {
   codigo: string;
   nombre: string;
-  empresa: EmpresaDTO;
+  empresa_rut: string;
+  empresa_nombre: string;
   fecha_inicio: string;
   fecha_termino: string;
-  dia_respuesta_ticket: number;
-  ordenes_compra: OrdenCompraDTO[];
+  dias_respuesta_ticket: number;
+  vigente: boolean;
+  ordenes_compra?: OrdenCompraDTO[];
 }
 
 const MESES = [
@@ -93,11 +95,12 @@ export function mapearContrato(dto: ContratoDTO): Contrato {
   return {
     codigo: dto.codigo,
     nombre: dto.nombre,
-    rutEmpresa: dto.empresa.rut,
-    empresa: dto.empresa.nombre,
+    rutEmpresa: dto.empresa_rut,
+    empresa: dto.empresa_nombre,
     fechaInicio: formatearFecha(dto.fecha_inicio),
     fechaTermino: formatearFecha(dto.fecha_termino),
-    diaRespuestaTicket: dto.dia_respuesta_ticket,
+    diaRespuestaTicket: dto.dias_respuesta_ticket,
+    vigente: dto.vigente,
     ordenesCompra: (dto.ordenes_compra ?? []).map(mapearOrdenCompra),
   };
 }
@@ -133,7 +136,7 @@ const CAMPOS_CONTRATO: Record<string, string> = {
   empresa_rut: "empresaRut",
   fecha_inicio: "fechaInicio",
   fecha_termino: "fechaTermino",
-  dia_respuesta_ticket: "diaRespuestaTicket",
+  dias_respuesta_ticket: "diaRespuestaTicket",
 };
 
 const CAMPOS_ORDEN: Record<string, string> = {
@@ -190,7 +193,7 @@ export function construirCuerpoContrato(datos: DatosContrato) {
     empresa_rut: datos.empresaRut,
     fecha_inicio: datos.fechaInicio,
     fecha_termino: datos.fechaTermino,
-    dia_respuesta_ticket: Number(datos.diaRespuestaTicket),
+    dias_respuesta_ticket: Number(datos.diaRespuestaTicket),
   };
 }
 

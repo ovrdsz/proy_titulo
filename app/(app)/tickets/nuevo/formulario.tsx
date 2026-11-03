@@ -28,6 +28,7 @@ import {
   CampoTextoArea,
   Selector,
 } from "@/components/ui/campo";
+import { Dialogo } from "@/components/ui/dialogo";
 import { InsigniaExito } from "@/components/ui/insignia-exito";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import { contratosDeRut } from "@/lib/contratos";
@@ -80,7 +81,7 @@ interface SupervisorOpcion {
   id: number;
   nombre: string;
   rut: string | null;
-  empresa: string;
+  empresa_rut: string;
 }
 
 interface PrioridadOpcion {
@@ -171,8 +172,21 @@ export function FormularioNuevoTicket({
   const [obteniendoUbicacion, setObteniendoUbicacion] = useState(false);
   const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null);
   const [conGeocodificacion, setConGeocodificacion] = useState(false);
+  const [empresaPendiente, setEmpresaPendiente] = useState<string | null>(null);
+  const [saliendoAviso, setSaliendoAviso] = useState(false);
+  const continuarAviso = useRef(false);
+  const temporizadorAviso = useRef<number | null>(null);
   const contadorFotos = useRef(0);
   const formularioRef = useRef<HTMLFormElement>(null);
+
+  useEffect(
+    () => () => {
+      if (temporizadorAviso.current !== null) {
+        window.clearTimeout(temporizadorAviso.current);
+      }
+    },
+    [],
+  );
 
   function cargarBorrador(contenido: ContenidoBorrador) {
     setFotos((previas) => {
@@ -243,8 +257,13 @@ export function FormularioNuevoTicket({
   }
 
   const contratosDisponibles = contratosDeRut(contratos, datos.empresaRut);
+  const nombreEmpresaPendiente = empresaPendiente
+    ? (empresas.find((empresa) => empresa.rut === empresaPendiente)?.nombre ??
+      empresaPendiente)
+    : "";
   const supervisoresDisponibles = supervisores.filter(
-    (supervisor) => supervisor.empresa === datos.empresaRut && supervisor.rut,
+    (supervisor) =>
+      supervisor.empresa_rut === datos.empresaRut && supervisor.rut,
   );
   const contratoUnico =
     contratosDisponibles.length === 1 ? contratosDisponibles[0] : null;
@@ -255,10 +274,11 @@ export function FormularioNuevoTicket({
   );
   const plazoDias = prioridadActual?.dias_habiles ?? 0;
 
-  function manejarCambioEmpresa(empresaRut: string) {
+  function aplicarCambioEmpresa(empresaRut: string) {
     const contratosEmpresa = contratosDeRut(contratos, empresaRut);
     const supervisoresEmpresa = supervisores.filter(
-      (supervisor) => supervisor.empresa === empresaRut && supervisor.rut,
+      (supervisor) =>
+        supervisor.empresa_rut === empresaRut && supervisor.rut,
     );
 
     setDatos((previos) => ({
@@ -273,6 +293,42 @@ export function FormularioNuevoTicket({
     limpiarError("empresaRut");
     limpiarError("contrato");
     limpiarError("supervisorRut");
+  }
+
+  function manejarCambioEmpresa(empresaRut: string) {
+    const contratosEmpresa = contratosDeRut(contratos, empresaRut);
+    const sinContratoVigente =
+      contratosEmpresa.length > 0 &&
+      !contratosEmpresa.some((contrato) => contrato.vigente);
+
+    if (empresaRut && sinContratoVigente) {
+      setEmpresaPendiente(empresaRut);
+      return;
+    }
+
+    aplicarCambioEmpresa(empresaRut);
+  }
+
+  function finalizarAvisoEmpresa() {
+    if (temporizadorAviso.current !== null) {
+      window.clearTimeout(temporizadorAviso.current);
+      temporizadorAviso.current = null;
+    }
+
+    const empresa = empresaPendiente;
+    const continuar = continuarAviso.current;
+    setEmpresaPendiente(null);
+    setSaliendoAviso(false);
+
+    if (continuar && empresa) aplicarCambioEmpresa(empresa);
+  }
+
+  function cerrarAvisoEmpresa(continuar: boolean) {
+    if (saliendoAviso) return;
+    continuarAviso.current = continuar;
+    setSaliendoAviso(true);
+    // Respaldo por si el evento de animación no llega.
+    temporizadorAviso.current = window.setTimeout(finalizarAvisoEmpresa, 700);
   }
 
   function manejarArchivos(evento: ChangeEvent<HTMLInputElement>) {
@@ -1007,6 +1063,52 @@ export function FormularioNuevoTicket({
           </Boton>
         </div>
       </div>
+
+      {empresaPendiente ? (
+        <Dialogo
+          etiqueta="Empresa sin contrato vigente"
+          saliendo={saliendoAviso}
+          onCerrar={() => cerrarAvisoEmpresa(false)}
+          onSalida={finalizarAvisoEmpresa}
+          className="items-center justify-center bg-black/40 p-4"
+        >
+          <div
+            className={`${
+              saliendoAviso ? "modal-panel-salida" : "modal-panel"
+            } w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl`}
+          >
+            <h3 className="text-sm font-semibold text-ink-900">
+              Empresa sin contrato vigente
+            </h3>
+            <p className="mt-1 text-[12px] text-ink-500">
+              {nombreEmpresaPendiente} tiene contratos registrados, pero ninguno
+              está vigente.
+            </p>
+            <p className="mt-2 text-[12px] text-ink-500">
+              Puedes continuar, pero el ticket quedará asociado a un contrato
+              fuera de plazo o inactivo.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <Boton
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => cerrarAvisoEmpresa(false)}
+              >
+                Cancelar
+              </Boton>
+              <Boton
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={() => cerrarAvisoEmpresa(true)}
+              >
+                Continuar
+              </Boton>
+            </div>
+          </div>
+        </Dialogo>
+      ) : null}
     </form>
   );
 }

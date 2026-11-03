@@ -19,7 +19,7 @@ import type { DatosAdmin } from "@/lib/admin";
 const EMPRESA = {
   rut: "76.123.456-0",
   nombre: "Constructora Los Andes SpA",
-  activa: true,
+  activo: true,
 };
 
 const DATOS: DatosAdmin = {
@@ -159,6 +159,29 @@ describe("PanelAdmin", () => {
     });
     expect(await screen.findByText("Registro creado")).toBeDefined();
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+  });
+
+  test("crea una empresa con el campo activo del backend", async () => {
+    renderPanel();
+
+    fireEvent.click(screen.getByRole("button", { name: /nueva empresa/i }));
+    fireEvent.change(screen.getByLabelText(/^RUT/), {
+      target: { value: "12.345.678-5" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Empresa Nueva SpA" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() =>
+      expect(llamada("/api/admin/empresas", "POST")).toBeTruthy(),
+    );
+    const [, init] = llamada("/api/admin/empresas", "POST")!;
+    expect(JSON.parse(String(init?.body))).toEqual({
+      rut: "12.345.678-5",
+      nombre: "Empresa Nueva SpA",
+      activo: true,
+    });
   });
 
   test("edita el área existente con PATCH", async () => {
