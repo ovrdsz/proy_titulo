@@ -46,6 +46,7 @@ import {
 const CAMPOS_FILTRO = [
   "codigo",
   "empresa",
+  "contrato",
   "area",
   "supervisor",
   "creador",
@@ -77,6 +78,7 @@ export default async function TicketsPage({
   const filtros: FiltrosTickets = {
     codigo: valor("codigo"),
     empresa: valor("empresa"),
+    contrato: valor("contrato"),
     area: valor("area"),
     supervisor: valor("supervisor"),
     creador: valor("creador"),
