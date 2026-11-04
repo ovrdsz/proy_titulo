@@ -1,4 +1,5 @@
 import { mensajeGeneralDesdeCuerpo } from "./errores-envio";
+import { parsearCoordenadas } from "./ubicacion";
 
 export const MAX_FOTOS = 5;
 export const MAX_TAMANO_FOTO = 10 * 1024 * 1024;
@@ -65,7 +66,8 @@ const CLAVES_BACKEND: Record<string, CampoNuevoTicket> = {
   direccion: "direccion",
   sector: "sector",
   referencia: "referencia",
-  coordenadas: "coordenadas",
+  latitud: "coordenadas",
+  longitud: "coordenadas",
 };
 
 function formatearFecha(fecha: Date): string {
@@ -167,7 +169,11 @@ export function construirCuerpoTicket(
   cuerpo.set("direccion", datos.direccion.trim());
   cuerpo.set("sector", datos.sector.trim());
   cuerpo.set("referencia", datos.referencia.trim());
-  cuerpo.set("coordenadas", datos.coordenadas.trim());
+  const punto = parsearCoordenadas(datos.coordenadas.trim());
+  if (punto) {
+    cuerpo.set("latitud", String(punto.latitud));
+    cuerpo.set("longitud", String(punto.longitud));
+  }
 
   for (const foto of fotos) {
     cuerpo.append("fotos", foto.archivo, foto.nombre);

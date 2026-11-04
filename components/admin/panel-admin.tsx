@@ -887,7 +887,7 @@ export function PanelAdmin({
           eliminable
           filas={datos.prioridades}
           idDe={(fila) => fila.id as number}
-          iniciales={{ codigo: "", nombre: "", dias_habiles: 5, activa: true }}
+          iniciales={{ nombre: "", dias_habiles: 5, activa: true }}
           columnas={[
             nombreFila("nombre"),
             { label: "Código", ...texto("codigo") },
@@ -906,12 +906,6 @@ export function PanelAdmin({
               nombre: "nombre",
               label: "Nombre",
               requerido: true,
-            },
-            {
-              nombre: "codigo",
-              label: "Código",
-              requerido: true,
-              ayuda: "Se guarda en mayúsculas, sin espacios.",
             },
             {
               nombre: "dias_habiles",

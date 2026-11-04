@@ -397,7 +397,8 @@ describe("FormularioNuevoTicket", () => {
 
     const [, init] = fetchMock.mock.calls[0];
     expect(init.body.get("direccion")).toBe("Av. Principal 1220");
-    expect(init.body.get("coordenadas")).toBe("-33.442140, -70.653400");
+    expect(init.body.get("latitud")).toBe("-33.44214");
+    expect(init.body.get("longitud")).toBe("-70.6534");
   });
 
   test("muestra los errores 400 del backend en sus campos", async () => {

@@ -188,7 +188,19 @@ describe("construirCuerpoTicket", () => {
     expect(cuerpo.get("direccion")).toBe("Av. Principal 1220");
     expect(cuerpo.get("sector")).toBe("Centro");
     expect(cuerpo.get("referencia")).toBe("Frente al estacionamiento");
-    expect(cuerpo.get("coordenadas")).toBe("-33.44214, -70.65340");
+    expect(cuerpo.get("latitud")).toBe("-33.44214");
+    expect(cuerpo.get("longitud")).toBe("-70.6534");
+    expect(cuerpo.get("coordenadas")).toBeNull();
+  });
+
+  test("omite las coordenadas cuando el texto no es válido", () => {
+    const cuerpo = construirCuerpoTicket(
+      { ...datosValidos, coordenadas: "Av. Principal 1220" },
+      [],
+    );
+
+    expect(cuerpo.get("latitud")).toBeNull();
+    expect(cuerpo.get("longitud")).toBeNull();
   });
 });
 
