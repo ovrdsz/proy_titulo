@@ -1,6 +1,7 @@
 # Repos de aplicaciones (versionados por separado)
 proyecto_muni/
 proyecto_muni_backend/
+docs/
 
 # Dependencias y artefactos de build
 node_modules/
