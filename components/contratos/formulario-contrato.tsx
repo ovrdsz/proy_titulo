@@ -2,11 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { IconoMas } from "@/components/iconos";
+import { IconoAlerta, IconoMas } from "@/components/iconos";
 import { Boton } from "@/components/ui/boton";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
 import { Campo, CampoTexto, Selector } from "@/components/ui/campo";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
+import type { Contrato } from "@/lib/datos/tipos";
 import {
   CLAVES_CONTRATO,
   construirCuerpoContrato,
@@ -18,17 +19,33 @@ import {
 } from "@/lib/contratos";
 import { mensajeParaEstado } from "@/lib/errores-envio";
 
+interface SupervisorOpcion {
+  id: number;
+  nombre: string;
+  rut: string | null;
+  empresa_rut: string;
+}
+
 const CONTEXTO = {
   registro: "el contrato",
   permiso: "administrar contratos",
 };
 
-export function FormularioContrato({ empresas }: { empresas: EmpresaDTO[] }) {
+export function FormularioContrato({
+  empresas,
+  supervisores = [],
+  contratosExistentes = [],
+}: {
+  empresas: EmpresaDTO[];
+  supervisores?: SupervisorOpcion[];
+  contratosExistentes?: Contrato[];
+}) {
   const router = useRouter();
   const [datos, setDatos] = useState<DatosContrato>({
     codigo: "",
     nombre: "",
     empresaRut: "",
+    supervisorId: "",
     fechaInicio: "",
     fechaTermino: "",
     diaRespuestaTicket: "5",
@@ -36,6 +53,16 @@ export function FormularioContrato({ empresas }: { empresas: EmpresaDTO[] }) {
   const [errores, setErrores] = useState<ErroresFormulario>({});
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  const contratoVigente = datos.empresaRut
+    ? contratosExistentes.find(
+        (c) => c.rutEmpresa === datos.empresaRut && c.vigente,
+      )
+    : undefined;
+
+  const supervisoresDisponibles = datos.empresaRut
+    ? supervisores.filter((s) => s.empresa_rut === datos.empresaRut)
+    : [];
 
   function actualizar(campo: keyof DatosContrato, valor: string) {
     setDatos((previos) => ({ ...previos, [campo]: valor }));
@@ -47,9 +74,31 @@ export function FormularioContrato({ empresas }: { empresas: EmpresaDTO[] }) {
     });
   }
 
+  function cambiarEmpresa(rut: string) {
+    const sups = supervisores.filter((s) => s.empresa_rut === rut);
+    setDatos((previos) => ({
+      ...previos,
+      empresaRut: rut,
+      supervisorId: sups.length === 1 ? String(sups[0].id) : "",
+    }));
+    setErrores((previos) => {
+      const siguientes = { ...previos };
+      delete siguientes.empresaRut;
+      delete siguientes.supervisorId;
+      return siguientes;
+    });
+  }
+
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     setErrorGeneral(null);
+
+    if (contratoVigente) {
+      setErrorGeneral(
+        `La empresa seleccionada ya tiene un contrato vigente (${contratoVigente.codigo}). Cada empresa solo puede tener un contrato vigente al mismo tiempo.`,
+      );
+      return;
+    }
 
     const validacion = validarContrato(datos);
     setErrores(validacion);
@@ -128,7 +177,7 @@ export function FormularioContrato({ empresas }: { empresas: EmpresaDTO[] }) {
               <Selector
                 name="empresa"
                 value={datos.empresaRut}
-                onChange={(e) => actualizar("empresaRut", e.target.value)}
+                onChange={(e) => cambiarEmpresa(e.target.value)}
               >
                 <option value="">Seleccionar empresa…</option>
                 {empresas.map((empresa) => (
@@ -138,6 +187,55 @@ export function FormularioContrato({ empresas }: { empresas: EmpresaDTO[] }) {
                 ))}
               </Selector>
             </Campo>
+            <Campo
+              label="Supervisor asignado"
+              required
+              error={errores.supervisorId}
+              hint="Supervisor de la empresa contratista asignado al contrato"
+            >
+              <Selector
+                name="supervisor"
+                disabled={!datos.empresaRut || supervisoresDisponibles.length === 0}
+                value={datos.supervisorId ?? ""}
+                onChange={(e) => actualizar("supervisorId", e.target.value)}
+              >
+                {!datos.empresaRut ? (
+                  <option value="">Selecciona primero la empresa…</option>
+                ) : supervisoresDisponibles.length === 0 ? (
+                  <option value="">Sin supervisores registrados para esta empresa</option>
+                ) : (
+                  <>
+                    <option value="">Seleccionar supervisor…</option>
+                    {supervisoresDisponibles.map((sup) => (
+                      <option key={sup.id} value={String(sup.id)}>
+                        {sup.nombre} {sup.rut ? `(${sup.rut})` : ""}
+                      </option>
+                    ))}
+                  </>
+                )}
+              </Selector>
+            </Campo>
+
+            {contratoVigente ? (
+              <div
+                role="alert"
+                className="col-span-full rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-[12px] text-amber-900"
+              >
+                <div className="flex items-start gap-2">
+                  <IconoAlerta className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                  <div>
+                    <p className="font-semibold text-amber-950">
+                      Empresa con contrato vigente ({contratoVigente.codigo})
+                    </p>
+                    <p className="mt-0.5 leading-relaxed">
+                      La empresa seleccionada ya tiene vigente el contrato{" "}
+                      <strong>{contratoVigente.nombre}</strong> (término: {contratoVigente.fechaTermino}).
+                      Cada empresa solo puede tener un único contrato vigente al mismo tiempo. No es posible registrar otro contrato mientras haya uno vigente.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : null}
             <Campo
               label="Día de respuesta a ticket"
               required
@@ -190,7 +288,7 @@ export function FormularioContrato({ empresas }: { empresas: EmpresaDTO[] }) {
         </BotonEnlace>
         <Boton
           type="submit"
-          disabled={enviando}
+          disabled={enviando || Boolean(contratoVigente)}
           icon={<IconoMas className="h-4 w-4" />}
         >
           {enviando ? "Creando…" : "Crear contrato"}

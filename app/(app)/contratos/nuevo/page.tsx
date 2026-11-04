@@ -2,13 +2,20 @@ import Link from "next/link";
 import { IconoVolver } from "@/components/iconos";
 import { FormularioContrato } from "@/components/contratos/formulario-contrato";
 import { Tarjeta } from "@/components/ui/tarjeta";
-import { listarEmpresas } from "@/lib/contratos-servidor";
+import { listarContratos, listarEmpresas } from "@/lib/contratos-servidor";
+import { listarSupervisores } from "@/lib/admin-servidor";
 import { getRol } from "@/lib/sesion";
 
 export default async function NuevoContratoPage() {
   const rol = await getRol();
   const esSupervisor = rol === "empresa";
-  const empresas = esSupervisor ? [] : await listarEmpresas();
+  const [empresas, supervisores, contratos] = esSupervisor
+    ? [[], [], []]
+    : await Promise.all([
+        listarEmpresas(),
+        listarSupervisores(),
+        listarContratos(),
+      ]);
 
   return (
     <>
@@ -31,7 +38,11 @@ export default async function NuevoContratoPage() {
           </p>
         </Tarjeta>
       ) : (
-        <FormularioContrato empresas={empresas} />
+        <FormularioContrato
+          empresas={empresas}
+          supervisores={supervisores}
+          contratosExistentes={contratos}
+        />
       )}
     </>
   );

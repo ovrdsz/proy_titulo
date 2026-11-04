@@ -58,17 +58,18 @@ export default async function ContratosPage({
         <>
           <Tarjeta className="tabla-admin overflow-hidden">
             <TarjetaHeader
-              title="Contratos vigentes"
-              description={`${contratos.length} contratos en fiscalización`}
+              title="Catastro de contratos"
+              description={`${contratos.length} contratos registrados en fiscalización`}
             />
             <TarjetaBody className="p-0">
               <Tabla>
                 <TablaCabecera>
                   <TablaFila>
                     <TablaEncabezado>Código</TablaEncabezado>
+                    <TablaEncabezado>Estado</TablaEncabezado>
                     <TablaEncabezado>Nombre del contrato</TablaEncabezado>
-                    <TablaEncabezado>RUT empresa</TablaEncabezado>
                     <TablaEncabezado>Empresa</TablaEncabezado>
+                    <TablaEncabezado>Supervisor</TablaEncabezado>
                     <TablaEncabezado>Inicio</TablaEncabezado>
                     <TablaEncabezado>Término</TablaEncabezado>
                     <TablaEncabezado>Respuesta</TablaEncabezado>
@@ -93,6 +94,17 @@ export default async function ContratosPage({
                           {c.codigo}
                         </Link>
                       </TablaCelda>
+                      <TablaCelda dataLabel="Estado">
+                        <Chip
+                          className={
+                            c.vigente
+                              ? "border-verde-200 bg-verde-50 text-verde-700 font-semibold"
+                              : "border-ink-200 bg-ink-50 text-ink-500 font-medium"
+                          }
+                        >
+                          {c.vigente ? "Vigente" : "Terminado"}
+                        </Chip>
+                      </TablaCelda>
                       <TablaCelda
                         dataLabel="Nombre del contrato"
                         title={c.nombre}
@@ -101,17 +113,29 @@ export default async function ContratosPage({
                         {c.nombre}
                       </TablaCelda>
                       <TablaCelda
-                        dataLabel="RUT empresa"
-                        className="text-[13px] tabular-nums text-ink-500"
-                      >
-                        {c.rutEmpresa}
-                      </TablaCelda>
-                      <TablaCelda
                         dataLabel="Empresa"
-                        title={c.empresa}
+                        title={`${c.empresa} (${c.rutEmpresa})`}
                         className="max-w-56 truncate text-[13px]"
                       >
-                        {c.empresa}
+                        <div>
+                          <p className="font-medium text-ink-800">{c.empresa}</p>
+                          <p className="text-[11px] text-ink-400 font-mono">{c.rutEmpresa}</p>
+                        </div>
+                      </TablaCelda>
+                      <TablaCelda
+                        dataLabel="Supervisor"
+                        className="text-[13px] text-ink-700"
+                      >
+                        {c.supervisorNombre ? (
+                          <div>
+                            <p className="font-medium">{c.supervisorNombre}</p>
+                            {c.supervisorRut ? (
+                              <p className="text-[11px] text-ink-400 font-mono">{c.supervisorRut}</p>
+                            ) : null}
+                          </div>
+                        ) : (
+                          <span className="text-ink-400 italic text-[12px]">Sin asignar</span>
+                        )}
                       </TablaCelda>
                       <TablaCelda
                         dataLabel="Fecha de inicio"
@@ -144,9 +168,18 @@ export default async function ContratosPage({
           <Tarjeta className="mt-4 overflow-hidden">
             <TarjetaHeader
               title={`Órdenes de compra · ${contratoSeleccionado.nombre}`}
-              description={`${contratoSeleccionado.codigo} · ${contratoSeleccionado.empresa}`}
+              description={`${contratoSeleccionado.codigo} · ${contratoSeleccionado.empresa} · Supervisor: ${contratoSeleccionado.supervisorNombre ?? "Sin asignar"}`}
               action={
                 <div className="flex items-center gap-2">
+                  <Chip
+                    className={
+                      contratoSeleccionado.vigente
+                        ? "border-verde-200 bg-verde-50 text-verde-700 font-semibold"
+                        : "border-ink-200 bg-ink-50 text-ink-500 font-medium"
+                    }
+                  >
+                    {contratoSeleccionado.vigente ? "Vigente" : "Terminado"}
+                  </Chip>
                   <Chip className="border-ink-200 bg-ink-50 text-ink-600">
                     {contratoSeleccionado.ordenesCompra.length}{" "}
                     {contratoSeleccionado.ordenesCompra.length === 1

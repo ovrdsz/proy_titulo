@@ -28,7 +28,6 @@ import {
   CampoTextoArea,
   Selector,
 } from "@/components/ui/campo";
-import { Dialogo } from "@/components/ui/dialogo";
 import { InsigniaExito } from "@/components/ui/insignia-exito";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import { contratosDeRut } from "@/lib/contratos";
@@ -172,21 +171,8 @@ export function FormularioNuevoTicket({
   const [obteniendoUbicacion, setObteniendoUbicacion] = useState(false);
   const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null);
   const [conGeocodificacion, setConGeocodificacion] = useState(false);
-  const [empresaPendiente, setEmpresaPendiente] = useState<string | null>(null);
-  const [saliendoAviso, setSaliendoAviso] = useState(false);
-  const continuarAviso = useRef(false);
-  const temporizadorAviso = useRef<number | null>(null);
   const contadorFotos = useRef(0);
   const formularioRef = useRef<HTMLFormElement>(null);
-
-  useEffect(
-    () => () => {
-      if (temporizadorAviso.current !== null) {
-        window.clearTimeout(temporizadorAviso.current);
-      }
-    },
-    [],
-  );
 
   function cargarBorrador(contenido: ContenidoBorrador) {
     setFotos((previas) => {
@@ -256,79 +242,68 @@ export function FormularioNuevoTicket({
     limpiarError(campo);
   }
 
-  const contratosDisponibles = contratosDeRut(contratos, datos.empresaRut);
-  const nombreEmpresaPendiente = empresaPendiente
-    ? (empresas.find((empresa) => empresa.rut === empresaPendiente)?.nombre ??
-      empresaPendiente)
-    : "";
-  const supervisoresDisponibles = supervisores.filter(
-    (supervisor) =>
-      supervisor.empresa_rut === datos.empresaRut && supervisor.rut,
-  );
-  const contratoUnico =
-    contratosDisponibles.length === 1 ? contratosDisponibles[0] : null;
-  const supervisorUnico =
-    supervisoresDisponibles.length === 1 ? supervisoresDisponibles[0] : null;
+  const contratosEmpresa = contratosDeRut(contratos, datos.empresaRut);
+  const contratoVigente = contratosEmpresa.find((contrato) => contrato.vigente);
+  const supervisorDelContrato = contratoVigente
+    ? supervisores.find(
+        (s) =>
+          (contratoVigente.supervisorId && s.id === contratoVigente.supervisorId) ||
+          (contratoVigente.supervisorRut && s.rut === contratoVigente.supervisorRut),
+      ) ||
+      (contratoVigente.supervisorNombre
+        ? {
+            id: contratoVigente.supervisorId ?? 0,
+            nombre: contratoVigente.supervisorNombre,
+            rut: contratoVigente.supervisorRut ?? "",
+            empresa_rut: datos.empresaRut,
+          }
+        : null)
+    : null;
   const prioridadActual = prioridades.find(
     (prioridad) => prioridad.codigo === datos.prioridad,
   );
   const plazoDias = prioridadActual?.dias_habiles ?? 0;
 
-  function aplicarCambioEmpresa(empresaRut: string) {
-    const contratosEmpresa = contratosDeRut(contratos, empresaRut);
-    const supervisoresEmpresa = supervisores.filter(
-      (supervisor) =>
-        supervisor.empresa_rut === empresaRut && supervisor.rut,
-    );
+  function manejarCambioEmpresa(empresaRut: string) {
+    if (!empresaRut) {
+      setDatos((previos) => ({
+        ...previos,
+        empresaRut: "",
+        contrato: "",
+        supervisorRut: "",
+      }));
+      limpiarError("empresaRut");
+      limpiarError("contrato");
+      limpiarError("supervisorRut");
+      return;
+    }
+
+    const contratosDeEmpresa = contratosDeRut(contratos, empresaRut);
+    const vigente = contratosDeEmpresa.find((c) => c.vigente);
+
+    let supervisorRut = "";
+    if (vigente) {
+      if (vigente.supervisorRut) {
+        supervisorRut = vigente.supervisorRut;
+      } else if (vigente.supervisorId) {
+        const sup = supervisores.find((s) => s.id === vigente.supervisorId);
+        if (sup?.rut) supervisorRut = sup.rut;
+      }
+    }
 
     setDatos((previos) => ({
       ...previos,
       empresaRut,
-      contrato: contratosEmpresa.length === 1 ? contratosEmpresa[0].codigo : "",
-      supervisorRut:
-        supervisoresEmpresa.length === 1
-          ? (supervisoresEmpresa[0].rut ?? "")
-          : "",
+      contrato: vigente ? vigente.codigo : "",
+      supervisorRut,
     }));
     limpiarError("empresaRut");
-    limpiarError("contrato");
-    limpiarError("supervisorRut");
-  }
-
-  function manejarCambioEmpresa(empresaRut: string) {
-    const contratosEmpresa = contratosDeRut(contratos, empresaRut);
-    const sinContratoVigente =
-      contratosEmpresa.length > 0 &&
-      !contratosEmpresa.some((contrato) => contrato.vigente);
-
-    if (empresaRut && sinContratoVigente) {
-      setEmpresaPendiente(empresaRut);
-      return;
+    if (vigente) {
+      limpiarError("contrato");
+      if (supervisorRut) {
+        limpiarError("supervisorRut");
+      }
     }
-
-    aplicarCambioEmpresa(empresaRut);
-  }
-
-  function finalizarAvisoEmpresa() {
-    if (temporizadorAviso.current !== null) {
-      window.clearTimeout(temporizadorAviso.current);
-      temporizadorAviso.current = null;
-    }
-
-    const empresa = empresaPendiente;
-    const continuar = continuarAviso.current;
-    setEmpresaPendiente(null);
-    setSaliendoAviso(false);
-
-    if (continuar && empresa) aplicarCambioEmpresa(empresa);
-  }
-
-  function cerrarAvisoEmpresa(continuar: boolean) {
-    if (saliendoAviso) return;
-    continuarAviso.current = continuar;
-    setSaliendoAviso(true);
-    // Respaldo por si el evento de animación no llega.
-    temporizadorAviso.current = window.setTimeout(finalizarAvisoEmpresa, 700);
   }
 
   function manejarArchivos(evento: ChangeEvent<HTMLInputElement>) {
@@ -432,6 +407,11 @@ export function FormularioNuevoTicket({
     if (enviando || procesandoFotos) return;
 
     const resultado = validarNuevoTicket(datos, fotos);
+    if (datos.empresaRut && !contratoVigente) {
+      resultado.contrato = "Esta empresa no cuenta con un contrato vigente activo.";
+    } else if (contratoVigente && !supervisorDelContrato) {
+      resultado.supervisorRut = "El contrato vigente no tiene un supervisor asignado.";
+    }
     setErrores(resultado);
     if (Object.keys(resultado).length > 0) return;
 
@@ -690,39 +670,25 @@ export function FormularioNuevoTicket({
                 hint={
                   !datos.empresaRut
                     ? "Selecciona primero la empresa."
-                    : contratosDisponibles.length > 1
-                      ? "La empresa tiene varios contratos; elige el que corresponde."
-                      : undefined
+                    : contratoVigente
+                      ? "Contrato vigente asignado automáticamente."
+                      : "La empresa debe tener un contrato vigente."
                 }
               >
                 {!datos.empresaRut ? (
                   <Selector value="" disabled>
                     <option value="">Seleccionar empresa…</option>
                   </Selector>
-                ) : contratosDisponibles.length === 0 ? (
-                  <Selector value="" disabled>
-                    <option value="">Sin contratos registrados</option>
-                  </Selector>
-                ) : contratoUnico ? (
+                ) : !contratoVigente ? (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-800">
+                    Esta empresa no tiene un contrato vigente activo. No es posible crear tickets sin un contrato vigente.
+                  </div>
+                ) : (
                   <CampoTexto
                     className={readonlyCls}
-                    value={`${contratoUnico.codigo} · ${contratoUnico.nombre}`}
+                    value={`${contratoVigente.codigo} · ${contratoVigente.nombre} (Vigente)`}
                     readOnly
                   />
-                ) : (
-                  <Selector
-                    value={datos.contrato}
-                    onChange={(evento) =>
-                      actualizar("contrato", evento.target.value)
-                    }
-                  >
-                    <option value="">Seleccionar contrato…</option>
-                    {contratosDisponibles.map((contrato) => (
-                      <option key={contrato.codigo} value={contrato.codigo}>
-                        {contrato.codigo} · {contrato.nombre}
-                      </option>
-                    ))}
-                  </Selector>
                 )}
               </Campo>
               <Campo
@@ -750,9 +716,11 @@ export function FormularioNuevoTicket({
                 hint={
                   !datos.empresaRut
                     ? "Selecciona primero la empresa."
-                    : supervisoresDisponibles.length > 1
-                      ? "La empresa tiene varios supervisores; elige el que corresponde."
-                      : "Supervisor de la empresa que deberá responder"
+                    : !contratoVigente
+                      ? "Requiere una empresa con contrato vigente."
+                      : supervisorDelContrato
+                        ? "Supervisor del contrato vigente de la empresa."
+                        : "El contrato vigente debe tener un supervisor asignado."
                 }
                 error={errores.supervisorRut}
               >
@@ -760,30 +728,20 @@ export function FormularioNuevoTicket({
                   <Selector value="" disabled>
                     <option value="">Seleccionar empresa…</option>
                   </Selector>
-                ) : supervisoresDisponibles.length === 0 ? (
+                ) : !contratoVigente ? (
                   <Selector value="" disabled>
-                    <option value="">Sin supervisores registrados</option>
+                    <option value="">Sin contrato vigente</option>
                   </Selector>
-                ) : supervisorUnico ? (
+                ) : supervisorDelContrato ? (
                   <CampoTexto
                     className={readonlyCls}
-                    value={`${supervisorUnico.nombre}`}
+                    value={`${supervisorDelContrato.nombre}${supervisorDelContrato.rut ? ` (${supervisorDelContrato.rut})` : ""}`}
                     readOnly
                   />
                 ) : (
-                  <Selector
-                    value={datos.supervisorRut}
-                    onChange={(evento) =>
-                      actualizar("supervisorRut", evento.target.value)
-                    }
-                  >
-                    <option value="">Seleccionar supervisor…</option>
-                    {supervisoresDisponibles.map((supervisor) => (
-                      <option key={supervisor.id} value={supervisor.rut ?? ""}>
-                        {supervisor.nombre}
-                      </option>
-                    ))}
-                  </Selector>
+                  <div className="rounded-lg border border-red-300 bg-red-50 p-2.5 text-xs text-red-800">
+                    El contrato vigente no tiene un supervisor asignado.
+                  </div>
                 )}
               </Campo>
               <Campo
@@ -1052,7 +1010,12 @@ export function FormularioNuevoTicket({
           </Boton>
           <Boton
             type="submit"
-            disabled={enviando || procesandoFotos || cargandoBorrador}
+            disabled={
+              enviando ||
+              procesandoFotos ||
+              cargandoBorrador ||
+              (Boolean(datos.empresaRut) && (!contratoVigente || !supervisorDelContrato))
+            }
             icon={<IconoMas className="h-4 w-4" />}
           >
             {enviando
@@ -1063,52 +1026,6 @@ export function FormularioNuevoTicket({
           </Boton>
         </div>
       </div>
-
-      {empresaPendiente ? (
-        <Dialogo
-          etiqueta="Empresa sin contrato vigente"
-          saliendo={saliendoAviso}
-          onCerrar={() => cerrarAvisoEmpresa(false)}
-          onSalida={finalizarAvisoEmpresa}
-          className="items-center justify-center bg-black/40 p-4"
-        >
-          <div
-            className={`${
-              saliendoAviso ? "modal-panel-salida" : "modal-panel"
-            } w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl`}
-          >
-            <h3 className="text-sm font-semibold text-ink-900">
-              Empresa sin contrato vigente
-            </h3>
-            <p className="mt-1 text-[12px] text-ink-500">
-              {nombreEmpresaPendiente} tiene contratos registrados, pero ninguno
-              está vigente.
-            </p>
-            <p className="mt-2 text-[12px] text-ink-500">
-              Puedes continuar, pero el ticket quedará asociado a un contrato
-              fuera de plazo o inactivo.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <Boton
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => cerrarAvisoEmpresa(false)}
-              >
-                Cancelar
-              </Boton>
-              <Boton
-                type="button"
-                variant="danger"
-                size="sm"
-                onClick={() => cerrarAvisoEmpresa(true)}
-              >
-                Continuar
-              </Boton>
-            </div>
-          </div>
-        </Dialogo>
-      ) : null}
     </form>
   );
 }

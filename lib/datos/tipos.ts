@@ -81,6 +81,9 @@ export interface Contrato {
   nombre: string;
   rutEmpresa: string;
   empresa: string;
+  supervisorId?: number | null;
+  supervisorNombre?: string | null;
+  supervisorRut?: string | null;
   fechaInicio: string;
   fechaTermino: string;
   diaRespuestaTicket: number;

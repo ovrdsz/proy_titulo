@@ -42,10 +42,14 @@ export interface ContratoDTO {
   nombre: string;
   empresa_rut: string;
   empresa_nombre: string;
+  supervisor_id?: number | null;
+  supervisor_nombre?: string | null;
+  supervisor_rut?: string | null;
   fecha_inicio: string;
   fecha_termino: string;
   dias_respuesta_ticket: number;
   vigente: boolean;
+  estado_vigencia?: "VIGENTE" | "TERMINADO";
   ordenes_compra?: OrdenCompraDTO[];
 }
 
@@ -97,6 +101,9 @@ export function mapearContrato(dto: ContratoDTO): Contrato {
     nombre: dto.nombre,
     rutEmpresa: dto.empresa_rut,
     empresa: dto.empresa_nombre,
+    supervisorId: dto.supervisor_id,
+    supervisorNombre: dto.supervisor_nombre,
+    supervisorRut: dto.supervisor_rut,
     fechaInicio: formatearFecha(dto.fecha_inicio),
     fechaTermino: formatearFecha(dto.fecha_termino),
     diaRespuestaTicket: dto.dias_respuesta_ticket,
@@ -117,6 +124,7 @@ export interface DatosContrato {
   codigo: string;
   nombre: string;
   empresaRut: string;
+  supervisorId?: string;
   fechaInicio: string;
   fechaTermino: string;
   diaRespuestaTicket: string;
@@ -134,6 +142,9 @@ const CAMPOS_CONTRATO: Record<string, string> = {
   codigo: "codigo",
   nombre: "nombre",
   empresa_rut: "empresaRut",
+  empresa: "empresaRut",
+  supervisor: "supervisorId",
+  supervisor_id: "supervisorId",
   fecha_inicio: "fechaInicio",
   fecha_termino: "fechaTermino",
   dias_respuesta_ticket: "diaRespuestaTicket",
@@ -151,6 +162,7 @@ export function validarContrato(datos: DatosContrato): ErroresFormulario {
   if (!datos.codigo.trim()) errores.codigo = "Indica el código del contrato.";
   if (!datos.nombre.trim()) errores.nombre = "Indica el nombre del contrato.";
   if (!datos.empresaRut) errores.empresaRut = "Selecciona la empresa.";
+  if (!datos.supervisorId) errores.supervisorId = "Asigna un supervisor al contrato.";
   if (!datos.fechaInicio) errores.fechaInicio = "Indica la fecha de inicio.";
   if (!datos.fechaTermino) errores.fechaTermino = "Indica la fecha de término.";
   if (
@@ -191,6 +203,7 @@ export function construirCuerpoContrato(datos: DatosContrato) {
     codigo: datos.codigo.trim(),
     nombre: datos.nombre.trim(),
     empresa_rut: datos.empresaRut,
+    supervisor_id: datos.supervisorId ? Number(datos.supervisorId) : null,
     fecha_inicio: datos.fechaInicio,
     fecha_termino: datos.fechaTermino,
     dias_respuesta_ticket: Number(datos.diaRespuestaTicket),
