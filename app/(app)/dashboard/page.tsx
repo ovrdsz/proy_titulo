@@ -2,10 +2,10 @@ import Link from "next/link";
 import { FiltrosDashboard } from "@/components/filtros-dashboard";
 import { GraficoBarras, BarraDistribucion } from "@/components/graficos";
 import {
-  IconoAlerta,
+  IconoCalendarioReloj,
   IconoFlechaDerecha,
-  IconoReloj,
-  IconoOjo,
+  IconoMensajePunto,
+  IconoRelojAlerta,
   IconoTicket,
 } from "@/components/iconos";
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
@@ -43,11 +43,14 @@ export default async function DashboardPage({
 
   const filtros: ValoresFiltrosDashboard = {
     periodo: normalizarPeriodo(valor("periodo")),
+    desde: valor("desde"),
+    hasta: valor("hasta"),
     empresa: valor("empresa"),
     area: valor("area"),
     estado: valor("estado"),
     supervisor: valor("supervisor"),
   };
+  const filtrosTickets = filtrosTicketsDesdeDashboard(filtros);
 
   const [
     {
@@ -65,7 +68,9 @@ export default async function DashboardPage({
     areas,
     supervisores,
   ] = await Promise.all([
-    obtenerResumenTickets(filtrosTicketsDesdeDashboard(filtros)),
+    obtenerResumenTickets(filtrosTickets, undefined, {
+      mesesDelRango: filtros.periodo === "personalizado",
+    }),
     listarActuacionesRecientes(),
     listarEmpresas(),
     listarAreas(),
@@ -95,7 +100,7 @@ export default async function DashboardPage({
 
   // Los KPI llevan al listado con los filtros del dashboard; el estado lo fija
   // cada tarjeta según su propia cuenta.
-  const sinEstado = { ...filtrosTicketsDesdeDashboard(filtros), estado: "" };
+  const sinEstado = { ...filtrosTickets, estado: "" };
   const enlaceTickets = (extra: FiltrosTickets = {}) =>
     `/tickets${construirQueryTickets({ ...sinEstado, ...extra })}`;
   const hoy = hoyEnSantiago();
@@ -154,15 +159,15 @@ export default async function DashboardPage({
           label="Pendientes de revisión"
           value={String(porEstado.RESPONDIDO)}
           detail="Respuesta de la empresa sin revisar"
-          icon={<IconoOjo className="h-4 w-4" />}
-          tone="amarillo"
+          icon={<IconoMensajePunto className="h-4 w-4" />}
+          tone="violeta"
           href={enlaceTickets({ estado: "RESPONDIDO" })}
         />
         <TarjetaIndicador
           label="Vencidos"
           value={String(porEstado.VENCIDO)}
           detail="Plazo vencido, ticket sin cerrar"
-          icon={<IconoAlerta className="h-4 w-4" />}
+          icon={<IconoRelojAlerta className="h-4 w-4" />}
           tone="rojo"
           href={enlaceTickets({ estado: "VENCIDO" })}
         />
@@ -170,7 +175,8 @@ export default async function DashboardPage({
           label="Por vencer"
           value={String(porVencer)}
           detail={`Próximos ${DIAS_POR_VENCER} días hábiles`}
-          icon={<IconoReloj className="h-4 w-4" />}
+          icon={<IconoCalendarioReloj className="h-4 w-4" />}
+          tone="amarillo"
           href={enlacePorVencer}
         />
       </div>

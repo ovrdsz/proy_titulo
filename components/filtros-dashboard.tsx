@@ -17,7 +17,7 @@ import {
 } from "@/components/iconos";
 import { Boton } from "@/components/ui/boton";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
-import { Selector } from "@/components/ui/campo";
+import { Campo, CampoTexto, Selector } from "@/components/ui/campo";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { ESTADOS } from "@/lib/datos";
 import { etiquetaEmpresa, type EmpresaDTO } from "@/lib/contratos";
@@ -25,6 +25,10 @@ import {
   construirQueryDashboard,
   construirQueryReporte,
   ETIQUETA_PERIODO,
+  etiquetaRango,
+  fechaDesdePeriodo,
+  fechaISO,
+  hoyEnSantiago,
   normalizarPeriodo,
   type AlcanceReporte,
   type FiltrosDashboard as ValoresFiltrosDashboard,
@@ -51,6 +55,8 @@ export function FiltrosDashboard({
   const idOpcionesReporte = useId();
 
   const periodo = normalizarPeriodo(filtros.periodo);
+  const desde = filtros.desde ?? "";
+  const hasta = filtros.hasta ?? "";
   const empresa = filtros.empresa ?? "";
   const area = filtros.area ?? "";
   const estado = filtros.estado ?? "";
@@ -87,7 +93,7 @@ export function FiltrosDashboard({
 
   const enlaceReporte = (alcance: AlcanceReporte) =>
     `/dashboard/imprimir${construirQueryReporte(
-      { periodo, empresa, area, estado, supervisor },
+      { periodo, desde, hasta, empresa, area, estado, supervisor },
       alcance,
     )}`;
 
@@ -118,6 +124,8 @@ export function FiltrosDashboard({
     if (generandoPdf) return;
     const siguiente: ValoresFiltrosDashboard = {
       periodo,
+      desde,
+      hasta,
       empresa,
       area,
       estado,
@@ -126,6 +134,18 @@ export function FiltrosDashboard({
     };
     const query = construirQueryDashboard(siguiente);
     router.push(`/dashboard${query}`);
+  };
+
+  const alCambiarPeriodo = (siguiente: PeriodoReporte) => {
+    if (siguiente === "personalizado") {
+      actualizarFiltro({
+        periodo: siguiente,
+        desde: desde || fechaDesdePeriodo("30"),
+        hasta: hasta || fechaISO(hoyEnSantiago()),
+      });
+      return;
+    }
+    actualizarFiltro({ periodo: siguiente, desde: "", hasta: "" });
   };
 
   return (
@@ -138,7 +158,9 @@ export function FiltrosDashboard({
             <>
               Periodo:{" "}
               <span className="font-medium text-ink-700">
-                {ETIQUETA_PERIODO[periodo]}
+                {periodo === "personalizado"
+                  ? etiquetaRango(desde, hasta)
+                  : ETIQUETA_PERIODO[periodo]}
               </span>
             </>
           }
@@ -201,17 +223,45 @@ export function FiltrosDashboard({
                   value={periodo}
                   disabled={generandoPdf}
                   onChange={(e) =>
-                    actualizarFiltro({
-                      periodo: e.target.value as PeriodoReporte,
-                    })
+                    alCambiarPeriodo(e.target.value as PeriodoReporte)
                   }
                 >
                   <option value="30">Últimos 30 días</option>
                   <option value="90">Últimos 90 días</option>
                   <option value="365">Este año</option>
                   <option value="todo">Todo el periodo</option>
+                  <option value="personalizado">Rango personalizado</option>
                 </Selector>
               </div>
+
+              {periodo === "personalizado" ? (
+                <>
+                  <Campo label="Desde">
+                    <CampoTexto
+                      type="date"
+                      name="desde"
+                      value={desde}
+                      max={hasta || undefined}
+                      disabled={generandoPdf}
+                      onChange={(e) =>
+                        actualizarFiltro({ desde: e.target.value })
+                      }
+                    />
+                  </Campo>
+                  <Campo label="Hasta">
+                    <CampoTexto
+                      type="date"
+                      name="hasta"
+                      value={hasta}
+                      min={desde || undefined}
+                      disabled={generandoPdf}
+                      onChange={(e) =>
+                        actualizarFiltro({ hasta: e.target.value })
+                      }
+                    />
+                  </Campo>
+                </>
+              ) : null}
 
               <div>
                 <label

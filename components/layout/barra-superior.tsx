@@ -269,7 +269,7 @@ export function BarraSuperior({
               <IconoCampana className="h-4 w-4" />
             </span>
             {noLeidas > 0 ? (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rojo px-1 text-[10px] font-semibold tabular-nums text-white">
+              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rojo-700 px-1 text-[10px] font-semibold tabular-nums text-white">
                 {formatearContador(noLeidas)}
               </span>
             ) : null}

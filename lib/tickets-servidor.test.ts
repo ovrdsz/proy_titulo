@@ -228,6 +228,31 @@ describe("obtenerResumenTickets", () => {
     );
   });
 
+  test("acota la serie mensual al rango personalizado", async () => {
+    llamarBackend.mockImplementation(async (ruta: string) => responder(ruta));
+
+    const resumen = await obtenerResumenTickets(
+      { fecha_desde: "2026-04-01", fecha_hasta: "2026-05-31" },
+      hoy,
+      { mesesDelRango: true },
+    );
+    const llamadas = llamarBackend.mock.calls.map(([ruta]) => ruta as string);
+
+    expect(resumen.porMes).toEqual([
+      { mes: "abr", valor: 0 },
+      { mes: "may", valor: 0 },
+    ]);
+    expect(llamadas).toContain(
+      "/api/tickets/resumen/?fecha_desde=2026-04-01&fecha_hasta=2026-05-31",
+    );
+    expect(llamadas).toContain(
+      "/api/tickets/?fecha_desde=2026-04-01&fecha_hasta=2026-04-30&page_size=1",
+    );
+    expect(llamadas).toContain(
+      "/api/tickets/?fecha_desde=2026-05-01&fecha_hasta=2026-05-31&page_size=1",
+    );
+  });
+
   test("lanza un error cuando el backend responde con error", async () => {
     llamarBackend.mockResolvedValue(respuesta(502, { error: "x" }));
 

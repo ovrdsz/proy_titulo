@@ -8,9 +8,10 @@
   color-scheme: light;
 }
 
+/* Noche Happy Hues 4: fondo #16161a, texto #fffffe y párrafo #94a1b2. */
 .dark {
-  --background: #0f1211;
-  --foreground: #f0f3f0;
+  --background: #16161a;
+  --foreground: #fffffe;
   color-scheme: dark;
 }
 
@@ -64,6 +65,9 @@
   --color-amarillo-50: #faf3d7;
   --color-amarillo-100: #f0e2a8;
 
+  --color-violeta: #5f3d8f;
+  --color-violeta-50: #eee8f7;
+
   --color-red-50: #fdeceb;
   --color-red-200: #eeb3b0;
   --color-red-500: #d34a41;
@@ -86,62 +90,67 @@
 }
 
 .dark {
-  --color-paper: #0f1211;
-  --color-surface: #171a19;
+  --color-paper: #16161a;
+  --color-surface: #242629;
 
-  /* Neutros puros: sin tinte verde en fondos, textos ni bordes */
-  --color-ink-50: #1d211f;
-  --color-ink-100: #262a28;
-  --color-ink-200: #353b38;
-  --color-ink-300: #596059;
-  --color-ink-400: #8b928b;
-  --color-ink-500: #a2a9a2;
-  --color-ink-600: #bcc3bc;
-  --color-ink-700: #d3d9d3;
-  --color-ink-800: #e6eae6;
-  --color-ink-900: #f0f3f0;
-  --color-ink-950: #fafbfa;
+  /* Neutros con el tinte azulado de la paleta; textos y bordes legibles */
+  --color-ink-50: #2b2d31;
+  --color-ink-100: #34373c;
+  --color-ink-200: #474a52;
+  --color-ink-300: #6a7484;
+  --color-ink-400: #8794a7;
+  --color-ink-500: #94a1b2;
+  --color-ink-600: #b4bcc7;
+  --color-ink-700: #d0d4db;
+  --color-ink-800: #e6e8ec;
+  --color-ink-900: #fffffe;
+  --color-ink-950: #ffffff;
 
-  --color-verde: #4bc18d;
-  --color-verde-50: #0c2a1d;
-  --color-verde-100: #103d2a;
-  --color-verde-200: #144e35;
-  --color-verde-300: #196445;
-  --color-verde-400: #22805a;
-  --color-verde-500: #2f9d70;
-  --color-verde-600: #1c8158;
-  --color-verde-700: #52bd8f;
-  --color-verde-750: #1e8257;
-  --color-verde-800: #86d3ab;
-  --color-verde-900: #b6e9cd;
+  /* Semánticos de docs/requisitos.md (#01497c, #7c0101, #017c15,
+     #8a8704): en oscuro se aclaran para conservar contraste. */
+  --color-verde: #63d98a;
+  --color-verde-50: #112a1c;
+  --color-verde-100: #173d27;
+  --color-verde-200: #1f5134;
+  --color-verde-300: #286a45;
+  --color-verde-400: #338a59;
+  --color-verde-500: #43ac70;
+  --color-verde-600: #147a32;
+  --color-verde-700: #6fe09a;
+  --color-verde-750: #178238;
+  --color-verde-800: #a0f0bd;
+  --color-verde-900: #c9f7d8;
 
-  --color-azul: #63aede;
-  --color-azul-50: #0f2432;
-  --color-azul-100: #16344c;
+  --color-azul: #6bb7e8;
+  --color-azul-50: #10283a;
+  --color-azul-100: #193a52;
 
-  --color-rojo: #e2685f;
-  --color-rojo-50: #2e1413;
-  --color-rojo-100: #451d1c;
-  --color-rojo-300: #b36460;
-  --color-rojo-700: #8a1c1c;
+  --color-rojo: #f5827d;
+  --color-rojo-50: #311416;
+  --color-rojo-100: #471b1d;
+  --color-rojo-300: #c06a69;
+  --color-rojo-700: #8f1e21;
 
-  --color-amarillo: #d9c352;
-  --color-amarillo-50: #2a2511;
-  --color-amarillo-100: #40381a;
+  --color-amarillo: #e0cd5c;
+  --color-amarillo-50: #2b2711;
+  --color-amarillo-100: #403a18;
 
-  --color-red-50: #361816;
-  --color-red-200: #5c2622;
-  --color-red-500: #e8837e;
-  --color-red-600: #e06a65;
-  --color-red-700: #f19a95;
-  --color-red-800: #8f2722;
-  --color-red-900: #7a201c;
+  --color-violeta: #b79bf0;
+  --color-violeta-50: #241a33;
 
-  --color-amber-50: #333119;
-  --color-amber-200: #45411f;
+  --color-red-50: #311517;
+  --color-red-200: #5c282b;
+  --color-red-500: #f07b76;
+  --color-red-600: #e56a65;
+  --color-red-700: #fa9a95;
+  --color-red-800: #922d30;
+  --color-red-900: #7a2427;
+
+  --color-amber-50: #302a13;
+  --color-amber-200: #49401d;
   --color-amber-500: #c2bb3a;
-  --color-amber-600: #d9c352;
-  --color-amber-700: #e0da6a;
+  --color-amber-600: #e0cd5c;
+  --color-amber-700: #eadb80;
 
   --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-panel:
@@ -199,6 +208,9 @@
   --color-amarillo: #7d6408;
   --color-amarillo-50: #faf3d7;
   --color-amarillo-100: #f0e2a8;
+
+  --color-violeta: #5f3d8f;
+  --color-violeta-50: #eee8f7;
 
   --color-red-50: #fdeceb;
   --color-red-200: #eeb3b0;

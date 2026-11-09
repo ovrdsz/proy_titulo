@@ -5,7 +5,7 @@ import { FormularioLogin } from "@/components/auth/formulario-login";
 export default function LoginPage() {
   return (
     <div className="relative flex min-h-dvh items-center justify-center px-4">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(1100px_480px_at_50%_0%,rgba(14,112,72,0.15),transparent_60%)] dark:bg-[radial-gradient(1100px_480px_at_50%_0%,rgba(75,193,141,0.07),transparent_60%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(1100px_480px_at_50%_0%,rgba(14,112,72,0.15),transparent_60%)] dark:bg-[radial-gradient(1100px_480px_at_50%_0%,rgba(127,90,240,0.12),transparent_60%)]" />
       <div className="relative w-full max-w-sm">
         <div className="login-entrada mb-6 flex flex-col items-center text-center">
           <Logo size="lg" showName={false} />

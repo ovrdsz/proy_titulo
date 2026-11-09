@@ -10,6 +10,7 @@ import {
   mapearActuacion,
   mapearResumen,
   mapearTicket,
+  mesesDelRango,
   mesesDelResumen,
   normalizarPagina,
   type AlcanceReporte,
@@ -99,6 +100,11 @@ export async function obtenerIndicadores(
   return mapearResumen((await respuesta.json()) as ResumenDTO);
 }
 
+export interface OpcionesResumen {
+  /** Usa los meses del rango personalizado en vez de los últimos nueve. */
+  mesesDelRango?: boolean;
+}
+
 /**
  * Resumen del dashboard: indicadores del backend (conteos y promedios reales),
  * la serie mensual y los próximos vencimientos.
@@ -110,12 +116,15 @@ export async function obtenerIndicadores(
 export async function obtenerResumenTickets(
   hoyOFiltros: Date | FiltrosTickets = hoyEnSantiago(),
   hoyOpcional?: Date,
+  opciones: OpcionesResumen = {},
 ): Promise<ResumenTickets> {
   const esFecha = hoyOFiltros instanceof Date;
   const filtrosBase: FiltrosTickets = esFecha ? {} : hoyOFiltros;
   const hoy: Date = esFecha ? hoyOFiltros : (hoyOpcional ?? hoyEnSantiago());
 
-  const meses = mesesDelResumen(hoy);
+  const meses = opciones.mesesDelRango
+    ? mesesDelRango(filtrosBase.fecha_desde, filtrosBase.fecha_hasta, hoy)
+    : mesesDelResumen(hoy);
   const estadosAbiertos = ESTADOS_TODOS.filter(
     (estado) => !ESTADOS_CERRADOS.includes(estado),
   );
@@ -127,14 +136,21 @@ export async function obtenerResumenTickets(
         if (filtrosBase.fecha_desde && filtrosBase.fecha_desde > mes.hasta) {
           return Promise.resolve(0);
         }
+        if (filtrosBase.fecha_hasta && filtrosBase.fecha_hasta < mes.desde) {
+          return Promise.resolve(0);
+        }
         const desde =
           filtrosBase.fecha_desde && filtrosBase.fecha_desde > mes.desde
             ? filtrosBase.fecha_desde
             : mes.desde;
+        const hasta =
+          filtrosBase.fecha_hasta && filtrosBase.fecha_hasta < mes.hasta
+            ? filtrosBase.fecha_hasta
+            : mes.hasta;
         return contarTickets({
           ...filtrosBase,
           fecha_desde: desde,
-          fecha_hasta: mes.hasta,
+          fecha_hasta: hasta,
         });
       }),
     ),
@@ -152,7 +168,7 @@ export async function obtenerResumenTickets(
     meses.map((mes, indice) => [mes.clave, conteosMeses[indice]]),
   );
 
-  return construirResumen(indicadores, porMes, abiertos.flat(), hoy);
+  return construirResumen(indicadores, porMes, abiertos.flat(), hoy, meses);
 }
 
 export async function obtenerTicket(

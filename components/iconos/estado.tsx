@@ -36,6 +36,30 @@ export function IconoReloj({ className }: { className?: string }) {
   );
 }
 
+export function IconoRelojAlerta({ className }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <path d="M12 6v6l4 2" />
+      <path d="M20 12v5" />
+      <path d="M20 21h.01" />
+      <path d="M21.25 8.2A10 10 0 1 0 16 21.16" />
+    </Svg>
+  );
+}
+
+export function IconoCalendarioReloj({ className }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <path d="M16 14v2.2l1.6 1" />
+      <path d="M16 2v3" />
+      <path d="M21 7.338V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h2.338" />
+      <path d="M3 9h5.859" />
+      <path d="M8 2v3" />
+      <circle cx="16" cy="16" r="6" />
+    </Svg>
+  );
+}
+
 export function IconoCargando({ className }: { className?: string }) {
   return (
     <Svg className={className}>

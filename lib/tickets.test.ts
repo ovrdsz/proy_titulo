@@ -565,8 +565,10 @@ describe("resumenActuacion", () => {
 import {
   construirQueryDashboard,
   construirQueryReporte,
+  etiquetaRango,
   fechaDesdePeriodo,
   filtrosTicketsDesdeDashboard,
+  mesesDelRango,
   normalizarAlcance,
   normalizarPeriodo,
 } from "./tickets";
@@ -578,6 +580,7 @@ describe("filtros del dashboard", () => {
     expect(normalizarPeriodo("90")).toBe("90");
     expect(normalizarPeriodo("365")).toBe("365");
     expect(normalizarPeriodo("todo")).toBe("todo");
+    expect(normalizarPeriodo("personalizado")).toBe("personalizado");
     expect(normalizarPeriodo("invalido")).toBe("30");
     expect(normalizarPeriodo(undefined)).toBe("30");
   });
@@ -586,6 +589,7 @@ describe("filtros del dashboard", () => {
     expect(fechaDesdePeriodo("30", hoy)).toBe("2026-09-22");
     expect(fechaDesdePeriodo("90", hoy)).toBe("2026-07-24");
     expect(fechaDesdePeriodo("todo", hoy)).toBeUndefined();
+    expect(fechaDesdePeriodo("personalizado", hoy)).toBeUndefined();
   });
 
   test("filtrosTicketsDesdeDashboard traduce los criterios del dashboard", () => {
@@ -609,6 +613,61 @@ describe("filtros del dashboard", () => {
     });
   });
 
+  test("filtrosTicketsDesdeDashboard usa el rango personalizado", () => {
+    expect(
+      filtrosTicketsDesdeDashboard(
+        {
+          periodo: "personalizado",
+          desde: "2026-04-01",
+          hasta: "2026-05-31",
+        },
+        hoy,
+      ),
+    ).toEqual({
+      fecha_desde: "2026-04-01",
+      fecha_hasta: "2026-05-31",
+    });
+    expect(
+      filtrosTicketsDesdeDashboard(
+        { periodo: "personalizado", desde: "no-es-fecha" },
+        hoy,
+      ),
+    ).toEqual({ fecha_desde: undefined, fecha_hasta: undefined });
+    expect(
+      filtrosTicketsDesdeDashboard(
+        { periodo: "personalizado", desde: "2026-02-30" },
+        hoy,
+      ),
+    ).toEqual({ fecha_desde: undefined, fecha_hasta: undefined });
+  });
+
+  test("etiquetaRango describe el rango y tolera fechas incompletas", () => {
+    expect(etiquetaRango("2026-04-01", "2026-05-31")).toBe(
+      "1 abr 2026 a 31 may 2026",
+    );
+    expect(etiquetaRango("2026-04-01")).toBe("Desde 1 abr 2026");
+    expect(etiquetaRango(undefined, "2026-05-31")).toBe("Hasta 31 may 2026");
+    expect(etiquetaRango()).toBe("Rango personalizado");
+  });
+
+  test("mesesDelRango entrega los meses del rango consultado", () => {
+    expect(mesesDelRango("2026-04-01", "2026-05-31", hoy)).toEqual([
+      {
+        clave: "2026-04",
+        etiqueta: "abr",
+        desde: "2026-04-01",
+        hasta: "2026-04-30",
+      },
+      {
+        clave: "2026-05",
+        etiqueta: "may",
+        desde: "2026-05-01",
+        hasta: "2026-05-31",
+      },
+    ]);
+    expect(mesesDelRango(undefined, undefined, hoy)).toHaveLength(9);
+  });
+
   test("construirQueryDashboard omite valores por defecto y arma la query", () => {
     expect(construirQueryDashboard({ periodo: "30" })).toBe("");
     expect(
@@ -620,6 +679,13 @@ describe("filtros del dashboard", () => {
     ).toBe(
       "?periodo=90&empresa=Constructora+Los+Andes+SpA&estado=VENCIDO",
     );
+    expect(
+      construirQueryDashboard({
+        periodo: "personalizado",
+        desde: "2026-04-01",
+        hasta: "2026-05-31",
+      }),
+    ).toBe("?periodo=personalizado&desde=2026-04-01&hasta=2026-05-31");
   });
 
   test("normalizarAlcance deja el resumen por defecto", () => {

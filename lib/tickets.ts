@@ -168,6 +168,21 @@ const MESES = [
 
 const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
+/** Normaliza una fecha de filtro; descarta valores que no sean `YYYY-MM-DD`. */
+function fechaValida(valor?: string): string | undefined {
+  const texto = valor?.trim();
+  const partes = texto ? SOLO_FECHA.exec(texto) : null;
+  if (!partes) return undefined;
+
+  const [anio, mes, dia] = partes.slice(1).map(Number);
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  return fecha.getUTCFullYear() === anio &&
+    fecha.getUTCMonth() === mes - 1 &&
+    fecha.getUTCDate() === dia
+    ? texto
+    : undefined;
+}
+
 const FORMATO_SANTIAGO = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/Santiago",
   year: "numeric",
@@ -454,6 +469,7 @@ export function formatearPromedioDias(promedio: PromedioDias): string {
 }
 
 const MESES_RESUMEN = 9;
+const MAX_MESES_RANGO = 12;
 const MAX_PROXIMOS_VENCER = 4;
 
 export interface MesResumen {
@@ -467,6 +483,18 @@ function dosDigitos(valor: number): string {
   return String(valor).padStart(2, "0");
 }
 
+function mesResumen(inicio: Date): MesResumen {
+  const fin = new Date(inicio.getFullYear(), inicio.getMonth() + 1, 0);
+  const anio = inicio.getFullYear();
+  const mes = inicio.getMonth() + 1;
+  return {
+    clave: `${anio}-${dosDigitos(mes)}`,
+    etiqueta: MESES[inicio.getMonth()],
+    desde: `${anio}-${dosDigitos(mes)}-01`,
+    hasta: `${fin.getFullYear()}-${dosDigitos(fin.getMonth() + 1)}-${dosDigitos(fin.getDate())}`,
+  };
+}
+
 /**
  * Meses que muestra el gráfico del dashboard, del más antiguo al actual.
  * Cada rango usa fechas locales (YYYY-MM-DD) para consultar `fecha_desde` y
@@ -478,18 +506,50 @@ export function mesesDelResumen(
 ): MesResumen[] {
   const meses: MesResumen[] = [];
   for (let i = cantidad - 1; i >= 0; i -= 1) {
-    const inicio = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
-    const fin = new Date(inicio.getFullYear(), inicio.getMonth() + 1, 0);
-    const anio = inicio.getFullYear();
-    const mes = inicio.getMonth() + 1;
-    meses.push({
-      clave: `${anio}-${dosDigitos(mes)}`,
-      etiqueta: MESES[inicio.getMonth()],
-      desde: `${anio}-${dosDigitos(mes)}-01`,
-      hasta: `${fin.getFullYear()}-${dosDigitos(fin.getMonth() + 1)}-${dosDigitos(fin.getDate())}`,
-    });
+    meses.push(
+      mesResumen(new Date(hoy.getFullYear(), hoy.getMonth() - i, 1)),
+    );
   }
   return meses;
+}
+
+function mesDeFecha(valor?: string): Date | undefined {
+  const fecha = fechaValida(valor);
+  if (!fecha) return undefined;
+  return new Date(Number(fecha.slice(0, 4)), Number(fecha.slice(5, 7)) - 1, 1);
+}
+
+/**
+ * Meses del gráfico cuando el dashboard usa un rango personalizado. Si el
+ * rango supera el máximo, muestra los meses más recientes.
+ */
+export function mesesDelRango(
+  desde?: string,
+  hasta?: string,
+  hoy: Date = hoyEnSantiago(),
+): MesResumen[] {
+  const inicio = mesDeFecha(desde);
+  const fin = mesDeFecha(hasta);
+  if (!inicio && !fin) return mesesDelResumen(hoy);
+
+  const mesFin = fin ?? new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  const mesInicio =
+    inicio ??
+    new Date(
+      mesFin.getFullYear(),
+      mesFin.getMonth() - (MESES_RESUMEN - 1),
+      1,
+    );
+
+  const meses: MesResumen[] = [];
+  for (
+    let cursor = new Date(mesInicio);
+    cursor <= mesFin;
+    cursor.setMonth(cursor.getMonth() + 1)
+  ) {
+    meses.push(mesResumen(cursor));
+  }
+  return meses.slice(-MAX_MESES_RANGO);
 }
 
 function completarEstados(
@@ -519,8 +579,9 @@ export function construirResumen(
   porMes: Record<string, number>,
   proximosVencer: TicketDTO[],
   hoy: Date = hoyEnSantiago(),
+  meses: MesResumen[] = mesesDelResumen(hoy),
 ): ResumenTickets {
-  const serie: IndicadorMensual[] = mesesDelResumen(hoy).map((mes) => ({
+  const serie: IndicadorMensual[] = meses.map((mes) => ({
     mes: mes.etiqueta,
     valor: porMes[mes.clave] ?? 0,
   }));
@@ -578,10 +639,12 @@ export function resumenActuacion(dto: {
   return RESUMENES_TIPO[dto.tipo] ?? "Movimiento en la bitácora";
 }
 
-export type PeriodoReporte = "30" | "90" | "365" | "todo";
+export type PeriodoReporte = "30" | "90" | "365" | "todo" | "personalizado";
 
 export interface FiltrosDashboard {
   periodo?: PeriodoReporte;
+  desde?: string;
+  hasta?: string;
   empresa?: string;
   area?: string;
   estado?: string;
@@ -593,9 +656,16 @@ export const ETIQUETA_PERIODO: Record<PeriodoReporte, string> = {
   "90": "Últimos 90 días",
   "365": "Este año",
   todo: "Todo el periodo",
+  personalizado: "Rango personalizado",
 };
 
-const PERIODOS_VALIDOS = new Set<PeriodoReporte>(["30", "90", "365", "todo"]);
+const PERIODOS_VALIDOS = new Set<PeriodoReporte>([
+  "30",
+  "90",
+  "365",
+  "todo",
+  "personalizado",
+]);
 
 export function normalizarPeriodo(valor?: string): PeriodoReporte {
   if (valor && PERIODOS_VALIDOS.has(valor as PeriodoReporte)) {
@@ -608,7 +678,7 @@ export function fechaDesdePeriodo(
   periodo: PeriodoReporte,
   hoy: Date = hoyEnSantiago(),
 ): string | undefined {
-  if (periodo === "todo") return undefined;
+  if (periodo === "todo" || periodo === "personalizado") return undefined;
   const dias = Number(periodo);
   if (!Number.isFinite(dias) || dias <= 0) return undefined;
 
@@ -651,13 +721,27 @@ export function filtrosTicketsDesdeDashboard(
   hoy: Date = hoyEnSantiago(),
 ): FiltrosTickets {
   const periodo = normalizarPeriodo(filtros.periodo);
+  const personalizado = periodo === "personalizado";
   return {
-    fecha_desde: fechaDesdePeriodo(periodo, hoy),
+    fecha_desde: personalizado
+      ? fechaValida(filtros.desde)
+      : fechaDesdePeriodo(periodo, hoy),
+    fecha_hasta: personalizado ? fechaValida(filtros.hasta) : undefined,
     empresa: filtros.empresa || undefined,
     area: filtros.area || undefined,
     estado: filtros.estado || undefined,
     supervisor: filtros.supervisor || undefined,
   };
+}
+
+/** Etiqueta del rango personalizado; usa el nombre del período si no hay fechas. */
+export function etiquetaRango(desde?: string, hasta?: string): string {
+  const inicio = fechaValida(desde);
+  const fin = fechaValida(hasta);
+  if (inicio && fin) return `${formatearFecha(inicio)} a ${formatearFecha(fin)}`;
+  if (inicio) return `Desde ${formatearFecha(inicio)}`;
+  if (fin) return `Hasta ${formatearFecha(fin)}`;
+  return ETIQUETA_PERIODO.personalizado;
 }
 
 /** Contenido del reporte PDF: sólo la tabla, o tabla más la ficha de cada ticket. */
@@ -670,7 +754,14 @@ export function normalizarAlcance(valor?: string): AlcanceReporte {
 export function construirQueryDashboard(filtros: FiltrosDashboard): string {
   const params = new URLSearchParams();
   const periodo = normalizarPeriodo(filtros.periodo);
-  if (periodo !== "30") {
+
+  if (periodo === "personalizado") {
+    params.set("periodo", periodo);
+    const desde = fechaValida(filtros.desde);
+    const hasta = fechaValida(filtros.hasta);
+    if (desde) params.set("desde", desde);
+    if (hasta) params.set("hasta", hasta);
+  } else if (periodo !== "30") {
     params.set("periodo", periodo);
   }
 

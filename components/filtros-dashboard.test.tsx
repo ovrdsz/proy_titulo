@@ -223,6 +223,70 @@ describe("FiltrosDashboard", () => {
     );
   });
 
+  test("muestra el rango personalizado y lo propaga al reporte", () => {
+    render(
+      <Filtros
+        filtros={{
+          periodo: "personalizado",
+          desde: "2026-04-01",
+          hasta: "2026-05-31",
+        }}
+      />,
+    );
+
+    expect(document.body.textContent).toContain(
+      "Periodo: 1 abr 2026 a 31 may 2026",
+    );
+    expect((screen.getByLabelText("Desde") as HTMLInputElement).value).toBe(
+      "2026-04-01",
+    );
+    expect((screen.getByLabelText("Hasta") as HTMLInputElement).value).toBe(
+      "2026-05-31",
+    );
+
+    abrirMenuReporte();
+
+    expect(
+      screen.getByRole("link", { name: "Resumen" }).getAttribute("href"),
+    ).toBe(
+      "/dashboard/imprimir?periodo=personalizado&desde=2026-04-01&hasta=2026-05-31",
+    );
+  });
+
+  test("precarga un rango al elegir personalizado", () => {
+    render(<Filtros filtros={{ periodo: "30" }} />);
+    abrirPanel();
+
+    fireEvent.change(screen.getByLabelText("Periodo"), {
+      target: { value: "personalizado" },
+    });
+
+    const url = push.mock.calls.at(-1)?.[0] as string;
+    expect(url).toContain("periodo=personalizado&desde=");
+    expect(url).toContain("&hasta=");
+  });
+
+  test("limpia el rango al volver a un período predefinido", () => {
+    render(
+      <Filtros
+        filtros={{
+          periodo: "personalizado",
+          desde: "2026-04-01",
+          hasta: "2026-05-31",
+          empresa: "Constructora Los Andes SpA",
+        }}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText("Periodo"), {
+      target: { value: "90" },
+    });
+
+    expect(push).toHaveBeenCalledWith(
+      "/dashboard?periodo=90&empresa=Constructora+Los+Andes+SpA",
+    );
+  });
+
   test("al elegir un alcance bloquea la interfaz y muestra el loader central", () => {
     const { container } = render(<Filtros filtros={{ periodo: "30" }} />);
 

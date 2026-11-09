@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { IconoFlechaDerecha } from "./iconos";
 import { Tarjeta } from "./ui/tarjeta";
 
-type Tono = "default" | "verde" | "rojo" | "amarillo" | "azul";
+type Tono = "default" | "verde" | "rojo" | "amarillo" | "azul" | "violeta";
 
 const valueTones: Record<Tono, string> = {
   default: "text-ink-900",
@@ -11,6 +11,7 @@ const valueTones: Record<Tono, string> = {
   rojo: "text-rojo",
   amarillo: "text-amarillo",
   azul: "text-azul",
+  violeta: "text-violeta",
 };
 
 const iconTones: Record<Tono, string> = {
@@ -19,6 +20,7 @@ const iconTones: Record<Tono, string> = {
   rojo: "bg-rojo-50 text-rojo",
   amarillo: "bg-amarillo-50 text-amarillo",
   azul: "bg-azul-50 text-azul",
+  violeta: "bg-violeta-50 text-violeta",
 };
 
 export function TarjetaIndicador({

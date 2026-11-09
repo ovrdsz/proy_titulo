@@ -34,31 +34,43 @@ export function MapaReferencial({ coords }: { coords?: string }) {
   return (
     <div className="relative overflow-hidden rounded-lg border border-ink-200/70">
       <svg viewBox="0 0 400 200" className="h-44 w-full">
-        <rect width="400" height="200" fill="#e9ede6" />
-        <g fill="#dfe4db">
+        <rect width="400" height="200" fill="var(--color-ink-100)" />
+        <g fill="var(--color-ink-200)">
           <rect x="0" y="0" width="150" height="70" rx="4" />
           <rect x="0" y="90" width="150" height="110" rx="4" />
           <rect x="170" y="0" width="230" height="70" rx="4" />
           <rect x="170" y="90" width="230" height="110" rx="4" />
         </g>
-        <g stroke="#f7f7f3" strokeWidth="10">
+        <g stroke="var(--color-paper)" strokeWidth="10">
           <line x1="0" y1="80" x2="400" y2="80" />
           <line x1="160" y1="0" x2="160" y2="200" />
         </g>
-        <g stroke="#d2d8cf" strokeWidth="1.5" strokeDasharray="5 5">
+        <g stroke="var(--color-ink-300)" strokeWidth="1.5" strokeDasharray="5 5">
           <line x1="160" y1="85" x2="160" y2="195" />
         </g>
-        <rect x="178" y="98" width="60" height="40" rx="4" fill="#cfe4d6" />
+        <rect
+          x="178"
+          y="98"
+          width="60"
+          height="40"
+          rx="4"
+          fill="var(--color-verde-100)"
+        />
         <path
           d="M0 150 Q 60 140 120 155 T 250 150"
-          stroke="#ccdce8"
+          stroke="var(--color-azul-100)"
           strokeWidth="12"
           fill="none"
           opacity="0.8"
         />
         <g transform="translate(285 110)">
-          <circle r="14" fill="#1a875c" opacity="0.15" />
-          <circle r="7" fill="#0e7048" stroke="#ffffff" strokeWidth="2" />
+          <circle r="14" fill="var(--color-verde-500)" opacity="0.15" />
+          <circle
+            r="7"
+            fill="var(--color-verde-600)"
+            stroke="var(--color-surface)"
+            strokeWidth="2"
+          />
         </g>
       </svg>
       <div className="absolute left-2 top-2 rounded-md bg-surface/90 px-2 py-1 text-[10px] font-medium tabular-nums text-ink-700 shadow-sm">

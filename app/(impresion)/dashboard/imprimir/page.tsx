@@ -15,6 +15,7 @@ import { verificarSesion } from "@/lib/sesion";
 import {
   construirQueryDashboard,
   ETIQUETA_PERIODO,
+  etiquetaRango,
   filtrosTicketsDesdeDashboard,
   formatearFecha,
   formatearPromedioDias,
@@ -90,6 +91,8 @@ export default async function ImprimirDashboardPage({
 
   const filtros: FiltrosDashboard = {
     periodo: normalizarPeriodo(valor("periodo")),
+    desde: valor("desde"),
+    hasta: valor("hasta"),
     empresa: valor("empresa"),
     area: valor("area"),
     estado: valor("estado"),
@@ -109,9 +112,12 @@ export default async function ImprimirDashboardPage({
 
   const queryRetorno = construirQueryDashboard(filtros);
   const generadoEl = formatearFecha(new Date().toISOString());
-  const etiquetaPeriodo = filtrosTickets.fecha_desde
-    ? `${ETIQUETA_PERIODO[periodo]} (desde ${formatearFecha(filtrosTickets.fecha_desde)})`
-    : ETIQUETA_PERIODO[periodo];
+  const etiquetaPeriodo =
+    periodo === "personalizado"
+      ? etiquetaRango(filtros.desde, filtros.hasta)
+      : filtrosTickets.fecha_desde
+        ? `${ETIQUETA_PERIODO[periodo]} (desde ${formatearFecha(filtrosTickets.fecha_desde)})`
+        : ETIQUETA_PERIODO[periodo];
 
   const segmentos: SegmentoDistribucion[] = [
     { label: "Abiertos", valor: porEstado.ABIERTO, color: "bg-azul" },
