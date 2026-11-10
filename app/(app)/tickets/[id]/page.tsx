@@ -129,7 +129,7 @@ export default async function TicketDetallePage({
                   ) : null}
                   <AccionesTicket
                     codigo={ticket.codigo}
-                    estado={ticket.estado}
+                    accionesPermitidas={ticket.accionesPermitidas ?? []}
                     puedeParticipar={puedeParticipar}
                   />
                 </div>

@@ -53,11 +53,15 @@ function Receptor({
 }
 
 describe("AccionesTicket", () => {
+  test("solo muestra las acciones autorizadas por el backend", () => {
+    render(<AccionesTicket codigo="FIS-2026-0147" accionesPermitidas={[]} puedeParticipar />);
+    expect(screen.queryByRole("button", { name: /reabrir ticket|cerrar ticket|dar conformidad/i })).toBeNull();
+  });
   test("en RESPONDIDO ofrece conformidad y solicitud de subsanación", () => {
     render(
       <AccionesTicket
         codigo="FIS-2026-0147"
-        estado="RESPONDIDO"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
         puedeParticipar
       />,
     );
@@ -72,7 +76,7 @@ describe("AccionesTicket", () => {
 
   test("en CERRADO solo reabrir", () => {
     render(
-      <AccionesTicket codigo="FIS-2026-0147" estado="CERRADO" puedeParticipar />,
+      <AccionesTicket codigo="FIS-2026-0147" accionesPermitidas={["REAPERTURA"]} puedeParticipar />,
     );
 
     expect(
@@ -85,7 +89,7 @@ describe("AccionesTicket", () => {
     render(
       <AccionesTicket
         codigo="FIS-2026-0147"
-        estado="RESPONDIDO"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
         puedeParticipar={false}
       />,
     );
@@ -102,7 +106,7 @@ describe("AccionesTicket", () => {
     const { unmount } = render(
       <AccionesTicket
         codigo="FIS-2026-0147"
-        estado="SUBSANADO_CONFORME"
+        accionesPermitidas={["CIERRE"]}
         puedeParticipar={false}
       />,
     );
@@ -112,7 +116,7 @@ describe("AccionesTicket", () => {
     render(
       <AccionesTicket
         codigo="FIS-2026-0147"
-        estado="CERRADO"
+        accionesPermitidas={["REAPERTURA"]}
         puedeParticipar={false}
       />,
     );
@@ -126,7 +130,7 @@ describe("AccionesTicket", () => {
     render(
       <AccionesTicket
         codigo="FIS-2026-0147"
-        estado="RESPONDIDO"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
         puedeParticipar
       />,
     );
@@ -149,7 +153,7 @@ describe("AccionesTicket", () => {
     render(
       <AccionesTicket
         codigo="FIS-2026-0147"
-        estado="RESPONDIDO"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
         puedeParticipar
       />,
     );
@@ -187,7 +191,7 @@ describe("AccionesTicket", () => {
       render(
         <AccionesTicket
           codigo="FIS-2026-0147"
-          estado="RESPONDIDO"
+          accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
           puedeParticipar
         />,
       );
@@ -228,7 +232,7 @@ describe("AccionesTicket", () => {
         <Receptor onEvento={receptor} />
         <AccionesTicket
           codigo="FIS-2026-0147"
-          estado="RESPONDIDO"
+          accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
           puedeParticipar
         />
       </ProveedorActuaciones>,
@@ -252,7 +256,7 @@ describe("AccionesTicket", () => {
       json: async () => actuacion(9),
     });
     const { rerender } = render(
-      <AccionesTicket codigo="FIS-2026-0147" estado="CERRADO" puedeParticipar />,
+      <AccionesTicket codigo="FIS-2026-0147" accionesPermitidas={["REAPERTURA"]} puedeParticipar />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: /reabrir ticket/i }));
@@ -262,9 +266,9 @@ describe("AccionesTicket", () => {
       expect(screen.getByText("Ticket reabierto")).toBeDefined(),
     );
 
-    // `router.refresh()` deja el ticket en ABIERTO, que no ofrece acciones.
+    // El refresco puede devolver una lista vacía de acciones autorizadas.
     rerender(
-      <AccionesTicket codigo="FIS-2026-0147" estado="ABIERTO" puedeParticipar />,
+      <AccionesTicket codigo="FIS-2026-0147" accionesPermitidas={[]} puedeParticipar />,
     );
 
     expect(screen.getByText("Ticket reabierto")).toBeDefined();
@@ -281,7 +285,7 @@ describe("AccionesTicket", () => {
       render(
         <AccionesTicket
           codigo="FIS-2026-0147"
-          estado="RESPONDIDO"
+          accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
           puedeParticipar
         />,
       );
@@ -325,7 +329,7 @@ describe("AccionesTicket", () => {
       render(
         <AccionesTicket
           codigo="FIS-2026-0147"
-          estado="RESPONDIDO"
+          accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
           puedeParticipar
         />,
       );
@@ -362,7 +366,7 @@ describe("AccionesTicket", () => {
     render(
       <AccionesTicket
         codigo="FIS-2026-0147"
-        estado="RESPONDIDO"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
         puedeParticipar
       />,
     );
@@ -397,7 +401,7 @@ describe("AccionesTicket", () => {
     render(
       <AccionesTicket
         codigo="FIS-2026-0147"
-        estado="RESPONDIDO"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
         puedeParticipar
       />,
     );
@@ -419,7 +423,7 @@ describe("AccionesTicket", () => {
       render(
         <AccionesTicket
           codigo="FIS-2026-0147"
-          estado="RESPONDIDO"
+          accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
           puedeParticipar
         />,
       );
@@ -449,7 +453,7 @@ describe("AccionesTicket", () => {
       render(
         <AccionesTicket
           codigo="FIS-2026-0147"
-          estado="RESPONDIDO"
+          accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
           puedeParticipar
         />,
       );

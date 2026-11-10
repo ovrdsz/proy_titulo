@@ -22,7 +22,6 @@ import {
 import { Boton } from "@/components/ui/boton";
 import { Dialogo } from "@/components/ui/dialogo";
 import { InsigniaExito } from "@/components/ui/insignia-exito";
-import type { TicketEstado } from "@/lib/datos";
 import {
   erroresDeArchivos,
   mensajeGeneralDesdeCuerpo,
@@ -48,14 +47,12 @@ interface Accion {
   titulo: string;
   descripcion: string;
   requiereTexto: boolean;
-  requiereFacultad: boolean;
   variant: "primary" | "secondary" | "ghost";
   icono: ReactNode;
   exito: Exito;
 }
 
-const ACCIONES: Partial<Record<TicketEstado, Accion[]>> = {
-  RESPONDIDO: [
+const ACCIONES: Accion[] = [
     {
       tipo: "SOLICITUD_SUBSANACION",
       etiqueta: "Solicitar nueva subsanación",
@@ -63,7 +60,6 @@ const ACCIONES: Partial<Record<TicketEstado, Accion[]>> = {
       descripcion:
         "Indica qué aspectos de la respuesta todavía están pendientes.",
       requiereTexto: true,
-      requiereFacultad: true,
       variant: "secondary",
       icono: <IconoRepetir className="h-3.5 w-3.5" />,
       exito: {
@@ -78,7 +74,6 @@ const ACCIONES: Partial<Record<TicketEstado, Accion[]>> = {
       descripcion:
         "Describe la verificación realizada. Quedará en la constancia de cierre.",
       requiereTexto: true,
-      requiereFacultad: true,
       variant: "secondary",
       icono: <IconoCheck className="h-3.5 w-3.5" />,
       exito: {
@@ -86,15 +81,12 @@ const ACCIONES: Partial<Record<TicketEstado, Accion[]>> = {
         detalle: "La constancia de cierre quedó registrada en la bitácora.",
       },
     },
-  ],
-  SUBSANADO_CONFORME: [
     {
       tipo: "CIERRE",
       etiqueta: "Cerrar ticket",
       titulo: "Cerrar ticket",
       descripcion: "Puedes agregar un comentario final de cierre.",
       requiereTexto: false,
-      requiereFacultad: true,
       variant: "primary",
       icono: <IconoCheckCircular className="h-3.5 w-3.5" />,
       exito: {
@@ -102,8 +94,6 @@ const ACCIONES: Partial<Record<TicketEstado, Accion[]>> = {
         detalle: "El cierre quedó registrado en la bitácora.",
       },
     },
-  ],
-  CERRADO: [
     {
       tipo: "REAPERTURA",
       etiqueta: "Reabrir ticket",
@@ -111,7 +101,6 @@ const ACCIONES: Partial<Record<TicketEstado, Accion[]>> = {
       descripcion:
         "El historial se conserva. Indica el motivo de la reapertura.",
       requiereTexto: false,
-      requiereFacultad: true,
       variant: "ghost",
       icono: <IconoRepetir className="h-3.5 w-3.5" />,
       exito: {
@@ -119,18 +108,17 @@ const ACCIONES: Partial<Record<TicketEstado, Accion[]>> = {
         detalle: "La reapertura quedó registrada en la bitácora.",
       },
     },
-  ],
-};
+];
 
 interface AccionesTicketProps {
   codigo: string;
-  estado: TicketEstado;
+  accionesPermitidas: string[];
   puedeParticipar: boolean;
 }
 
 export function AccionesTicket({
   codigo,
-  estado,
+  accionesPermitidas,
   puedeParticipar,
 }: AccionesTicketProps) {
   const router = useRouter();
@@ -171,8 +159,8 @@ export function AccionesTicket({
     [],
   );
 
-  const acciones = (ACCIONES[estado] ?? []).filter(
-    (item) => !item.requiereFacultad || puedeParticipar,
+  const acciones = ACCIONES.filter(
+    (item) => puedeParticipar && accionesPermitidas.includes(item.tipo),
   );
   // Se mantiene montado mientras haya un modal abierto. Al confirmar, el
   // estado del ticket puede cambiar a uno sin acciones (por ejemplo CERRADO →

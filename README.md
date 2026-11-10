@@ -92,6 +92,11 @@ también admite las firmas temporales de las consultas públicas autorizadas.
 Para actualizar esta fase deben reconstruirse backend y frontend; no requiere
 migraciones nuevas respecto de la fase 1.
 
+En la fase 3, los botones de conformidad, cierre, nueva subsanación y reapertura
+utilizan `acciones_permitidas` del backend. Compartir el área o tener acceso a la
+bitácora no habilita por sí solo todas esas acciones. La reapertura mantiene su
+facultad específica y requiere una nueva conformidad antes del siguiente cierre.
+
 | Rol | Correo | Contraseña | Perfil / Vista |
 | :--- | :--- | :--- | :--- |
 | **Administrador Municipal** | `admin@nacimiento.cl` | `admin1234` | Acceso total, indicadores, cierre/reapertura y módulo Admin |
