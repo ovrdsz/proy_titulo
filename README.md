@@ -76,7 +76,7 @@ Este proyecto se conecta a la API de Django a través de la variable `BACKEND_UR
 ## Cuentas de Acceso de Prueba
 
 El panel **Admin → Usuarios internos** permite asignar un área municipal a cada
-director o inspector. El área es opcional para administradores y no se solicita a
+director o usuario municipal. El área es opcional para administradores y no se solicita a
 supervisores de empresa. Las cuentas existentes sin área activa aparecen como
 pendientes para que el administrador complete su asignación.
 
@@ -108,7 +108,7 @@ su vencimiento desde la prioridad. La migración de metadatos
 | :--- | :--- | :--- | :--- |
 | **Administrador Municipal** | `admin@nacimiento.cl` | `admin1234` | Acceso total, indicadores, cierre/reapertura y módulo Admin |
 | **Director Municipal** | `director.obras@nacimiento.cl` | `director1234` | Visar conformidad técnica, cierre y generación de enlaces |
-| **Inspectora Municipal** | `carolina.vega@nacimiento.cl` | `carolina1234` | Creación de tickets en terreno y visación |
+| **Usuario municipal** | `carolina.vega@nacimiento.cl` | `carolina1234` | Creación de tickets en terreno y visación |
 | **Supervisor Contratista** | `patricia.munoz@losandes.cl` | `supervisor1234` | Constructora Los Andes: responder observaciones de su empresa |
 
 ---

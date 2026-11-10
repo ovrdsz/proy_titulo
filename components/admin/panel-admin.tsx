@@ -752,7 +752,7 @@ export function PanelAdmin({
       requeridoSi: (valores) => valores.cargo !== "ADMINISTRADOR",
       opciones: opcionesAreas,
       nuloSiVacio: true,
-      ayuda: "Obligatoria para directores e inspectores; opcional para administradores.",
+      ayuda: "Obligatoria para directores y usuarios municipales; opcional para administradores.",
     },
     {
       nombre: "password",

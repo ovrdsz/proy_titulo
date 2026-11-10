@@ -276,7 +276,7 @@ export const ESTADOS_CERRADOS: TicketEstado[] = [
 const CARGO_LABEL: Record<CargoMunicipal, string> = {
   ADMINISTRADOR: "Administrador",
   DIRECTOR: "Director",
-  INSPECTOR: "Inspector",
+  INSPECTOR: "Usuario municipal",
 };
 
 export function mapearAdjunto(dto: AdjuntoTicketDTO): AdjuntoTicket {

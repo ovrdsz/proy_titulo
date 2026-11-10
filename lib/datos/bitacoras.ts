@@ -6,7 +6,7 @@ export const BITACORAS: Record<string, EventoBitacora[]> = {
       id: 1,
       tipo: "CREACION",
       autor: "Carolina Vega",
-      rol: "Inspectora · Obras Municipales",
+      rol: "Usuario municipal · Obras Municipales",
       fecha: "14 mar 2026",
       hora: "09:18",
       texto:
@@ -41,7 +41,7 @@ export const BITACORAS: Record<string, EventoBitacora[]> = {
       id: 4,
       tipo: "SOLICITUD_SUBSANACION",
       autor: "Carolina Vega",
-      rol: "Inspectora · Obras Municipales",
+      rol: "Usuario municipal · Obras Municipales",
       fecha: "17 mar 2026",
       hora: "09:15",
       texto:
@@ -101,7 +101,7 @@ export const BITACORAS: Record<string, EventoBitacora[]> = {
       id: 1,
       tipo: "CREACION",
       autor: "Marcela Ríos",
-      rol: "Inspectora · Medio Ambiente",
+      rol: "Usuario municipal · Medio Ambiente",
       fecha: "10 mar 2026",
       hora: "11:02",
       texto:
@@ -198,7 +198,7 @@ export const BITACORAS: Record<string, EventoBitacora[]> = {
       id: 1,
       tipo: "CREACION",
       autor: "Marcela Ríos",
-      rol: "Inspectora · Medio Ambiente",
+      rol: "Usuario municipal · Medio Ambiente",
       fecha: "18 feb 2026",
       hora: "10:15",
       texto:
@@ -233,7 +233,7 @@ export const BITACORAS: Record<string, EventoBitacora[]> = {
       id: 4,
       tipo: "CONFORMIDAD",
       autor: "Marcela Ríos",
-      rol: "Inspectora · Medio Ambiente",
+      rol: "Usuario municipal · Medio Ambiente",
       fecha: "24 feb 2026",
       hora: "16:20",
       texto: "Residuos retirados en su totalidad. Se otorga conformidad.",
@@ -244,7 +244,7 @@ export const BITACORAS: Record<string, EventoBitacora[]> = {
       id: 5,
       tipo: "CIERRE",
       autor: "Marcela Ríos",
-      rol: "Inspectora · Medio Ambiente",
+      rol: "Usuario municipal · Medio Ambiente",
       fecha: "24 feb 2026",
       hora: "16:20",
       texto: "Ticket cerrado con conformidad.",

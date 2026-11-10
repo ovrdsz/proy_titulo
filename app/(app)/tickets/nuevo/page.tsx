@@ -51,7 +51,7 @@ export default async function NuevoTicketPage({
           <p className="mt-1 text-[12px] text-ink-500">
             La creación de observaciones de fiscalización es una atribución
             exclusiva de los usuarios municipales autorizados (Administrador,
-            Director o inspector municipal).
+            Director o Usuario municipal).
           </p>
         </Tarjeta>
       ) : areas.length === 0 ? (

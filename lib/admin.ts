@@ -58,7 +58,7 @@ export interface DatosAdmin {
 export const CARGOS_MUNICIPALES = [
   { valor: "ADMINISTRADOR", label: "Administrador" },
   { valor: "DIRECTOR", label: "Director" },
-  { valor: "INSPECTOR", label: "Inspector" },
+  { valor: "INSPECTOR", label: "Usuario municipal" },
 ];
 
 export const ROLES_USUARIO = [
