@@ -20,6 +20,8 @@ export interface UsuarioSesion {
   rol: RolBackend;
   cargo?: Cargo;
   empresa: EmpresaResumen | null;
+  area_id?: number | null;
+  area?: { id: number; nombre: string; activa: boolean } | null;
 }
 
 export interface TokensSesion {

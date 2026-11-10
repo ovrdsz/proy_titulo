@@ -77,6 +77,8 @@ const DATOS: DatosAdmin = {
       rol: "MUNICIPAL",
       cargo: "INSPECTOR",
       empresa: null,
+      area_id: 1,
+      area: { id: 1, nombre: "Obras Municipales", activa: true },
       is_active: true,
     },
     {
@@ -87,6 +89,8 @@ const DATOS: DatosAdmin = {
       rol: "EMPRESA",
       cargo: "",
       empresa: EMPRESA,
+      area_id: null,
+      area: null,
       is_active: true,
     },
   ],
@@ -135,7 +139,8 @@ describe("PanelAdmin", () => {
   test("muestra los catálogos reales y separa usuarios de supervisores", () => {
     renderPanel();
 
-    expect(screen.getByText("Obras Municipales")).toBeDefined();
+    const areas = document.getElementById("areas") as HTMLElement;
+    expect(within(areas).getByText("Obras Municipales")).toBeDefined();
     expect(screen.getByText("Carolina Vega")).toBeDefined();
     expect(screen.getByText("Patricia Muñoz")).toBeDefined();
     expect(screen.getByText("Navidad")).toBeDefined();
@@ -369,6 +374,7 @@ describe("PanelAdmin", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /nuevo supervisor/i }),
     );
+    expect(screen.queryByLabelText(/^Área municipal/)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Nombre/), {
       target: { value: "Carlos Herrera" },
     });
@@ -390,6 +396,7 @@ describe("PanelAdmin", () => {
       expect(llamada("/api/admin/usuarios", "POST")).toBeTruthy(),
     );
     const [, init] = llamada("/api/admin/usuarios", "POST")!;
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("area_id");
     expect(JSON.parse(String(init?.body))).toMatchObject({
       nombre: "Carlos Herrera",
       correo: "carlos@empresa.cl",
@@ -400,6 +407,105 @@ describe("PanelAdmin", () => {
       is_active: true,
     });
     expect(await screen.findByText("Registro creado")).toBeDefined();
+  });
+
+  test("crea un usuario municipal con su área", async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Inspectora nueva" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo/), {
+      target: { value: "nueva@muni.cl" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Área municipal/), {
+      target: { value: "1" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() => expect(llamada("/api/admin/usuarios", "POST")).toBeTruthy());
+    const [, init] = llamada("/api/admin/usuarios", "POST")!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      rol: "MUNICIPAL", cargo: "INSPECTOR", area_id: "1",
+    });
+  });
+
+  test.each(["INSPECTOR", "DIRECTOR"])("exige área para %s", (cargo) => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Municipal" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo/), {
+      target: { value: "nuevo@muni.cl" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Cargo/), { target: { value: cargo } });
+    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    expect(screen.getByText("Este campo es obligatorio.")).toBeDefined();
+    expect(llamada("/api/admin/usuarios", "POST")).toBeUndefined();
+  });
+
+  test("permite crear un administrador sin área", async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Administrador" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo/), {
+      target: { value: "admin@muni.cl" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Cargo/), { target: { value: "ADMINISTRADOR" } });
+    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() => expect(llamada("/api/admin/usuarios", "POST")).toBeTruthy());
+    const [, init] = llamada("/api/admin/usuarios", "POST")!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      cargo: "ADMINISTRADOR", area_id: null,
+    });
+  });
+
+  test("identifica cuentas pendientes y permite asignarles un área", async () => {
+    render(<PanelAdmin datos={{
+      ...DATOS,
+      usuarios: [{ ...DATOS.usuarios[0], area_id: null, area: null }, DATOS.usuarios[1]],
+    }} hoy="2026-11-10" />);
+    expect(screen.getByText(/1 usuario municipal pendiente/)).toBeDefined();
+    expect(screen.getByText("Sin área asignada")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
+    fireEvent.change(screen.getByLabelText(/^Área municipal/), { target: { value: "1" } });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() => expect(llamada("/api/admin/usuarios/1", "PATCH")).toBeTruthy());
+    const [, init] = llamada("/api/admin/usuarios/1", "PATCH")!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({ area_id: "1" });
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("password");
+  });
+
+  test("muestra el área actual al editar y señala las áreas inactivas", () => {
+    render(<PanelAdmin datos={{
+      ...DATOS,
+      usuarios: [{
+        ...DATOS.usuarios[0], area_id: 2,
+        area: { id: 2, nombre: "Unidad antigua", activa: false },
+      }],
+    }} hoy="2026-11-10" />);
+    expect(screen.getByText(/1 usuario municipal pendiente/)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
+
+    expect((screen.getByLabelText(/^Área municipal/) as HTMLSelectElement).value).toBe("2");
+    const opcion = screen.getByRole("option", { name: "Unidad antigua (inactiva)" }) as HTMLOptionElement;
+    expect(opcion.disabled).toBe(true);
+    expect(screen.getByRole("option", { name: "Obras Municipales" })).toBeDefined();
   });
 
   test("anima el cierre y desmonta el formulario al terminar", () => {

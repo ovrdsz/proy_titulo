@@ -20,6 +20,7 @@ import {
 import { Tarjeta } from "@/components/ui/tarjeta";
 import {
   CARGOS_MUNICIPALES,
+  type AreaAdmin,
   type DatosAdmin,
   type EmpresaAdmin,
   type FeriadoAdmin,
@@ -44,9 +45,10 @@ interface CampoFormulario {
   label: string;
   tipo?: TipoCampo;
   requerido?: boolean;
+  requeridoSi?: (valores: Fila) => boolean;
   soloCreacion?: boolean;
   soloAlta?: boolean;
-  opciones?: { valor: string; label: string }[];
+  opciones?: { valor: string; label: string; deshabilitada?: boolean }[];
   ayuda?: string;
   nuloSiVacio?: boolean;
   extraer?: (fila: Fila) => unknown;
@@ -311,9 +313,13 @@ function SeccionCatalogo({
   function actualizar(nombre: string, valor: unknown) {
     setValores((previos) => ({ ...previos, [nombre]: valor }));
     setErrores((previos) => {
-      if (!previos[nombre]) return previos;
       const siguientes = { ...previos };
       delete siguientes[nombre];
+      for (const campo of campos) {
+        if (campo.requeridoSi && !campo.requeridoSi({ ...valores, [nombre]: valor })) {
+          delete siguientes[campo.nombre];
+        }
+      }
       return siguientes;
     });
   }
@@ -326,7 +332,9 @@ function SeccionCatalogo({
     for (const campo of campos) {
       const valor = String(valores[campo.nombre] ?? "").trim();
       if (
-        (campo.requerido || (campo.soloCreacion && esCreacion)) &&
+        (campo.requerido ||
+          campo.requeridoSi?.(valores) ||
+          (campo.soloCreacion && esCreacion)) &&
         valor === ""
       ) {
         erroresCampo[campo.nombre] =
@@ -587,7 +595,9 @@ function SeccionCatalogo({
                     key={campo.nombre}
                     label={campo.label}
                     required={
-                      campo.requerido || (campo.soloCreacion && esCreacion)
+                      campo.requerido ||
+                      campo.requeridoSi?.(valores) ||
+                      (campo.soloCreacion && esCreacion)
                     }
                     hint={campo.ayuda}
                     error={errores[campo.nombre]}
@@ -601,7 +611,11 @@ function SeccionCatalogo({
                       >
                         <option value="">Seleccionar…</option>
                         {(campo.opciones ?? []).map((opcion) => (
-                          <option key={opcion.valor} value={opcion.valor}>
+                          <option
+                            key={opcion.valor}
+                            value={opcion.valor}
+                            disabled={opcion.deshabilitada}
+                          >
                             {opcion.label}
                           </option>
                         ))}
@@ -696,6 +710,22 @@ export function PanelAdmin({
 }) {
   const usuarios = datos.usuarios.filter((u) => u.rol === "MUNICIPAL");
   const supervisores = datos.usuarios.filter((u) => u.rol === "EMPRESA");
+  const pendientesArea = usuarios.filter(
+    (usuario) => usuario.cargo !== "ADMINISTRADOR" && !usuario.area?.activa,
+  );
+  const areasConAsignadas = new Map(
+    datos.areas.map((area) => [area.id, area]),
+  );
+  for (const usuario of usuarios) {
+    if (usuario.area && !areasConAsignadas.has(usuario.area.id)) {
+      areasConAsignadas.set(usuario.area.id, usuario.area);
+    }
+  }
+  const opcionesAreas = Array.from(areasConAsignadas.values()).map((area) => ({
+    valor: String(area.id),
+    label: `${area.nombre}${area.activa ? "" : " (inactiva)"}`,
+    deshabilitada: !area.activa,
+  }));
 
   const opcionesEmpresas = datos.empresas
     .filter((empresa) => empresa.activo)
@@ -714,6 +744,15 @@ export function PanelAdmin({
       tipo: "select",
       requerido: true,
       opciones: CARGOS_MUNICIPALES,
+    },
+    {
+      nombre: "area_id",
+      label: "Área municipal",
+      tipo: "select",
+      requeridoSi: (valores) => valores.cargo !== "ADMINISTRADOR",
+      opciones: opcionesAreas,
+      nuloSiVacio: true,
+      ayuda: "Obligatoria para directores e inspectores; opcional para administradores.",
     },
     {
       nombre: "password",
@@ -768,6 +807,19 @@ export function PanelAdmin({
       </Tarjeta>
 
       <div className="min-w-0 space-y-6">
+        {pendientesArea.length > 0 ? (
+          <p
+            role="status"
+            className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900"
+          >
+            Hay {pendientesArea.length}{" "}
+            {pendientesArea.length === 1
+              ? "usuario municipal pendiente"
+              : "usuarios municipales pendientes"}{" "}
+            de asignación a un área activa. Edita sus datos en Usuarios internos
+            para completar la asignación.
+          </p>
+        ) : null}
         <SeccionCatalogo
           id="usuarios"
           titulo="Usuarios internos"
@@ -782,12 +834,26 @@ export function PanelAdmin({
             correo: "",
             rut: "",
             cargo: "INSPECTOR",
+            area_id: "",
             password: "",
             is_active: true,
           }}
           columnas={[
             nombreFila("nombre"),
             { label: "RUT", ...texto("rut") },
+            {
+              label: "Área municipal",
+              valor: (fila) => {
+                const area = fila.area as AreaAdmin | null;
+                return (
+                  <span className="text-[13px] text-ink-600">
+                    {area
+                      ? `${area.nombre}${area.activa ? "" : " (inactiva)"}`
+                      : "Sin área asignada"}
+                  </span>
+                );
+              },
+            },
             {
               label: "Cargo",
               valor: (fila) => (

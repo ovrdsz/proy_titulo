@@ -41,6 +41,8 @@ export interface UsuarioAdmin {
   rol: "MUNICIPAL" | "EMPRESA";
   cargo: string;
   empresa: EmpresaAdmin | null;
+  area_id: number | null;
+  area: AreaAdmin | null;
   is_active: boolean;
 }
 
