@@ -54,6 +54,11 @@ export default async function NuevoTicketPage({
             Director o inspector municipal).
           </p>
         </Tarjeta>
+      ) : areas.length === 0 ? (
+        <Tarjeta className="max-w-xl p-6">
+          <p className="text-[13px] font-semibold text-ink-900">No tienes un área municipal activa disponible</p>
+          <p className="mt-1 text-[12px] text-ink-500">Solicita al administrador que revise tu asignación de área antes de crear tickets.</p>
+        </Tarjeta>
       ) : (
         <FormularioNuevoTicket
           creador={usuario.nombre}
@@ -62,6 +67,7 @@ export default async function NuevoTicketPage({
           empresas={empresas}
           supervisores={supervisores}
           areas={areas.filter((area) => area.activa).map((area) => area.nombre)}
+          areaFija={!esAdmin}
           prioridades={prioridades
             .filter((prioridad) => prioridad.activa)
             .map((prioridad) => ({

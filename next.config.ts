@@ -18,14 +18,6 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [patronBackend()],
   },
-  async rewrites() {
-    return [
-      {
-        source: "/media/:path*",
-        destination: `${backendUrl}/media/:path*`,
-      },
-    ];
-  },
 };
 
 export default nextConfig;

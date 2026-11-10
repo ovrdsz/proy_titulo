@@ -14,6 +14,9 @@ const CONTRATOS: Contrato[] = [
     fechaTermino: "31 dic 2026",
     diaRespuestaTicket: 3,
     vigente: true,
+    supervisorId: 1,
+    supervisorRut: "9.876.543-3",
+    supervisorNombre: "Patricia Muñoz",
     ordenesCompra: [],
   },
   {
@@ -30,6 +33,9 @@ const CONTRATOS: Contrato[] = [
   {
     codigo: "CT-2025-031",
     nombre: "Mantención de Áreas Verdes Sector Norte",
+    supervisorId: 3,
+    supervisorRut: "8.987.654-0",
+    supervisorNombre: "Andrea Rojas",
     rutEmpresa: "77.890.123-4",
     empresa: "Servicios Integrales Verde Sur SpA",
     fechaInicio: "1 mar 2025",
@@ -41,6 +47,9 @@ const CONTRATOS: Contrato[] = [
   {
     codigo: "CT-2025-027",
     nombre: "Pavimentación Calle Los Álamos",
+    supervisorId: 2,
+    supervisorRut: "9.123.456-4",
+    supervisorNombre: "Carlos Herrera",
     rutEmpresa: "78.456.789-3",
     empresa: "Pavimentos Urbanos Ltda.",
     fechaInicio: "15 sep 2025",
@@ -101,11 +110,12 @@ afterEach(() => {
   });
 });
 
-function renderFormulario(opciones: { puedeModificarFecha?: boolean } = {}) {
+function renderFormulario(opciones: { puedeModificarFecha?: boolean; areaFija?: boolean } = {}) {
   render(
     <FormularioNuevoTicket
       creador="Carolina Vega"
       puedeModificarFecha={opciones.puedeModificarFecha}
+      areaFija={opciones.areaFija}
       contratos={CONTRATOS}
       empresas={[
         { rut: "76.123.456-0", nombre: "Constructora Los Andes SpA" },
@@ -153,9 +163,6 @@ function completarCampos() {
   fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
     target: { value: "76.123.456-0" },
   });
-  fireEvent.change(screen.getByLabelText(/Contrato asociado/), {
-    target: { value: "CT-2024-018" },
-  });
   fireEvent.change(screen.getByLabelText(/Área responsable/), {
     target: { value: "Obras Municipales" },
   });
@@ -202,6 +209,21 @@ function posicion(latitud: number, longitud: number, precision = 10): StubPosici
 }
 
 describe("FormularioNuevoTicket", () => {
+  test("fija el área del funcionario", () => {
+    renderFormulario({ areaFija: true });
+    const area = screen.getByLabelText(/Área responsable/) as HTMLSelectElement;
+    expect(area.value).toBe("Obras Municipales");
+    expect(area.disabled).toBe(true);
+  });
+
+  test("permite seleccionar el área al administrador", () => {
+    renderFormulario();
+    const area = screen.getByLabelText(/Área responsable/) as HTMLSelectElement;
+    expect(area.disabled).toBe(false);
+    fireEvent.change(area, { target: { value: "Medio Ambiente" } });
+    expect(area.value).toBe("Medio Ambiente");
+  });
+
   test("muestra las fotografías antes que los datos del ticket", () => {
     renderFormulario();
 
@@ -265,14 +287,14 @@ describe("FormularioNuevoTicket", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(
-      screen.getByDisplayValue("CT-2025-027 · Pavimentación Calle Los Álamos"),
+      screen.getByDisplayValue("CT-2025-027 · Pavimentación Calle Los Álamos (Vigente)"),
     ).toBeDefined();
-    expect(screen.getByDisplayValue("Carlos Herrera")).toBeDefined();
+    expect(screen.getByDisplayValue("Carlos Herrera (9.123.456-4)")).toBeDefined();
     expect(screen.getByLabelText(/Contrato asociado/).tagName).toBe("INPUT");
     expect(screen.getByLabelText(/Supervisor asignado/).tagName).toBe("INPUT");
   });
 
-  test("advierte si la empresa no tiene contratos vigentes y permite cancelar", async () => {
+  test("advierte si la empresa no tiene contrato vigente", () => {
     renderFormulario();
     const empresa = screen.getByLabelText(
       /Empresa o entidad/,
@@ -281,50 +303,35 @@ describe("FormularioNuevoTicket", () => {
     fireEvent.change(empresa, { target: { value: "79.321.654-8" } });
 
     expect(
-      screen.getByRole("dialog", { name: "Empresa sin contrato vigente" }),
+      screen.getByText(/Esta empresa no tiene un contrato vigente activo/),
     ).toBeDefined();
-    expect(empresa.value).toBe("");
-
-    fireEvent.click(screen.getByRole("button", { name: /^cancelar$/i }));
-
-    await vi.waitFor(
-      () => expect(screen.queryByRole("dialog")).toBeNull(),
-      { timeout: 1_500 },
-    );
-    expect(empresa.value).toBe("");
+    expect(empresa.value).toBe("79.321.654-8");
   });
 
-  test("permite continuar con una empresa sin contratos vigentes", async () => {
+  test("bloquea el envío para una empresa sin contrato vigente", () => {
     renderFormulario();
     const empresa = screen.getByLabelText(
       /Empresa o entidad/,
     ) as HTMLSelectElement;
 
     fireEvent.change(empresa, { target: { value: "79.321.654-8" } });
-    fireEvent.click(screen.getByRole("button", { name: /^continuar$/i }));
-
-    await vi.waitFor(() => expect(empresa.value).toBe("79.321.654-8"), {
-      timeout: 1_500,
-    });
-    expect(screen.getByDisplayValue("Felipe Contreras")).toBeDefined();
+    const crear = screen.getByRole("button", { name: /crear ticket/i }) as HTMLButtonElement;
+    expect(crear.disabled).toBe(true);
+    fireEvent.click(crear);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("filtra los contratos de la empresa y deja elegir si hay varios", () => {
+  test("selecciona el contrato vigente e ignora el contrato terminado", () => {
     renderFormulario();
 
     fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
       target: { value: "76.123.456-0" },
     });
 
-    const contrato = screen.getByRole("combobox", {
-      name: /Contrato asociado/,
-    }) as HTMLSelectElement;
-    const opciones = Array.from(contrato.options).map(
-      (opcion) => opcion.value,
-    );
-
-    expect(opciones).toEqual(["", "CT-2024-018", "CT-2026-005"]);
-    expect(screen.getByText(/varios contratos/)).toBeDefined();
+    const contrato = screen.getByLabelText(/Contrato asociado/) as HTMLInputElement;
+    expect(contrato.readOnly).toBe(true);
+    expect(contrato.value).toContain("CT-2024-018");
+    expect(contrato.value).not.toContain("CT-2026-005");
   });
 
   test("actualiza contrato y supervisor al cambiar de empresa", () => {
@@ -333,19 +340,16 @@ describe("FormularioNuevoTicket", () => {
     fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
       target: { value: "76.123.456-0" },
     });
-    fireEvent.change(screen.getByLabelText(/Contrato asociado/), {
-      target: { value: "CT-2026-005" },
-    });
     fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
       target: { value: "77.890.123-4" },
     });
 
     expect(
       screen.getByDisplayValue(
-        "CT-2025-031 · Mantención de Áreas Verdes Sector Norte",
+        "CT-2025-031 · Mantención de Áreas Verdes Sector Norte (Vigente)",
       ),
     ).toBeDefined();
-    expect(screen.getByDisplayValue("Andrea Rojas")).toBeDefined();
+    expect(screen.getByDisplayValue("Andrea Rojas (8.987.654-0)")).toBeDefined();
   });
 
   test("muestra la fecha y hora como campo no modificable por defecto", () => {

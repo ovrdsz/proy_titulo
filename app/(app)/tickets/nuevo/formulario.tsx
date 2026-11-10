@@ -96,6 +96,7 @@ interface FormularioNuevoTicketProps {
   empresas: EmpresaOpcion[];
   supervisores: SupervisorOpcion[];
   areas: string[];
+  areaFija?: boolean;
   prioridades: PrioridadOpcion[];
   feriados: string[];
   borradorInicial?: string;
@@ -131,6 +132,7 @@ export function FormularioNuevoTicket({
   empresas,
   supervisores,
   areas,
+  areaFija = false,
   prioridades,
   feriados,
   borradorInicial,
@@ -138,7 +140,7 @@ export function FormularioNuevoTicket({
   const [datos, setDatos] = useState<DatosNuevoTicket>({
     empresaRut: "",
     contrato: "",
-    area: "",
+    area: areaFija ? (areas[0] ?? "") : "",
     supervisorRut: "",
     prioridad: prioridades[0]?.codigo ?? "",
     fechaHora: "",
@@ -180,7 +182,10 @@ export function FormularioNuevoTicket({
       return contenido.fotos;
     });
     reemplazarAdjuntos(contenido.adjuntos);
-    setDatos(contenido.datos);
+    setDatos({
+      ...contenido.datos,
+      area: areaFija ? (areas[0] ?? "") : contenido.datos.area,
+    });
     setErrores({});
     setErroresFotos({ porId: {} });
     setErrorGeneral(null);
@@ -696,9 +701,11 @@ export function FormularioNuevoTicket({
                 nombre="area"
                 required
                 error={errores.area}
+                hint={areaFija ? "Corresponde al área municipal de tu cuenta." : undefined}
               >
                 <Selector
                   value={datos.area}
+                  disabled={areaFija}
                   onChange={(evento) => actualizar("area", evento.target.value)}
                 >
                   <option value="">Seleccionar área…</option>

@@ -81,8 +81,16 @@ supervisores de empresa. Las cuentas existentes sin área activa aparecen como
 pendientes para que el administrador complete su asignación.
 
 Este formulario requiere la migración `usuarios.0002_usuario_area` del backend.
-La fase 1 incorpora la asociación y su administración; los filtros obligatorios de
-visibilidad por área corresponden a la fase 2.
+La fase 2 aplica el alcance por área y empresa en el backend. El formulario fija el
+área del funcionario; el administrador puede seleccionarla. Una cuenta sin área
+activa no puede crear tickets. La participación en la bitácora utiliza el permiso
+devuelto por el backend y muestra al supervisor que interviene, aunque sea distinto
+del contacto asignado al ticket.
+
+Las fotos y adjuntos de `/media/` pasan por una ruta autenticada del frontend, que
+también admite las firmas temporales de las consultas públicas autorizadas.
+Para actualizar esta fase deben reconstruirse backend y frontend; no requiere
+migraciones nuevas respecto de la fase 1.
 
 | Rol | Correo | Contraseña | Perfil / Vista |
 | :--- | :--- | :--- | :--- |

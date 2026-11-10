@@ -23,7 +23,6 @@ import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
 import {
   esAutorizado,
-  puedeCerrarTicket,
   rolInterfaz,
   verificarSesion,
 } from "@/lib/sesion";
@@ -91,8 +90,7 @@ export default async function TicketDetallePage({
   const usuario = await verificarSesion();
   const rol = rolInterfaz(usuario.rol);
   const esSupervisor = rol === "empresa";
-  const esCreador = usuario.id === ticket.creadorId;
-  const puedeParticipar = puedeCerrarTicket(usuario.cargo, esCreador);
+  const puedeParticipar = ticket.puedeParticipar === true;
   const puedeGenerarEnlace = esAutorizado(usuario.cargo);
 
   return (
@@ -222,7 +220,7 @@ export default async function TicketDetallePage({
                 eventosIniciales={ticket.actuaciones ?? []}
                 rol={rol}
                 estado={ticket.estado}
-                nombre={esSupervisor ? ticket.supervisor : usuario.nombre}
+                nombre={usuario.nombre}
                 puedeRegistrar={esSupervisor || puedeParticipar}
               />
             </TarjetaBody>

@@ -77,6 +77,12 @@ describe("calcularDiasRestantes", () => {
 });
 
 describe("mapearTicket", () => {
+  test("usa el permiso de participación del backend y falla cerrado si falta", () => {
+    expect(mapearTicket({ ...dtoBase, puede_participar: true }).puedeParticipar).toBe(true);
+    expect(mapearTicket({ ...dtoBase, puede_participar: false }).puedeParticipar).toBe(false);
+    expect(mapearTicket(dtoBase).puedeParticipar).toBe(false);
+  });
+
   test("traduce los campos anidados y calcula el vencimiento", () => {
     const ticket = mapearTicket(dtoBase, new Date(2026, 2, 16));
 

@@ -108,6 +108,7 @@ export interface TicketDTO {
   fotos?: FotoTicketDTO[];
   adjuntos?: AdjuntoTicketDTO[];
   actuaciones?: ActuacionDTO[];
+  puede_participar?: boolean;
 }
 
 export interface PaginaTicketsDTO {
@@ -118,6 +119,7 @@ export interface PaginaTicketsDTO {
 }
 
 export interface TicketConFotos extends Ticket {
+  puedeParticipar?: boolean;
   fotos?: FotoTicket[];
   adjuntos?: AdjuntoTicket[];
   actuaciones?: EventoBitacora[];
@@ -346,6 +348,7 @@ export function mapearTicket(
     supervisor: dto.supervisor.nombre,
     creador: dto.creador.nombre,
     creadorId: dto.creador.id,
+    puedeParticipar: dto.puede_participar ?? false,
     estado: dto.estado,
     prioridad: dto.prioridad,
     fechaCreacion: formatearFecha(dto.fecha_creacion),
