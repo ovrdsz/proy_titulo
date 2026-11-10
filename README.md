@@ -145,3 +145,21 @@ npm run start    # Servidor de producción
 npm run lint     # Validación de código con ESLint
 npm test         # Pruebas con Vitest
 ```
+
+## Supervisores automáticos por empresa
+
+Los formularios de contratos y tickets muestran todos los supervisores activos de
+la empresa, sin asignación individual. Si no hay ninguno, se muestra una alerta:
+el contrato y el borrador pueden guardarse, pero la emisión del ticket se bloquea.
+El backend vuelve a comprobar la disponibilidad al emitir.
+
+El detalle y los reportes distinguen el equipo actual de quienes respondieron en la
+bitácora. El filtro **Supervisor que respondió** usa autores reales y permite consultar
+respuestas históricas de cuentas desactivadas. Las notificaciones toman el equipo
+actual y evitan duplicar correos con los destinatarios generales.
+
+Esta actualización requiere reconstruir ambos servicios y aplicar las migraciones
+`contratos.0005_remove_contrato_supervisor` y `tickets.0005_alter_ticketactuacion_usuario`
+(además de `tickets.0004_alter_ticket_supervisor` de la primera fase). El backend las
+aplica automáticamente al arrancar. Los identificadores de autores y las referencias
+históricas de los tickets se conservan.

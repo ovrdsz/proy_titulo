@@ -10,6 +10,7 @@ import { IconoCheckCircular, IconoVolver } from "@/components/iconos";
 import { MarcoReporte } from "@/components/marco-reporte";
 import type { SegmentoDistribucion } from "@/lib/datos";
 import { etiquetaEmpresaFiltro } from "@/lib/contratos";
+import { listarSupervisoresRespuesta } from "@/lib/admin-servidor";
 import { listarEmpresas } from "@/lib/contratos-servidor";
 import { verificarSesion } from "@/lib/sesion";
 import {
@@ -102,10 +103,11 @@ export default async function ImprimirDashboardPage({
   const periodo = normalizarPeriodo(filtros.periodo);
   const alcance = normalizarAlcance(valor("alcance"));
   const filtrosTickets = filtrosTicketsDesdeDashboard(filtros);
-  const [indicadores, { tickets }, empresas] = await Promise.all([
+  const [indicadores, { tickets }, empresas, supervisores] = await Promise.all([
     obtenerIndicadores(filtrosTickets),
     obtenerTicketsDetallados(filtrosTickets, alcance),
     filtros.empresa ? listarEmpresas() : Promise.resolve([]),
+    filtros.supervisor ? listarSupervisoresRespuesta() : Promise.resolve([]),
   ]);
   const { total, porEstado, respondidos, tiempoRespuesta, tiempoCierre } =
     indicadores;
@@ -200,7 +202,7 @@ export default async function ImprimirDashboardPage({
               filtros.estado ? filtros.estado.replaceAll("_", " ") : "Todos"
             }
           />
-          <Dato label="Responsable" value={filtros.supervisor || "Todos"} />
+          <Dato label="Supervisor que respondió" value={supervisores.find((s) => String(s.id) === filtros.supervisor || s.nombre === filtros.supervisor)?.nombre || (filtros.supervisor ? "Supervisor seleccionado" : "Todos")} />
           <Dato
             label="Contenido"
             value={alcance === "detalle" ? "Detalle completo" : "Resumen (tabla)"}
@@ -367,7 +369,8 @@ export default async function ImprimirDashboardPage({
               <div className="mt-4 grid gap-x-6 gap-y-3 border-t border-ink-100 pt-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Dato label="Empresa" value={ticket.empresa} />
                 <Dato label="Área responsable" value={ticket.area} />
-                <Dato label="Supervisor" value={ticket.supervisor} />
+                <Dato label="Supervisores actuales de la empresa" value={ticket.supervisor} />
+          <Dato label="Respondieron" value={(ticket.respondidoPor ?? []).map((s) => s.nombre).join(", ") || "Sin respuestas de empresa"} />
                 <Dato label="Creado por" value={ticket.creador} />
                 <Dato
                   label="Fecha de creación"

@@ -8,6 +8,7 @@ import type {
   IndicadorMensual,
   Ticket,
   TicketEstado,
+  SupervisorEmpresa,
   TipoEvento,
 } from "./datos/tipos";
 import { mapearContrato, type ContratoDTO } from "./contratos";
@@ -94,6 +95,8 @@ export interface TicketDTO {
   contrato_detalle?: ContratoDTO | null;
   area: string;
   supervisor: UsuarioResumenDTO;
+  supervisores_empresa?: SupervisorEmpresa[];
+  respondido_por?: UsuarioResumenDTO[];
   fecha_observacion: string;
   descripcion: string;
   plazo_dias: number;
@@ -120,6 +123,8 @@ export interface PaginaTicketsDTO {
 }
 
 export interface TicketConFotos extends Ticket {
+  supervisoresEmpresa?: SupervisorEmpresa[];
+  respondidoPor?: UsuarioResumenDTO[];
   puedeParticipar?: boolean;
   accionesPermitidas?: string[];
   fotos?: FotoTicket[];
@@ -347,7 +352,9 @@ export function mapearTicket(
     numero: dto.numero,
     empresa: dto.empresa.nombre,
     area: dto.area,
-    supervisor: dto.supervisor.nombre,
+    supervisor: dto.supervisores_empresa === undefined ? dto.supervisor.nombre : dto.supervisores_empresa.map((s) => s.nombre).join(", ") || "Sin supervisores activos",
+    supervisoresEmpresa: dto.supervisores_empresa ?? [],
+    respondidoPor: dto.respondido_por ?? [],
     creador: dto.creador.nombre,
     creadorId: dto.creador.id,
     puedeParticipar: dto.puede_participar ?? false,

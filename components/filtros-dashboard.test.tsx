@@ -11,7 +11,7 @@ import { FiltrosDashboard } from "./filtros-dashboard";
 const CATALOGOS = {
   empresas: [{ rut: "76.123.456-0", nombre: "Constructora Los Andes SpA" }],
   areas: ["Obras Municipales"],
-  supervisores: ["Patricia Muñoz"],
+  supervisores: [{ id: 1, nombre: "Patricia Muñoz" }],
 };
 
 function Filtros(props: {
@@ -93,7 +93,7 @@ describe("FiltrosDashboard", () => {
       "",
     );
     expect(
-      (screen.getByLabelText("Responsable") as HTMLSelectElement).value,
+      (screen.getByLabelText("Supervisor que respondió") as HTMLSelectElement).value,
     ).toBe("");
 
     abrirMenuReporte();

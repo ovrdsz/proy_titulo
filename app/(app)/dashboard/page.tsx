@@ -13,7 +13,7 @@ import { TarjetaIndicador } from "@/components/tarjeta-indicador";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
 import { type SegmentoDistribucion } from "@/lib/datos";
-import { listarAreas, listarSupervisores } from "@/lib/admin-servidor";
+import { listarAreas, listarSupervisoresRespuesta } from "@/lib/admin-servidor";
 import { listarEmpresas } from "@/lib/contratos-servidor";
 import { obtenerResumenTickets } from "@/lib/tickets-servidor";
 import { listarActuacionesRecientes } from "@/lib/actuaciones-servidor";
@@ -74,7 +74,7 @@ export default async function DashboardPage({
     listarActuacionesRecientes(),
     listarEmpresas(),
     listarAreas(),
-    listarSupervisores(),
+    listarSupervisoresRespuesta(),
   ]);
 
   const segmentos: SegmentoDistribucion[] = [
@@ -144,7 +144,7 @@ export default async function DashboardPage({
         catalogos={{
           empresas,
           areas: areas.filter((area) => area.activa).map((area) => area.nombre),
-          supervisores: supervisores.map((supervisor) => supervisor.nombre),
+          supervisores,
         }}
       />
 

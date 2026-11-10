@@ -14,9 +14,6 @@ const CONTRATOS: Contrato[] = [
     fechaTermino: "31 dic 2026",
     diaRespuestaTicket: 3,
     vigente: true,
-    supervisorId: 1,
-    supervisorRut: "9.876.543-3",
-    supervisorNombre: "Patricia Muñoz",
     ordenesCompra: [],
   },
   {
@@ -33,9 +30,6 @@ const CONTRATOS: Contrato[] = [
   {
     codigo: "CT-2025-031",
     nombre: "Mantención de Áreas Verdes Sector Norte",
-    supervisorId: 3,
-    supervisorRut: "8.987.654-0",
-    supervisorNombre: "Andrea Rojas",
     rutEmpresa: "77.890.123-4",
     empresa: "Servicios Integrales Verde Sur SpA",
     fechaInicio: "1 mar 2025",
@@ -47,9 +41,6 @@ const CONTRATOS: Contrato[] = [
   {
     codigo: "CT-2025-027",
     nombre: "Pavimentación Calle Los Álamos",
-    supervisorId: 2,
-    supervisorRut: "9.123.456-4",
-    supervisorNombre: "Carlos Herrera",
     rutEmpresa: "78.456.789-3",
     empresa: "Pavimentos Urbanos Ltda.",
     fechaInicio: "15 sep 2025",
@@ -110,7 +101,7 @@ afterEach(() => {
   });
 });
 
-function renderFormulario(opciones: { puedeModificarFecha?: boolean; areaFija?: boolean } = {}) {
+function renderFormulario(opciones: { puedeModificarFecha?: boolean; areaFija?: boolean; sinSupervisores?: boolean } = {}) {
   render(
     <FormularioNuevoTicket
       creador="Carolina Vega"
@@ -123,7 +114,7 @@ function renderFormulario(opciones: { puedeModificarFecha?: boolean; areaFija?: 
         { rut: "78.456.789-3", nombre: "Pavimentos Urbanos Ltda." },
         { rut: "79.321.654-8", nombre: "Mantención Vial del Centro Ltda." },
       ]}
-      supervisores={[
+      supervisores={opciones.sinSupervisores ? [] : [
         {
           id: 1,
           nombre: "Patricia Muñoz",
@@ -209,6 +200,15 @@ function posicion(latitud: number, longitud: number, precision = 10): StubPosici
 }
 
 describe("FormularioNuevoTicket", () => {
+  test("sin equipo activo permite guardar borrador y bloquea la emisión", async () => {
+    renderFormulario({ sinSupervisores: true });
+    completarCampos();
+    await subirFoto("observacion.jpg");
+    expect(screen.getByText(/Puedes guardar el borrador/)).toBeDefined();
+    expect((screen.getByRole("button", { name: /crear ticket/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: /guardar borrador/i }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByLabelText(/Supervisor asignado/)).toBeNull();
+  });
   test("fija el área del funcionario", () => {
     renderFormulario({ areaFija: true });
     const area = screen.getByLabelText(/Área responsable/) as HTMLSelectElement;
@@ -274,7 +274,7 @@ describe("FormularioNuevoTicket", () => {
     );
     expect(init.body.get("empresa_rut")).toBe("76.123.456-0");
     expect(init.body.get("contrato")).toBe("CT-2024-018");
-    expect(init.body.get("supervisor_rut")).toBe("9.876.543-3");
+    expect(init.body.get("supervisor_rut")).toBeNull();
     expect(init.body.getAll("fotos")).toHaveLength(1);
   });
 
@@ -289,9 +289,9 @@ describe("FormularioNuevoTicket", () => {
     expect(
       screen.getByDisplayValue("CT-2025-027 · Pavimentación Calle Los Álamos (Vigente)"),
     ).toBeDefined();
-    expect(screen.getByDisplayValue("Carlos Herrera (9.123.456-4)")).toBeDefined();
+    expect(screen.getByText("Carlos Herrera (9.123.456-4)")).toBeDefined();
     expect(screen.getByLabelText(/Contrato asociado/).tagName).toBe("INPUT");
-    expect(screen.getByLabelText(/Supervisor asignado/).tagName).toBe("INPUT");
+    expect(screen.queryByLabelText(/Supervisor asignado/)).toBeNull();
   });
 
   test("advierte si la empresa no tiene contrato vigente", () => {
@@ -349,7 +349,7 @@ describe("FormularioNuevoTicket", () => {
         "CT-2025-031 · Mantención de Áreas Verdes Sector Norte (Vigente)",
       ),
     ).toBeDefined();
-    expect(screen.getByDisplayValue("Andrea Rojas (8.987.654-0)")).toBeDefined();
+    expect(screen.getByText("Andrea Rojas (8.987.654-0)")).toBeDefined();
   });
 
   test("muestra la fecha y hora como campo no modificable por defecto", () => {

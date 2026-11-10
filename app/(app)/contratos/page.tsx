@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EquipoSupervisores } from "@/components/equipo-supervisores";
 import { ProrrogaContrato } from "@/components/contratos/prorroga-contrato";
 import { verificarSesion } from "@/lib/sesion";
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
@@ -73,7 +74,7 @@ export default async function ContratosPage({
                     <TablaEncabezado>Estado</TablaEncabezado>
                     <TablaEncabezado>Nombre del contrato</TablaEncabezado>
                     <TablaEncabezado>Empresa</TablaEncabezado>
-                    <TablaEncabezado>Supervisor</TablaEncabezado>
+                    <TablaEncabezado>Supervisores actuales</TablaEncabezado>
                     <TablaEncabezado>Inicio</TablaEncabezado>
                     <TablaEncabezado>Término</TablaEncabezado>
                     <TablaEncabezado>Plazo referencial</TablaEncabezado>
@@ -126,20 +127,8 @@ export default async function ContratosPage({
                           <p className="text-[11px] text-ink-400 font-mono">{c.rutEmpresa}</p>
                         </div>
                       </TablaCelda>
-                      <TablaCelda
-                        dataLabel="Supervisor"
-                        className="text-[13px] text-ink-700"
-                      >
-                        {c.supervisorNombre ? (
-                          <div>
-                            <p className="font-medium">{c.supervisorNombre}</p>
-                            {c.supervisorRut ? (
-                              <p className="text-[11px] text-ink-400 font-mono">{c.supervisorRut}</p>
-                            ) : null}
-                          </div>
-                        ) : (
-                          <span className="text-ink-400 italic text-[12px]">Sin asignar</span>
-                        )}
+                      <TablaCelda dataLabel="Supervisores actuales" className="text-[13px]">
+                        {(c.supervisoresEmpresa ?? []).map((s) => s.nombre).join(", ") || "Sin supervisores activos"}
                       </TablaCelda>
                       <TablaCelda
                         dataLabel="Fecha de inicio"
@@ -169,6 +158,8 @@ export default async function ContratosPage({
             </TarjetaBody>
           </Tarjeta>
 
+          <div className="mt-4"><EquipoSupervisores supervisores={contratoSeleccionado.supervisoresEmpresa ?? []} /></div>
+
           {!esSupervisor && contratoSeleccionado.fechaTerminoISO ? (
             <ProrrogaContrato key={contratoSeleccionado.codigo} codigo={contratoSeleccionado.codigo} fechaActual={contratoSeleccionado.fechaTerminoISO} />
           ) : null}
@@ -176,7 +167,7 @@ export default async function ContratosPage({
           <Tarjeta className="mt-4 overflow-hidden">
             <TarjetaHeader
               title={`Órdenes de compra · ${contratoSeleccionado.nombre}`}
-              description={`${contratoSeleccionado.codigo} · ${contratoSeleccionado.empresa} · Supervisor: ${contratoSeleccionado.supervisorNombre ?? "Sin asignar"}`}
+              description={`${contratoSeleccionado.codigo} · ${contratoSeleccionado.empresa}`}
               action={
                 <div className="flex items-center gap-2">
                   <Chip

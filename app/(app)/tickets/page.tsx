@@ -31,7 +31,7 @@ import {
 import {
   listarAreas,
   listarPrioridades,
-  listarSupervisores,
+  listarSupervisoresRespuesta,
 } from "@/lib/admin-servidor";
 import { etiquetaEmpresa } from "@/lib/contratos";
 import { listarEmpresas } from "@/lib/contratos-servidor";
@@ -98,7 +98,7 @@ export default async function TicketsPage({
   const [areas, empresas, supervisores, prioridades] = await Promise.all([
     listarAreas(),
     listarEmpresas(),
-    listarSupervisores(),
+    listarSupervisoresRespuesta(),
     listarPrioridades(),
   ]);
   const filtrosActivos = CAMPOS_FILTRO.filter((clave) =>
@@ -184,10 +184,10 @@ export default async function TicketsPage({
                   ))}
               </Selector>
               <Selector name="supervisor" defaultValue={filtros.supervisor}>
-                <option value="">Supervisor: todos</option>
+                <option value="">Supervisor que respondió: todos</option>
                 {supervisores.map((s) => (
-                  <option key={s.id} value={s.nombre}>
-                    {s.nombre}
+                  <option key={s.id} value={String(s.id)}>
+                    {s.nombre}{s.rut ? ` · ${s.rut}` : ""}
                   </option>
                 ))}
               </Selector>

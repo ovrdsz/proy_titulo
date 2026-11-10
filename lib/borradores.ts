@@ -65,7 +65,7 @@ export function hayContenidoBorrador(
     datos.sector,
     datos.referencia,
     datos.coordenadas,
-  ].some((valor) => valor.trim() !== "");
+  ].some((valor) => (valor ?? "").trim() !== "");
 }
 
 export function tituloBorrador(datos: DatosNuevoTicket): string {

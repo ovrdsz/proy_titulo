@@ -71,7 +71,7 @@ describe("validarNuevoTicket", () => {
     expect(validarNuevoTicket(datosValidos, [foto("a")])).toEqual({});
   });
 
-  test("exige empresa, contrato, área, supervisor, fecha y descripción", () => {
+  test("exige empresa, contrato, área, fecha y descripción", () => {
     const errores = validarNuevoTicket(
       {
         ...datosValidos,
@@ -91,7 +91,6 @@ describe("validarNuevoTicket", () => {
       "descripcion",
       "empresaRut",
       "fechaHora",
-      "supervisorRut",
     ]);
   });
 
@@ -152,7 +151,7 @@ describe("construirCuerpoTicket", () => {
     );
 
     expect(cuerpo.get("empresa_rut")).toBe("76.123.456-0");
-    expect(cuerpo.get("supervisor_rut")).toBe("9.876.543-3");
+    expect(cuerpo.get("supervisor_rut")).toBeNull();
     expect(cuerpo.get("contrato")).toBe("CT-2024-018");
     expect(cuerpo.get("area")).toBe("Obras Municipales");
     expect(cuerpo.get("prioridad")).toBe("NORMAL");

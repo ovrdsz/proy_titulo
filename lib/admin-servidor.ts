@@ -54,6 +54,10 @@ export async function listarSupervisores(): Promise<Supervisor[]> {
   return listar<Supervisor>("/api/auth/supervisores/");
 }
 
+export async function listarSupervisoresRespuesta(): Promise<{ id: number; nombre: string; rut: string | null }[]> {
+  return listar("/api/supervisores-respuesta/");
+}
+
 export async function cargarAdmin(): Promise<DatosAdmin> {
   const [areas, prioridades, feriados, destinatarios, empresas, usuarios] =
     await Promise.all([

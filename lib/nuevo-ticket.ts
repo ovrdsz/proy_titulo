@@ -23,7 +23,7 @@ export interface DatosNuevoTicket {
   empresaRut: string;
   contrato: string;
   area: string;
-  supervisorRut: string;
+  supervisorRut?: string;
   prioridad: string;
   fechaHora: string;
   descripcion: string;
@@ -126,9 +126,6 @@ export function validarNuevoTicket(
   if (!datos.area.trim()) {
     errores.area = "Selecciona el área responsable.";
   }
-  if (!datos.supervisorRut.trim()) {
-    errores.supervisorRut = "Selecciona al supervisor asignado.";
-  }
   if (!datos.fechaHora.trim()) {
     errores.fechaHora = "Indica la fecha y hora de la observación.";
   }
@@ -160,7 +157,6 @@ export function construirCuerpoTicket(
 ): FormData {
   const cuerpo = new FormData();
   cuerpo.set("empresa_rut", datos.empresaRut);
-  cuerpo.set("supervisor_rut", datos.supervisorRut);
   cuerpo.set("contrato", datos.contrato);
   cuerpo.set("area", datos.area);
   cuerpo.set("prioridad", datos.prioridad);

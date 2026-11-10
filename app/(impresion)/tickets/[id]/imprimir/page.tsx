@@ -90,7 +90,8 @@ export default async function ImprimirTicketPage({
           <Dato label="Número" value={`N° ${ticket.numero}`} />
           <Dato label="Empresa" value={ticket.empresa} />
           <Dato label="Área responsable" value={ticket.area} />
-          <Dato label="Supervisor" value={ticket.supervisor} />
+          <Dato label="Supervisores actuales de la empresa" value={ticket.supervisor} />
+          <Dato label="Respondieron" value={(ticket.respondidoPor ?? []).map((s) => s.nombre).join(", ") || "Sin respuestas de empresa"} />
           <Dato label="Creado por" value={ticket.creador} />
           <Dato
             label="Fecha de creación"

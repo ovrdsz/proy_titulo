@@ -1,5 +1,6 @@
 "use client";
 
+import { EquipoSupervisores } from "@/components/equipo-supervisores";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { IconoAlerta, IconoMas } from "@/components/iconos";
@@ -45,7 +46,6 @@ export function FormularioContrato({
     codigo: "",
     nombre: "",
     empresaRut: "",
-    supervisorId: "",
     fechaInicio: "",
     fechaTermino: "",
     diaRespuestaTicket: "5",
@@ -75,16 +75,13 @@ export function FormularioContrato({
   }
 
   function cambiarEmpresa(rut: string) {
-    const sups = supervisores.filter((s) => s.empresa_rut === rut);
     setDatos((previos) => ({
       ...previos,
       empresaRut: rut,
-      supervisorId: sups.length === 1 ? String(sups[0].id) : "",
     }));
     setErrores((previos) => {
       const siguientes = { ...previos };
       delete siguientes.empresaRut;
-      delete siguientes.supervisorId;
       return siguientes;
     });
   }
@@ -187,34 +184,7 @@ export function FormularioContrato({
                 ))}
               </Selector>
             </Campo>
-            <Campo
-              label="Supervisor asignado"
-              required
-              error={errores.supervisorId}
-              hint="Supervisor de la empresa contratista asignado al contrato"
-            >
-              <Selector
-                name="supervisor"
-                disabled={!datos.empresaRut || supervisoresDisponibles.length === 0}
-                value={datos.supervisorId ?? ""}
-                onChange={(e) => actualizar("supervisorId", e.target.value)}
-              >
-                {!datos.empresaRut ? (
-                  <option value="">Selecciona primero la empresa…</option>
-                ) : supervisoresDisponibles.length === 0 ? (
-                  <option value="">Sin supervisores registrados para esta empresa</option>
-                ) : (
-                  <>
-                    <option value="">Seleccionar supervisor…</option>
-                    {supervisoresDisponibles.map((sup) => (
-                      <option key={sup.id} value={String(sup.id)}>
-                        {sup.nombre} {sup.rut ? `(${sup.rut})` : ""}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </Selector>
-            </Campo>
+            <EquipoSupervisores supervisores={supervisoresDisponibles} empresaSeleccionada={Boolean(datos.empresaRut)} contexto="contrato" />
 
             {contratoVigente ? (
               <div

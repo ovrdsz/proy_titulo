@@ -190,6 +190,7 @@ describe("mapearTicket", () => {
       nombre: "Mejoramiento de vías",
       rutEmpresa: "76.123.456-0",
       empresa: "Constructora Los Andes SpA",
+      supervisoresEmpresa: [],
       fechaInicio: "2 ene 2026",
       fechaTermino: "31 dic 2026",
       fechaTerminoISO: "2026-12-31",

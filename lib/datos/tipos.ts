@@ -81,9 +81,7 @@ export interface Contrato {
   nombre: string;
   rutEmpresa: string;
   empresa: string;
-  supervisorId?: number | null;
-  supervisorNombre?: string | null;
-  supervisorRut?: string | null;
+  supervisoresEmpresa?: SupervisorEmpresa[];
   fechaInicio: string;
   fechaTermino: string;
   diaRespuestaTicket: number;
@@ -91,6 +89,13 @@ export interface Contrato {
   pendiente?: boolean;
   vigente: boolean;
   ordenesCompra: OrdenCompra[];
+}
+
+export interface SupervisorEmpresa {
+  id: number;
+  nombre: string;
+  rut?: string | null;
+  correo?: string;
 }
 
 export interface OrdenCompra {

@@ -38,7 +38,7 @@ import {
 export interface CatalogosFiltros {
   empresas: EmpresaDTO[];
   areas: string[];
-  supervisores: string[];
+  supervisores: { id: number; nombre: string; rut?: string | null }[];
 }
 
 export function FiltrosDashboard({
@@ -337,12 +337,12 @@ export function FiltrosDashboard({
                   htmlFor="filtro-supervisor"
                   className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-ink-500"
                 >
-                  Responsable
+                  Supervisor que respondió
                 </label>
                 <Selector
                   id="filtro-supervisor"
                   name="supervisor"
-                  value={supervisor}
+                  value={String(catalogos.supervisores.find((s) => s.nombre === supervisor || s.rut === supervisor)?.id ?? supervisor)}
                   disabled={generandoPdf}
                   onChange={(e) =>
                     actualizarFiltro({ supervisor: e.target.value })
@@ -350,8 +350,8 @@ export function FiltrosDashboard({
                 >
                   <option value="">Todos</option>
                   {catalogos.supervisores.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
+                    <option key={s.id} value={String(s.id)}>
+                      {s.nombre}{s.rut ? ` · ${s.rut}` : ""}
                     </option>
                   ))}
                 </Selector>

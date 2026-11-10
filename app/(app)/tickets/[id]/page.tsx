@@ -13,6 +13,7 @@ import {
 } from "@/components/iconos";
 import { EtiquetaPrioridad } from "@/components/badges/etiqueta-prioridad";
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
+import { EquipoSupervisores } from "@/components/equipo-supervisores";
 import { AccionesTicket } from "@/components/acciones-ticket";
 import { BitacoraEnVivo } from "@/components/bitacora-en-vivo";
 import { BotonEnlaceConsulta } from "@/components/boton-enlace-consulta";
@@ -135,6 +136,7 @@ export default async function TicketDetallePage({
                 </div>
               )}
             </div>
+            <div className="mt-3"><EquipoSupervisores supervisores={ticket.supervisoresEmpresa ?? []} /></div>
             <p className="mt-3 text-sm leading-relaxed text-ink-700 wrap-break-word">
               {ticket.descripcion}
             </p>
@@ -142,7 +144,7 @@ export default async function TicketDetallePage({
               <DatoMeta label="Número" value={`N° ${ticket.numero}`} />
               <DatoMeta label="Empresa" value={ticket.empresa} />
               <DatoMeta label="Área responsable" value={ticket.area} />
-              <DatoMeta label="Supervisor" value={ticket.supervisor} />
+              <DatoMeta label="Respondieron por la empresa" value={(ticket.respondidoPor ?? []).map((s) => s.nombre).join(", ") || "Sin respuestas de empresa"} />
               <DatoMeta label="Creado por" value={ticket.creador} />
               <DatoMeta
                 label="Fecha de creación"

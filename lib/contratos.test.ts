@@ -17,9 +17,6 @@ const DTO: ContratoDTO = {
   nombre: "Mejoramiento Avenida Principal, Etapa II",
   empresa_rut: "76.123.456-0",
   empresa_nombre: "Constructora Los Andes SpA",
-  supervisor_id: 1,
-  supervisor_nombre: "Patricia Muñoz",
-  supervisor_rut: "9.876.543-2",
   fecha_inicio: "2026-01-02",
   fecha_termino: "2026-12-31",
   dias_respuesta_ticket: 3,
@@ -33,7 +30,6 @@ const CONTRATO = {
   codigo: "CT-2026-001",
   nombre: "Contrato de prueba",
   empresaRut: "76.123.456-0",
-  supervisorId: "1",
   fechaInicio: "2026-01-01",
   fechaTermino: "2026-12-31",
   diaRespuestaTicket: "5",
@@ -48,9 +44,7 @@ describe("mapearContrato", () => {
       nombre: "Mejoramiento Avenida Principal, Etapa II",
       rutEmpresa: "76.123.456-0",
       empresa: "Constructora Los Andes SpA",
-      supervisorId: 1,
-      supervisorNombre: "Patricia Muñoz",
-      supervisorRut: "9.876.543-2",
+      supervisoresEmpresa: [],
       fechaInicio: "2 ene 2026",
       fechaTermino: "31 dic 2026",
       fechaTerminoISO: "2026-12-31",
@@ -105,7 +99,6 @@ describe("validarContrato", () => {
       "fechaInicio",
       "fechaTermino",
       "nombre",
-      "supervisorId",
     ]);
   });
 
@@ -153,7 +146,6 @@ describe("cuerpos de envío", () => {
     expect(construirCuerpoContrato(CONTRATO)).toMatchObject({
       codigo: "CT-2026-001",
       empresa_rut: "76.123.456-0",
-      supervisor_id: 1,
       dias_respuesta_ticket: 5,
     });
     expect(
