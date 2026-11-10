@@ -56,7 +56,7 @@ export function FormularioContrato({
 
   const contratoVigente = datos.empresaRut
     ? contratosExistentes.find(
-        (c) => c.rutEmpresa === datos.empresaRut && c.vigente,
+        (c) => c.rutEmpresa === datos.empresaRut && (c.vigente || c.pendiente),
       )
     : undefined;
 
@@ -95,7 +95,7 @@ export function FormularioContrato({
 
     if (contratoVigente) {
       setErrorGeneral(
-        `La empresa seleccionada ya tiene un contrato vigente (${contratoVigente.codigo}). Cada empresa solo puede tener un contrato vigente al mismo tiempo.`,
+        `La empresa ya tiene un contrato sin finalizar (${contratoVigente.codigo}). Registra el siguiente cuando el anterior haya finalizado.`,
       );
       return;
     }
@@ -225,22 +225,22 @@ export function FormularioContrato({
                   <IconoAlerta className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                   <div>
                     <p className="font-semibold text-amber-950">
-                      Empresa con contrato vigente ({contratoVigente.codigo})
+                      Empresa con contrato sin finalizar ({contratoVigente.codigo})
                     </p>
                     <p className="mt-0.5 leading-relaxed">
-                      La empresa seleccionada ya tiene vigente el contrato{" "}
+                      La empresa seleccionada ya tiene registrado el contrato{" "}
                       <strong>{contratoVigente.nombre}</strong> (término: {contratoVigente.fechaTermino}).
-                      Cada empresa solo puede tener un único contrato vigente al mismo tiempo. No es posible registrar otro contrato mientras haya uno vigente.
+                      No es posible registrar otro contrato hasta que este haya finalizado, aunque el nuevo tenga una fecha de inicio futura.
                     </p>
                   </div>
                 </div>
               </div>
             ) : null}
             <Campo
-              label="Día de respuesta a ticket"
+              label="Plazo referencial de respuesta (días hábiles)"
               required
               error={errores.diaRespuestaTicket}
-              hint="Plazo de referencia para responder los tickets del contrato"
+              hint="Dato informativo. El vencimiento de cada ticket se calcula desde su prioridad."
             >
               <CampoTexto
                 name="dia_respuesta_ticket"

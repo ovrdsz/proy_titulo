@@ -53,6 +53,8 @@ describe("mapearContrato", () => {
       supervisorRut: "9.876.543-2",
       fechaInicio: "2 ene 2026",
       fechaTermino: "31 dic 2026",
+      fechaTerminoISO: "2026-12-31",
+      pendiente: false,
       diaRespuestaTicket: 3,
       vigente: true,
       ordenesCompra: [

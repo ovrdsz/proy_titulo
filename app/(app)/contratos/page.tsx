@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ProrrogaContrato } from "@/components/contratos/prorroga-contrato";
+import { verificarSesion } from "@/lib/sesion";
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
 import { EtiquetaPrioridad } from "@/components/badges/etiqueta-prioridad";
 import { IconoFlechaDerecha, IconoMas } from "@/components/iconos";
@@ -23,6 +25,8 @@ export default async function ContratosPage({
   searchParams: Promise<{ contrato?: string }>;
 }) {
   const { contrato: contratoParam } = await searchParams;
+  const usuario = await verificarSesion();
+  const esSupervisor = usuario.rol === "EMPRESA";
   const contratos = await listarContratos();
   const resumen =
     contratos.find((c) => c.codigo === contratoParam) ?? contratos[0];
@@ -40,9 +44,9 @@ export default async function ContratosPage({
         <p className="text-[13px] text-ink-500">
           Catastro de contratos fiscalizados por la municipalidad.
         </p>
-        <BotonEnlace icon={<IconoMas className="h-4 w-4" />} href="/contratos/nuevo">
+        {!esSupervisor ? <BotonEnlace icon={<IconoMas className="h-4 w-4" />} href="/contratos/nuevo">
           Nuevo contrato
-        </BotonEnlace>
+        </BotonEnlace> : null}
       </div>
 
       {!contratoSeleccionado ? (
@@ -72,7 +76,7 @@ export default async function ContratosPage({
                     <TablaEncabezado>Supervisor</TablaEncabezado>
                     <TablaEncabezado>Inicio</TablaEncabezado>
                     <TablaEncabezado>Término</TablaEncabezado>
-                    <TablaEncabezado>Respuesta</TablaEncabezado>
+                    <TablaEncabezado>Plazo referencial</TablaEncabezado>
                     <TablaEncabezado className="w-8" />
                   </TablaFila>
                 </TablaCabecera>
@@ -102,7 +106,7 @@ export default async function ContratosPage({
                               : "border-ink-200 bg-ink-50 text-ink-500 font-medium"
                           }
                         >
-                          {c.vigente ? "Vigente" : "Terminado"}
+                          {c.vigente ? "Vigente" : c.pendiente ? "Pendiente de inicio" : "Terminado"}
                         </Chip>
                       </TablaCelda>
                       <TablaCelda
@@ -149,10 +153,10 @@ export default async function ContratosPage({
                       >
                         {c.fechaTermino}
                       </TablaCelda>
-                      <TablaCelda dataLabel="Día de respuesta a ticket">
+                      <TablaCelda dataLabel="Plazo referencial" title="El vencimiento de cada ticket se calcula desde su prioridad.">
                         <Chip className="border-ink-200 bg-ink-50 text-ink-600">
                           {c.diaRespuestaTicket}{" "}
-                          {c.diaRespuestaTicket === 1 ? "día" : "días"}
+                          {c.diaRespuestaTicket === 1 ? "día hábil" : "días hábiles"}
                         </Chip>
                       </TablaCelda>
                       <TablaCelda>
@@ -164,6 +168,10 @@ export default async function ContratosPage({
               </Tabla>
             </TarjetaBody>
           </Tarjeta>
+
+          {!esSupervisor && contratoSeleccionado.fechaTerminoISO ? (
+            <ProrrogaContrato key={contratoSeleccionado.codigo} codigo={contratoSeleccionado.codigo} fechaActual={contratoSeleccionado.fechaTerminoISO} />
+          ) : null}
 
           <Tarjeta className="mt-4 overflow-hidden">
             <TarjetaHeader
@@ -178,7 +186,7 @@ export default async function ContratosPage({
                         : "border-ink-200 bg-ink-50 text-ink-500 font-medium"
                     }
                   >
-                    {contratoSeleccionado.vigente ? "Vigente" : "Terminado"}
+                    {contratoSeleccionado.vigente ? "Vigente" : contratoSeleccionado.pendiente ? "Pendiente de inicio" : "Terminado"}
                   </Chip>
                   <Chip className="border-ink-200 bg-ink-50 text-ink-600">
                     {contratoSeleccionado.ordenesCompra.length}{" "}
@@ -186,14 +194,14 @@ export default async function ContratosPage({
                       ? "orden"
                       : "órdenes"}
                   </Chip>
-                  <BotonEnlace
+                  {!esSupervisor ? <BotonEnlace
                     variant="secondary"
                     size="sm"
                     icon={<IconoMas className="h-3.5 w-3.5" />}
                     href={`/contratos/ordenes/nuevo?contrato=${contratoSeleccionado.codigo}`}
                   >
                     Nueva orden
-                  </BotonEnlace>
+                  </BotonEnlace> : null}
                 </div>
               }
             />

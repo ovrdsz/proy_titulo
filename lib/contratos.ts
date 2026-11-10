@@ -49,7 +49,7 @@ export interface ContratoDTO {
   fecha_termino: string;
   dias_respuesta_ticket: number;
   vigente: boolean;
-  estado_vigencia?: "VIGENTE" | "TERMINADO";
+  estado_vigencia?: "VIGENTE" | "PENDIENTE" | "TERMINADO";
   ordenes_compra?: OrdenCompraDTO[];
 }
 
@@ -106,6 +106,8 @@ export function mapearContrato(dto: ContratoDTO): Contrato {
     supervisorRut: dto.supervisor_rut,
     fechaInicio: formatearFecha(dto.fecha_inicio),
     fechaTermino: formatearFecha(dto.fecha_termino),
+    fechaTerminoISO: dto.fecha_termino,
+    pendiente: dto.estado_vigencia === "PENDIENTE",
     diaRespuestaTicket: dto.dias_respuesta_ticket,
     vigente: dto.vigente,
     ordenesCompra: (dto.ordenes_compra ?? []).map(mapearOrdenCompra),

@@ -87,6 +87,8 @@ export interface Contrato {
   fechaInicio: string;
   fechaTermino: string;
   diaRespuestaTicket: number;
+  fechaTerminoISO?: string;
+  pendiente?: boolean;
   vigente: boolean;
   ordenesCompra: OrdenCompra[];
 }

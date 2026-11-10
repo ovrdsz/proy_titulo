@@ -97,6 +97,13 @@ utilizan `acciones_permitidas` del backend. Compartir el área o tener acceso a 
 bitácora no habilita por sí solo todas esas acciones. La reapertura mantiene su
 facultad específica y requiere una nueva conformidad antes del siguiente cierre.
 
+Las fases 4–6 incorporan **Prorrogar contrato** en el contrato seleccionado. El
+formulario envía solo la nueva fecha de término y muestra los rechazos por
+solapamiento. Un contrato pendiente de inicio también bloquea el registro del
+siguiente. El plazo del contrato se muestra como referencial: los tickets calculan
+su vencimiento desde la prioridad. La migración de metadatos
+`contratos.0004_alter_contrato_dias_respuesta_ticket` acompaña estos cambios.
+
 | Rol | Correo | Contraseña | Perfil / Vista |
 | :--- | :--- | :--- | :--- |
 | **Administrador Municipal** | `admin@nacimiento.cl` | `admin1234` | Acceso total, indicadores, cierre/reapertura y módulo Admin |
