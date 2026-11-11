@@ -17,6 +17,7 @@ dash.html
 
 # Instrucciones locales para agentes
 AGENTS.md
+.opencode/commands/
 
 # Secretos locales
 .env
