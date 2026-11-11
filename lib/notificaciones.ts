@@ -9,7 +9,10 @@ export type TipoNotificacion =
   | "CONFORMIDAD"
   | "CIERRE"
   | "REAPERTURA"
-  | "VENCIMIENTO";
+  | "VENCIMIENTO"
+  | "ACTUALIZACION_CONTRATO"
+  | "POR_VENCER_CONTRATO"
+  | "VENCIMIENTO_CONTRATO";
 
 export interface NotificacionDTO {
   id: number;
@@ -17,7 +20,8 @@ export interface NotificacionDTO {
   texto: string;
   leida: boolean;
   fecha_creacion: string;
-  ticket: { codigo: string; estado: TicketEstado };
+  ticket: { codigo: string; estado: TicketEstado } | null;
+  contrato?: { codigo: string; nombre: string } | null;
 }
 
 export interface PaginaNotificacionesDTO {
@@ -32,6 +36,7 @@ export interface NotificacionResumen {
   id: number;
   tipo: TipoNotificacion;
   codigo: string;
+  href: string;
   texto: string;
   leida: boolean;
   cuando: string;
@@ -52,6 +57,9 @@ export const PUNTO_NOTIFICACION: Record<TipoNotificacion, string> = {
   CIERRE: "bg-verde",
   REAPERTURA: "bg-azul",
   VENCIMIENTO: "bg-rojo",
+  ACTUALIZACION_CONTRATO: "bg-azul",
+  POR_VENCER_CONTRATO: "bg-amarillo",
+  VENCIMIENTO_CONTRATO: "bg-rojo",
 };
 
 export const TITULO_NOTIFICACION: Record<TipoNotificacion, string> = {
@@ -63,16 +71,27 @@ export const TITULO_NOTIFICACION: Record<TipoNotificacion, string> = {
   CIERRE: "Ticket cerrado",
   REAPERTURA: "Ticket reabierto",
   VENCIMIENTO: "Plazo vencido",
+  ACTUALIZACION_CONTRATO: "Contrato actualizado",
+  POR_VENCER_CONTRATO: "Contrato por vencer",
+  VENCIMIENTO_CONTRATO: "Contrato vencido",
 };
 
 export function mapearNotificacion(
   dto: NotificacionDTO,
   ahora: Date = new Date(),
 ): NotificacionResumen {
+  const codigo = dto.ticket?.codigo ?? dto.contrato?.codigo ?? "";
+  const href = dto.ticket
+    ? `/tickets/${encodeURIComponent(dto.ticket.codigo)}`
+    : dto.contrato
+      ? `/contratos/${encodeURIComponent(dto.contrato.codigo)}`
+      : "/dashboard";
+
   return {
     id: dto.id,
     tipo: dto.tipo,
-    codigo: dto.ticket.codigo,
+    codigo,
+    href,
     texto: dto.texto,
     leida: dto.leida,
     cuando: formatearRelativo(dto.fecha_creacion, ahora),

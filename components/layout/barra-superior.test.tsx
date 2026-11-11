@@ -40,6 +40,7 @@ const PAGINA: ResumenNotificaciones = {
       id: 1,
       tipo: "RESPUESTA",
       codigo: "FIS-2026-0147",
+      href: "/tickets/FIS-2026-0147",
       texto: "El supervisor respondió el ticket FIS-2026-0147.",
       leida: false,
       cuando: "hace 5 min",
@@ -48,6 +49,7 @@ const PAGINA: ResumenNotificaciones = {
       id: 2,
       tipo: "CREACION",
       codigo: "FIS-2026-0146",
+      href: "/tickets/FIS-2026-0146",
       texto: "Se te asignó el ticket FIS-2026-0146.",
       leida: true,
       cuando: "hace 1 h",
@@ -110,6 +112,36 @@ describe("BarraSuperior", () => {
     ).toBe(true);
   });
 
+  test("enlaza los avisos de contrato a su detalle", () => {
+    renderBarra({
+      noLeidas: 1,
+      total: 1,
+      notificaciones: [
+        {
+          id: 9,
+          tipo: "POR_VENCER_CONTRATO",
+          codigo: "CT-2026-001",
+          href: "/contratos/CT-2026-001",
+          texto: "El contrato CT-2026-001 vence el 30-11-2026.",
+          leida: false,
+          cuando: "hace 1 min",
+        },
+      ],
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /notificaciones/i }));
+
+    expect(screen.getByText("Contrato por vencer")).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("link")
+        .some(
+          (enlace) =>
+            enlace.getAttribute("href") === "/contratos/CT-2026-001",
+        ),
+    ).toBe(true);
+  });
+
   test("muestra el evento y el código del ticket", () => {
     renderBarra();
 
@@ -169,6 +201,7 @@ describe("BarraSuperior", () => {
             id: 3,
             tipo: "CIERRE",
             codigo: "FIS-2026-0148",
+            href: "/tickets/FIS-2026-0148",
             texto: "El ticket FIS-2026-0148 fue cerrado.",
             leida: false,
             cuando: "hace 1 min",
@@ -317,6 +350,7 @@ describe("BarraSuperior", () => {
           id: 3,
           tipo: "CIERRE",
           codigo: "FIS-2026-0148",
+          href: "/tickets/FIS-2026-0148",
           texto: "El ticket FIS-2026-0148 fue cerrado.",
           leida: true,
           cuando: "hace 2 h",

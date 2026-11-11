@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ConfiguracionAvisosContrato } from "@/components/admin/configuracion-avisos-contrato";
 import { ConfirmarEliminacion } from "@/components/admin/confirmar-eliminacion";
 import { InterruptorFechaHora } from "@/components/admin/interruptor-fecha-hora";
 import { ModalResultado } from "@/components/admin/modal-resultado";
@@ -944,6 +945,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             Parámetros generales
           </h2>
           <InterruptorFechaHora />
+          <ConfiguracionAvisosContrato />
           <p className="text-[12px] text-ink-500">
             Los plazos se configuran por prioridad. El envío de correo se
             configurará junto con las notificaciones.

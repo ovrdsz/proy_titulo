@@ -302,7 +302,7 @@ export function BarraSuperior({
                 {notificaciones.map((n) => (
                   <li key={n.id}>
                     <Link
-                      href={`/tickets/${n.codigo}`}
+                      href={n.href}
                       onClick={() => alAbrirNotificacion(n)}
                       className={`flex items-start gap-2.5 px-4 py-3 transition-colors hover:bg-ink-50/60 active:bg-ink-100/70 ${
                         n.leida ? "" : "bg-verde-50/50"

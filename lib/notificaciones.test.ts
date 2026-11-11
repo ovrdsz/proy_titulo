@@ -34,10 +34,25 @@ describe("mapearNotificacion", () => {
       id: 1,
       tipo: "RESPUESTA",
       codigo: "FIS-2026-0147",
+      href: "/tickets/FIS-2026-0147",
       texto: "El supervisor respondió el ticket FIS-2026-0147.",
       leida: false,
       cuando: "hace 10 min",
     });
+  });
+
+  test("enlaza los avisos de contrato a su detalle", () => {
+    const resumen = mapearNotificacion(
+      dto({
+        tipo: "POR_VENCER_CONTRATO",
+        ticket: null,
+        contrato: { codigo: "CT-2026-001", nombre: "Mantención de vías" },
+      }),
+      AHORA,
+    );
+
+    expect(resumen.codigo).toBe("CT-2026-001");
+    expect(resumen.href).toBe("/contratos/CT-2026-001");
   });
 });
 
@@ -66,6 +81,7 @@ function notificacion(id: number): NotificacionResumen {
     id,
     tipo: "RESPUESTA",
     codigo: `FIS-2026-${String(id).padStart(4, "0")}`,
+    href: `/tickets/FIS-2026-${String(id).padStart(4, "0")}`,
     texto: `Notificación ${id}`,
     leida: false,
     cuando: "hace 1 min",
@@ -98,14 +114,17 @@ describe("anexarPagina", () => {
 describe("PUNTO_NOTIFICACION", () => {
   test("define un color para cada tipo de notificación", () => {
     expect(Object.keys(PUNTO_NOTIFICACION).sort()).toEqual([
+      "ACTUALIZACION_CONTRATO",
       "CIERRE",
       "COMENTARIO",
       "CONFORMIDAD",
       "CREACION",
+      "POR_VENCER_CONTRATO",
       "REAPERTURA",
       "RESPUESTA",
       "SOLICITUD_SUBSANACION",
       "VENCIMIENTO",
+      "VENCIMIENTO_CONTRATO",
     ]);
   });
 });

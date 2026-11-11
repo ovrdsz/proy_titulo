@@ -1,0 +1,187 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import { ModalResultado } from "@/components/admin/modal-resultado";
+import { Boton } from "@/components/ui/boton";
+import { Campo, CampoTexto } from "@/components/ui/campo";
+
+type Estado = "cargando" | "listo" | "guardando" | "error";
+
+interface RespuestaConfiguracion {
+  dias_anticipacion_contrato?: number;
+  repetir_avisos_contrato?: boolean;
+  frecuencia_avisos_contrato_dias?: number;
+}
+
+interface Resultado {
+  variante: "exito" | "error";
+  titulo: string;
+  detalle: string;
+}
+
+export function ConfiguracionAvisosContrato() {
+  const [dias, setDias] = useState(30);
+  const [repetir, setRepetir] = useState(false);
+  const [frecuencia, setFrecuencia] = useState(5);
+  const [estado, setEstado] = useState<Estado>("cargando");
+  const [error, setError] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+
+  useEffect(() => {
+    let vigente = true;
+
+    fetch("/api/configuracion")
+      .then(async (respuesta) => {
+        if (!respuesta.ok) throw new Error("no disponible");
+        const datos = (await respuesta.json()) as RespuestaConfiguracion;
+        if (!vigente) return;
+        setDias(datos.dias_anticipacion_contrato ?? 30);
+        setRepetir(datos.repetir_avisos_contrato === true);
+        setFrecuencia(datos.frecuencia_avisos_contrato_dias ?? 5);
+        setEstado("listo");
+      })
+      .catch(() => {
+        if (!vigente) return;
+        setEstado("error");
+        setError("No se pudo cargar la configuración de contratos.");
+      });
+
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  async function guardar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (estado !== "listo") return;
+    if (
+      !Number.isInteger(dias) ||
+      dias < 1 ||
+      dias > 365 ||
+      !Number.isInteger(frecuencia) ||
+      frecuencia < 1 ||
+      frecuencia > 365
+    ) {
+      setError("Usa valores entre 1 y 365 días.");
+      return;
+    }
+
+    setEstado("guardando");
+    setError(null);
+    setResultado(null);
+    try {
+      const respuesta = await fetch("/api/configuracion", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dias_anticipacion_contrato: dias,
+          repetir_avisos_contrato: repetir,
+          frecuencia_avisos_contrato_dias: frecuencia,
+        }),
+      });
+      if (!respuesta.ok) throw new Error("no guardado");
+      setEstado("listo");
+      setResultado({
+        variante: "exito",
+        titulo: "Avisos guardados",
+        detalle: "La configuración de avisos de contratos se guardó correctamente.",
+      });
+    } catch {
+      setEstado("listo");
+      setResultado({
+        variante: "error",
+        titulo: "No se pudo guardar",
+        detalle: "No se pudo guardar la configuración. Intenta nuevamente.",
+      });
+    }
+  }
+
+  return (
+    <>
+      <form
+        onSubmit={guardar}
+        className="mb-3 rounded-lg border border-ink-200/80 bg-ink-50/50 p-4"
+      >
+        <p className="text-[13px] font-semibold text-ink-900">
+          Avisos de vencimiento de contratos
+        </p>
+        <p className="mt-1 max-w-2xl text-[12px] text-ink-500">
+          El primer aviso se envía cuando faltan los días de anticipación
+          indicados. Si activas la repetición, se vuelve a avisar cada cierta
+          cantidad de días hasta el vencimiento.
+        </p>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Campo
+            label="Días de anticipación"
+            nombre="dias_anticipacion_contrato"
+            hint="Entre 1 y 365 días."
+          >
+            <CampoTexto
+              id="dias_anticipacion_contrato"
+              type="number"
+              min={1}
+              max={365}
+              required
+              value={dias}
+              onChange={(evento) => setDias(Number(evento.target.value))}
+            />
+          </Campo>
+
+          <Campo
+            label="Repetir cada (días)"
+            nombre="frecuencia_avisos_contrato_dias"
+            hint={
+              repetir
+                ? "Frecuencia de los recordatorios repetidos."
+                : "Activa la repetición para usar este valor."
+            }
+          >
+            <CampoTexto
+              id="frecuencia_avisos_contrato_dias"
+              type="number"
+              min={1}
+              max={365}
+              required
+              disabled={!repetir}
+              value={frecuencia}
+              onChange={(evento) => setFrecuencia(Number(evento.target.value))}
+            />
+          </Campo>
+        </div>
+
+        <label className="mt-3 flex items-center gap-2 text-[13px] font-medium text-ink-700">
+          <input
+            type="checkbox"
+            checked={repetir}
+            onChange={(evento) => setRepetir(evento.target.checked)}
+            className="h-4 w-4 rounded border-ink-300 text-verde-600 focus:ring-verde-600"
+          />
+          Repetir los avisos hasta el vencimiento
+        </label>
+
+        {error ? (
+          <p role="alert" className="mt-2 text-[11px] font-medium text-red-600">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="mt-4">
+          <Boton type="submit" size="sm" disabled={estado !== "listo"}>
+            {estado === "guardando" ? "Guardando…" : "Guardar avisos"}
+          </Boton>
+        </div>
+      </form>
+
+      {resultado ? (
+        <ModalResultado
+          variante={resultado.variante}
+          titulo={resultado.titulo}
+          detalle={resultado.detalle}
+          autoCerrar={resultado.variante === "exito" ? 2_200 : 0}
+          onCerrar={() => setResultado(null)}
+        />
+      ) : null}
+    </>
+  );
+}
