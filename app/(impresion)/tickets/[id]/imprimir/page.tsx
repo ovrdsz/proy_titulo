@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
 import { EtiquetaPrioridad } from "@/components/badges/etiqueta-prioridad";
@@ -33,7 +33,7 @@ export default async function ImprimirTicketPage({
 
   const { id } = await params;
   const ticket = await obtenerTicket(id);
-  if (!ticket) notFound();
+  if (!ticket) redirect("/tickets");
 
   const generadoEl = formatearFecha(new Date().toISOString());
 

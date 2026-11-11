@@ -38,21 +38,6 @@ export type ErroresNuevoTicket = Partial<
   Record<CampoNuevoTicket | "general", string>
 >;
 
-const MESES = [
-  "ene",
-  "feb",
-  "mar",
-  "abr",
-  "may",
-  "jun",
-  "jul",
-  "ago",
-  "sep",
-  "oct",
-  "nov",
-  "dic",
-];
-
 const CLAVES_BACKEND: Record<string, CampoNuevoTicket> = {
   empresa_rut: "empresaRut",
   supervisor_rut: "supervisorRut",
@@ -72,7 +57,8 @@ const CLAVES_BACKEND: Record<string, CampoNuevoTicket> = {
 
 function formatearFecha(fecha: Date): string {
   const dia = String(fecha.getDate()).padStart(2, "0");
-  return `${dia} ${MESES[fecha.getMonth()]} ${fecha.getFullYear()}`;
+  const mes = String(fecha.getMonth() + 1).padStart(2, "0");
+  return `${dia}-${mes}-${fecha.getFullYear()}`;
 }
 
 export function formatearFechaHora(valor: string): string {
@@ -88,24 +74,17 @@ export function formatearFechaHora(valor: string): string {
 export function calcularVencimiento(
   fechaHora: string,
   plazoDias: number,
-  feriados: string[] = [],
 ): string {
   if (!fechaHora) return "—";
 
   const fecha = new Date(fechaHora);
   if (Number.isNaN(fecha.getTime())) return "—";
 
-  const inhabil = new Set(feriados);
-  const clave = (valor: Date) =>
-    `${valor.getFullYear()}-${String(valor.getMonth() + 1).padStart(2, "0")}-${String(
-      valor.getDate(),
-    ).padStart(2, "0")}`;
-
   let restantes = Math.max(0, Math.trunc(plazoDias));
   while (restantes > 0) {
     fecha.setDate(fecha.getDate() + 1);
     const dia = fecha.getDay();
-    if (dia !== 0 && dia !== 6 && !inhabil.has(clave(fecha))) restantes -= 1;
+    if (dia !== 0 && dia !== 6) restantes -= 1;
   }
 
   return formatearFecha(fecha);

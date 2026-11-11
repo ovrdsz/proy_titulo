@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { MapaReferencial } from "@/components/mapa-simulado";
 import { GaleriaFotos } from "@/components/galeria-fotos";
 import { ListaAdjuntos } from "@/components/adjuntos";
@@ -84,7 +84,7 @@ export default async function TicketDetallePage({
 }) {
   const { id } = await params;
   const ticket = await obtenerTicket(id);
-  if (!ticket) notFound();
+  if (!ticket) redirect("/tickets");
   const contrato = ticket.contratoDetalle;
   const ordenesCompra = contrato?.ordenesCompra ?? [];
   const vencido = ticket.diasRestantes != null && ticket.diasRestantes < 0;
@@ -237,12 +237,14 @@ export default async function TicketDetallePage({
               <TarjetaHeader
                 title="Contrato asociado"
                 action={
-                  <Link
-                    href={`/contratos?contrato=${contrato.codigo}`}
-                    className="text-[11px] font-medium text-verde-700 transition-colors hover:text-verde-800"
-                  >
-                    Ver contrato
-                  </Link>
+                  esSupervisor ? null : (
+                    <Link
+                      href={`/contratos/${encodeURIComponent(contrato.codigo)}`}
+                      className="text-[11px] font-medium text-verde-700 transition-colors hover:text-verde-800"
+                    >
+                      Ver contrato
+                    </Link>
+                  )
                 }
               />
               <TarjetaBody className="space-y-3">

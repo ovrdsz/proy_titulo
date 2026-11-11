@@ -47,25 +47,34 @@ export function datosVacios(prioridad = ""): DatosNuevoTicket {
   };
 }
 
+// Prioridad y fecha se completan solas: no convierten el formulario vacío
+// en un borrador ni en un cambio del usuario.
+const CAMPOS_CONTENIDO = [
+  "empresaRut",
+  "contrato",
+  "area",
+  "supervisorRut",
+  "descripcion",
+  "direccion",
+  "sector",
+  "referencia",
+  "coordenadas",
+] as const;
+
 export function hayContenidoBorrador(
   datos: DatosNuevoTicket,
   fotos: number,
   adjuntos: number,
 ): boolean {
   if (fotos > 0 || adjuntos > 0) return true;
-  // Prioridad y fecha se completan solas: no convierten el formulario vacío
-  // en un borrador.
-  return [
-    datos.empresaRut,
-    datos.contrato,
-    datos.area,
-    datos.supervisorRut,
-    datos.descripcion,
-    datos.direccion,
-    datos.sector,
-    datos.referencia,
-    datos.coordenadas,
-  ].some((valor) => (valor ?? "").trim() !== "");
+  return CAMPOS_CONTENIDO.some((campo) => (datos[campo] ?? "").trim() !== "");
+}
+
+export function hayCambiosEnDatos(
+  datos: DatosNuevoTicket,
+  iniciales: DatosNuevoTicket,
+): boolean {
+  return CAMPOS_CONTENIDO.some((campo) => datos[campo] !== iniciales[campo]);
 }
 
 export function tituloBorrador(datos: DatosNuevoTicket): string {
@@ -85,7 +94,7 @@ export function fechaBorrador(valor: string): string {
   if (Number.isNaN(fecha.getTime())) return "—";
   return new Intl.DateTimeFormat("es-CL", {
     day: "2-digit",
-    month: "short",
+    month: "2-digit",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",

@@ -39,11 +39,15 @@ const usuario: UsuarioSesion = {
   empresa: null,
 };
 
-function renderBarra(abierto: boolean, onCerrar?: () => void) {
+function renderBarra(
+  abierto: boolean,
+  onCerrar?: () => void,
+  usuarioSesion: UsuarioSesion = usuario,
+) {
   return render(
     <BarraLateral
       active="dashboard"
-      usuario={usuario}
+      usuario={usuarioSesion}
       abierto={abierto}
       onCerrar={onCerrar}
     />,
@@ -102,5 +106,21 @@ describe("BarraLateral", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cerrar menú" }));
 
     expect(onCerrar).toHaveBeenCalledTimes(1);
+  });
+
+  test("oculta administración a un municipal sin cargo administrador", () => {
+    renderBarra(false);
+
+    expect(
+      screen.queryByRole("link", { name: "Administración" }),
+    ).toBeNull();
+  });
+
+  test("muestra administración al administrador municipal", () => {
+    renderBarra(false, undefined, { ...usuario, cargo: "ADMINISTRADOR" });
+
+    expect(
+      screen.getByRole("link", { name: "Administración" }),
+    ).toBeTruthy();
   });
 });

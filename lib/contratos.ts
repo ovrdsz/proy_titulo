@@ -51,28 +51,13 @@ export interface ContratoDTO {
   ordenes_compra?: OrdenCompraDTO[];
 }
 
-const MESES = [
-  "ene",
-  "feb",
-  "mar",
-  "abr",
-  "may",
-  "jun",
-  "jul",
-  "ago",
-  "sep",
-  "oct",
-  "nov",
-  "dic",
-];
-
 const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** Las fechas de contratos y órdenes llegan siempre como YYYY-MM-DD. */
-function formatearFecha(valor: string): string {
+export function formatearFecha(valor: string): string {
   const partes = SOLO_FECHA.exec(valor);
   if (!partes) return valor;
-  return `${Number(partes[3])} ${MESES[Number(partes[2]) - 1]} ${partes[1]}`;
+  return `${partes[3]}-${partes[2]}-${partes[1]}`;
 }
 
 const MONTO_CLP = new Intl.NumberFormat("es-CL", {
@@ -237,3 +222,22 @@ export function mapearErroresBackend(
 
 export const CLAVES_CONTRATO = CAMPOS_CONTRATO;
 export const CLAVES_ORDEN = CAMPOS_ORDEN;
+
+export const SECCIONES_CONTRATO = [
+  "resumen",
+  "ordenes",
+  "supervisores",
+  "tickets",
+] as const;
+
+export type SeccionContrato = (typeof SECCIONES_CONTRATO)[number];
+
+export function normalizarSeccionContrato(
+  valor: string | string[] | undefined,
+): SeccionContrato {
+  return typeof valor === "string" &&
+    SECCIONES_CONTRATO.includes(valor as SeccionContrato)
+    ? (valor as SeccionContrato)
+    : "resumen";
+}
+

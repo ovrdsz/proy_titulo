@@ -48,11 +48,11 @@ const dtoBase: TicketDTO = {
 
 describe("formatearFecha", () => {
   test("formatea una fecha sin desfase por zona horaria", () => {
-    expect(formatearFecha("2026-03-17")).toBe("17 mar 2026");
+    expect(formatearFecha("2026-03-17")).toBe("17-03-2026");
   });
 
   test("formatea un datetime ISO en hora de Santiago", () => {
-    expect(formatearFecha("2026-03-15T02:30:00Z")).toBe("14 mar 2026");
+    expect(formatearFecha("2026-03-15T02:30:00Z")).toBe("14-03-2026");
   });
 });
 
@@ -92,9 +92,9 @@ describe("mapearTicket", () => {
     expect(ticket.supervisor).toBe("Patricia Muñoz");
     expect(ticket.creador).toBe("Carolina Vega");
     expect(ticket.creadorId).toBe(3);
-    expect(ticket.fechaCreacion).toBe("14 mar 2026");
+    expect(ticket.fechaCreacion).toBe("14-03-2026");
     expect(ticket.horaCreacion).toBe("09:18");
-    expect(ticket.fechaVencimiento).toBe("19 mar 2026");
+    expect(ticket.fechaVencimiento).toBe("19-03-2026");
     expect(ticket.fechaCierre).toBeNull();
     expect(ticket.plazoDias).toBe(3);
     expect(ticket.diasRestantes).toBe(3);
@@ -108,7 +108,7 @@ describe("mapearTicket", () => {
     );
 
     expect(ticket.diasRestantes).toBeNull();
-    expect(ticket.fechaCierre).toBe("18 mar 2026");
+    expect(ticket.fechaCierre).toBe("18-03-2026");
   });
 
   test("mapea las fotografías con nombre y URL", () => {
@@ -191,14 +191,14 @@ describe("mapearTicket", () => {
       rutEmpresa: "76.123.456-0",
       empresa: "Constructora Los Andes SpA",
       supervisoresEmpresa: [],
-      fechaInicio: "2 ene 2026",
-      fechaTermino: "31 dic 2026",
+      fechaInicio: "02-01-2026",
+      fechaTermino: "31-12-2026",
       fechaTerminoISO: "2026-12-31",
       pendiente: false,
       diaRespuestaTicket: 3,
       vigente: true,
       ordenesCompra: [
-        { codigo: "OC-1", monto: 1500000, fecha: "15 ene 2026" },
+        { codigo: "OC-1", monto: 1500000, fecha: "15-01-2026" },
       ],
     });
   });
@@ -548,7 +548,7 @@ describe("formatearRelativo", () => {
     expect(formatearRelativo("2026-03-16T14:50:00Z", ahora)).toBe("hace 10 min");
     expect(formatearRelativo("2026-03-16T12:00:00Z", ahora)).toBe("hace 3 h");
     expect(formatearRelativo("2026-03-10T12:00:00Z", ahora)).toContain(
-      "10 mar 2026",
+      "10-03-2026",
     );
   });
 });
@@ -652,10 +652,10 @@ describe("filtros del dashboard", () => {
 
   test("etiquetaRango describe el rango y tolera fechas incompletas", () => {
     expect(etiquetaRango("2026-04-01", "2026-05-31")).toBe(
-      "1 abr 2026 a 31 may 2026",
+      "01-04-2026 a 31-05-2026",
     );
-    expect(etiquetaRango("2026-04-01")).toBe("Desde 1 abr 2026");
-    expect(etiquetaRango(undefined, "2026-05-31")).toBe("Hasta 31 may 2026");
+    expect(etiquetaRango("2026-04-01")).toBe("Desde 01-04-2026");
+    expect(etiquetaRango(undefined, "2026-05-31")).toBe("Hasta 31-05-2026");
     expect(etiquetaRango()).toBe("Rango personalizado");
   });
 

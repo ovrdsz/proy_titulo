@@ -121,7 +121,7 @@ export function FormularioContrato({
 
       const creado = cuerpo as { codigo?: string } | null;
       router.push(
-        `/contratos?contrato=${encodeURIComponent(creado?.codigo ?? datos.codigo)}`,
+        `/contratos/${encodeURIComponent(creado?.codigo ?? datos.codigo)}`,
       );
       router.refresh();
     } catch {

@@ -213,11 +213,11 @@ function partesEnSantiago(fecha: Date): Record<string, string> {
 export function formatearFecha(valor: string): string {
   const soloFecha = SOLO_FECHA.exec(valor);
   if (soloFecha) {
-    return `${Number(soloFecha[3])} ${MESES[Number(soloFecha[2]) - 1]} ${soloFecha[1]}`;
+    return `${soloFecha[3]}-${soloFecha[2]}-${soloFecha[1]}`;
   }
 
   const partes = partesEnSantiago(new Date(valor));
-  return `${Number(partes.day)} ${MESES[Number(partes.month) - 1]} ${partes.year}`;
+  return `${partes.day}-${partes.month}-${partes.year}`;
 }
 
 export function formatearHora(valor: string): string {
@@ -711,9 +711,7 @@ export function fechaISO(fecha: Date): string {
   return `${anio}-${mes}-${dia}`;
 }
 
-/** Suma días hábiles (lunes a viernes, sin feriados) y devuelve `YYYY-MM-DD`. */
-// shortcut: ignora feriados, igual que calcularDiasRestantes; si se exige
-// exactitud con el calendario municipal, calcular contra el backend.
+/** Suma días hábiles (lunes a viernes) y devuelve `YYYY-MM-DD`. */
 export function sumarDiasHabiles(fecha: Date, dias: number): string {
   const cursor = new Date(
     fecha.getFullYear(),

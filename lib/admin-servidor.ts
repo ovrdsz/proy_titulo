@@ -5,7 +5,6 @@ import type {
   DatosAdmin,
   DestinatarioAdmin,
   EmpresaAdmin,
-  FeriadoAdmin,
   PrioridadAdmin,
   UsuarioAdmin,
 } from "./admin";
@@ -25,10 +24,6 @@ export async function listarAreas(): Promise<AreaAdmin[]> {
 
 export async function listarPrioridades(): Promise<PrioridadAdmin[]> {
   return listar<PrioridadAdmin>("/api/configuracion/prioridades/");
-}
-
-export async function listarFeriados(): Promise<FeriadoAdmin[]> {
-  return listar<FeriadoAdmin>("/api/configuracion/feriados/");
 }
 
 export async function listarDestinatarios(): Promise<DestinatarioAdmin[]> {
@@ -59,11 +54,10 @@ export async function listarSupervisoresRespuesta(): Promise<{ id: number; nombr
 }
 
 export async function cargarAdmin(): Promise<DatosAdmin> {
-  const [areas, prioridades, feriados, destinatarios, empresas, usuarios] =
+  const [areas, prioridades, destinatarios, empresas, usuarios] =
     await Promise.all([
       listarAreas(),
       listarPrioridades(),
-      listarFeriados(),
       listarDestinatarios(),
       listarEmpresasAdmin(),
       listarUsuariosAdmin(),
@@ -72,7 +66,6 @@ export async function cargarAdmin(): Promise<DatosAdmin> {
   return {
     areas,
     prioridades,
-    feriados,
     destinatarios,
     empresas,
     usuarios,

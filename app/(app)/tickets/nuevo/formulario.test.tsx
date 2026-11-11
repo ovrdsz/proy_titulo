@@ -10,8 +10,8 @@ const CONTRATOS: Contrato[] = [
     nombre: "Mejoramiento Avenida Principal, Etapa II",
     rutEmpresa: "76.123.456-0",
     empresa: "Constructora Los Andes SpA",
-    fechaInicio: "2 ene 2026",
-    fechaTermino: "31 dic 2026",
+    fechaInicio: "02-01-2026",
+    fechaTermino: "31-12-2026",
     diaRespuestaTicket: 3,
     vigente: true,
     ordenesCompra: [],
@@ -21,8 +21,8 @@ const CONTRATOS: Contrato[] = [
     nombre: "Reposición Luminarias Sector Oriente",
     rutEmpresa: "76.123.456-0",
     empresa: "Constructora Los Andes SpA",
-    fechaInicio: "1 feb 2026",
-    fechaTermino: "31 ene 2027",
+    fechaInicio: "01-02-2026",
+    fechaTermino: "31-01-2027",
     diaRespuestaTicket: 5,
     vigente: false,
     ordenesCompra: [],
@@ -32,8 +32,8 @@ const CONTRATOS: Contrato[] = [
     nombre: "Mantención de Áreas Verdes Sector Norte",
     rutEmpresa: "77.890.123-4",
     empresa: "Servicios Integrales Verde Sur SpA",
-    fechaInicio: "1 mar 2025",
-    fechaTermino: "28 feb 2027",
+    fechaInicio: "01-03-2025",
+    fechaTermino: "28-02-2027",
     diaRespuestaTicket: 5,
     vigente: true,
     ordenesCompra: [],
@@ -43,8 +43,8 @@ const CONTRATOS: Contrato[] = [
     nombre: "Pavimentación Calle Los Álamos",
     rutEmpresa: "78.456.789-3",
     empresa: "Pavimentos Urbanos Ltda.",
-    fechaInicio: "15 sep 2025",
-    fechaTermino: "14 mar 2026",
+    fechaInicio: "15-09-2025",
+    fechaTermino: "14-03-2026",
     diaRespuestaTicket: 4,
     vigente: true,
     ordenesCompra: [],
@@ -54,8 +54,8 @@ const CONTRATOS: Contrato[] = [
     nombre: "Servicio de Aseo y Recolección Domiciliaria",
     rutEmpresa: "79.321.654-8",
     empresa: "Mantención Vial del Centro Ltda.",
-    fechaInicio: "1 jul 2024",
-    fechaTermino: "30 jun 2026",
+    fechaInicio: "01-07-2024",
+    fechaTermino: "30-06-2026",
     diaRespuestaTicket: 3,
     vigente: false,
     ordenesCompra: [],
@@ -145,7 +145,6 @@ function renderFormulario(opciones: { puedeModificarFecha?: boolean; areaFija?: 
         { codigo: "NORMAL", nombre: "Normal", dias_habiles: 5 },
         { codigo: "BAJA", nombre: "Baja", dias_habiles: 10 },
       ]}
-      feriados={[]}
     />,
   );
 }
@@ -214,6 +213,7 @@ describe("FormularioNuevoTicket", () => {
     const area = screen.getByLabelText(/Área responsable/) as HTMLSelectElement;
     expect(area.value).toBe("Obras Municipales");
     expect(area.disabled).toBe(true);
+    expect(area.className).toContain("border-verde-200");
   });
 
   test("permite seleccionar el área al administrador", () => {
@@ -250,6 +250,41 @@ describe("FormularioNuevoTicket", () => {
     ).toBeDefined();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText(/creado correctamente/i)).toBeNull();
+  });
+
+  test("lleva la vista al primer campo faltante al crear el ticket", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      renderFormulario();
+      await subirFoto("IMG_1034.jpg");
+
+      fireEvent.click(screen.getByRole("button", { name: /crear ticket/i }));
+
+      expect(screen.getByText("Selecciona la empresa o entidad.")).toBeDefined();
+      expect(scroll).toHaveBeenCalled();
+      expect(document.activeElement?.tagName).toBe("SELECT");
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
+  test("lleva la vista a las fotografías cuando falta la evidencia", () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      renderFormulario();
+      completarCampos();
+
+      fireEvent.click(screen.getByRole("button", { name: /crear ticket/i }));
+
+      expect(
+        screen.getByText("Agrega al menos una fotografía de la evidencia."),
+      ).toBeDefined();
+      expect(scroll.mock.contexts[0]).toBe(
+        document.querySelector('[data-campo="fotos"]'),
+      );
+    } finally {
+      scroll.mockRestore();
+    }
   });
 
   test("crea el ticket con los datos completos y una fotografía", async () => {

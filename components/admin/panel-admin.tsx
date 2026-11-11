@@ -23,7 +23,6 @@ import {
   type AreaAdmin,
   type DatosAdmin,
   type EmpresaAdmin,
-  type FeriadoAdmin,
 } from "@/lib/admin";
 import { mapearErroresBackend } from "@/lib/contratos";
 import { mensajeParaEstado } from "@/lib/errores-envio";
@@ -105,69 +104,6 @@ function EstadoChip({ activo }: { activo: boolean }) {
     >
       {activo ? "ACTIVO" : "INACTIVO"}
     </Chip>
-  );
-}
-
-function InterruptorFeriado({ feriado }: { feriado: FeriadoAdmin }) {
-  const router = useRouter();
-  const [activo, setActivo] = useState(feriado.activo);
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState(false);
-  const bloqueado = feriado.irrenunciable;
-
-  async function alternar() {
-    if (bloqueado || guardando) return;
-
-    const siguiente = !activo;
-    setActivo(siguiente);
-    setGuardando(true);
-    setError(false);
-    try {
-      const respuesta = await fetch(`/api/admin/feriados/${feriado.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ activo: siguiente }),
-      });
-      if (!respuesta.ok) throw new Error("no guardado");
-      router.refresh();
-    } catch {
-      setActivo(!siguiente);
-      setError(true);
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  return (
-    <span className="flex items-center gap-2">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={activo}
-        aria-label={`Activo ${feriado.fecha}`}
-        title={
-          bloqueado
-            ? "Los feriados irrenunciables no se pueden desactivar"
-            : undefined
-        }
-        disabled={bloqueado || guardando}
-        onClick={alternar}
-        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed ${
-          activo
-            ? "border-verde-700/10 bg-verde-600"
-            : "border-ink-200 bg-ink-200"
-        } ${bloqueado ? "opacity-60" : "cursor-pointer"}`}
-      >
-        <span
-          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform ${
-            activo ? "translate-x-4" : "translate-x-0.5"
-          }`}
-        />
-      </button>
-      {error ? (
-        <span className="text-[10px] font-medium text-red-600">Error</span>
-      ) : null}
-    </span>
   );
 }
 
@@ -701,13 +637,7 @@ const nombreFila = (clave: string): Columna => ({
   ),
 });
 
-export function PanelAdmin({
-  datos,
-  hoy,
-}: {
-  datos: DatosAdmin;
-  hoy: string;
-}) {
+export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
   const usuarios = datos.usuarios.filter((u) => u.rol === "MUNICIPAL");
   const supervisores = datos.usuarios.filter((u) => u.rol === "EMPRESA");
   const pendientesArea = usuarios.filter(
@@ -984,62 +914,6 @@ export function PanelAdmin({
         />
 
         <SeccionCatalogo
-          id="feriados"
-          titulo="Feriados"
-          etiquetaNuevo="Nuevo feriado"
-          recurso="/api/admin/feriados"
-          filas={ordenarFeriados(datos.feriados, hoy)}
-          idDe={(fila) => fila.id as number}
-          iniciales={{ fecha: "", nombre: "", irrenunciable: false }}
-          limite={4}
-          anchos={["7rem", "", "9.5rem", "4.5rem"]}
-          eliminable
-          columnas={[
-            {
-              label: "Fecha",
-              valor: (fila) => (
-                <span className="text-[13px] font-medium text-ink-800">
-                  {formatearFecha(String(fila.fecha ?? ""))}
-                </span>
-              ),
-            },
-            {
-              label: "Descripción",
-              className: "whitespace-normal",
-              ...texto("nombre"),
-            },
-            {
-              label: "Tipo",
-              valor: (fila) =>
-                fila.irrenunciable === true ? (
-                  <Chip className="border-ink-300 bg-ink-50 text-ink-700">
-                    IRRENUNCIABLE
-                  </Chip>
-                ) : null,
-            },
-            {
-              label: "Activo",
-              valor: (fila) => (
-                <InterruptorFeriado
-                  feriado={fila as unknown as FeriadoAdmin}
-                />
-              ),
-            },
-          ]}
-          campos={[
-            { nombre: "fecha", label: "Fecha", tipo: "date", requerido: true },
-            { nombre: "nombre", label: "Descripción" },
-            {
-              nombre: "irrenunciable",
-              label: "Irrenunciable",
-              tipo: "checkbox",
-              soloAlta: true,
-              ayuda: "Solo se define al crear el feriado.",
-            },
-          ]}
-        />
-
-        <SeccionCatalogo
           id="destinatarios"
           titulo="Destinatarios de notificaciones"
           etiquetaNuevo="Nuevo destinatario"
@@ -1071,9 +945,7 @@ export function PanelAdmin({
           </h2>
           <InterruptorFechaHora />
           <p className="text-[12px] text-ink-500">
-            Los plazos se configuran por prioridad y los feriados activos se
-            descuentan del cálculo de días hábiles. Los irrenunciables se cargan
-            automáticamente y no se pueden desactivar. El envío de correo se
+            Los plazos se configuran por prioridad. El envío de correo se
             configurará junto con las notificaciones.
           </p>
         </section>
@@ -1088,28 +960,9 @@ const ENLACES = [
   { id: "empresas", label: "Empresas" },
   { id: "areas", label: "Áreas" },
   { id: "prioridades", label: "Prioridades y plazos" },
-  { id: "feriados", label: "Feriados" },
   { id: "destinatarios", label: "Destinatarios" },
   { id: "parametros", label: "Parámetros generales" },
 ];
-
-function ordenarFeriados(
-  feriados: FeriadoAdmin[],
-  hoy: string,
-): FeriadoAdmin[] {
-  const futuros = feriados
-    .filter((feriado) => feriado.fecha >= hoy)
-    .sort((a, b) => a.fecha.localeCompare(b.fecha));
-  const pasados = feriados
-    .filter((feriado) => feriado.fecha < hoy)
-    .sort((a, b) => b.fecha.localeCompare(a.fecha));
-  return [...futuros, ...pasados];
-}
-
-/** Fecha ISO del backend (`2026-12-25`) a `dd-mm-aaaa`. */
-function formatearFecha(fecha: string): string {
-  return fecha.split("-").reverse().join("-");
-}
 
 function etiquetaCargo(cargo: string): string {
   return (

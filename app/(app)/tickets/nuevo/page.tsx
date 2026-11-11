@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { IconoVolver } from "@/components/iconos";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import {
   listarAreas,
-  listarFeriados,
   listarPrioridades,
   listarSupervisores,
 } from "@/lib/admin-servidor";
@@ -21,17 +21,19 @@ export default async function NuevoTicketPage({
   const borradorInicial =
     typeof params.borrador === "string" ? params.borrador : undefined;
   const usuario = await verificarSesion();
-  const esSupervisor = usuario.rol === "EMPRESA";
+  if (usuario.rol === "EMPRESA") redirect("/tickets");
   const esAdmin =
     usuario.rol === "MUNICIPAL" && usuario.cargo === "ADMINISTRADOR";
   const configuracion = esAdmin ? await obtenerConfiguracion() : null;
 
-  const contratos = esSupervisor ? [] : await listarContratos();
-  const empresas = esSupervisor ? [] : await listarEmpresas();
-  const supervisores = esSupervisor ? [] : await listarSupervisores();
-  const areas = esSupervisor ? [] : await listarAreas();
-  const prioridades = esSupervisor ? [] : await listarPrioridades();
-  const feriados = esSupervisor ? [] : await listarFeriados();
+  const [contratos, empresas, supervisores, areas, prioridades] =
+    await Promise.all([
+      listarContratos(),
+      listarEmpresas(),
+      listarSupervisores(),
+      listarAreas(),
+      listarPrioridades(),
+    ]);
 
   return (
     <>
@@ -43,18 +45,7 @@ export default async function NuevoTicketPage({
         Volver al listado
       </Link>
 
-      {esSupervisor ? (
-        <Tarjeta className="max-w-xl p-6">
-          <p className="text-[13px] font-semibold text-ink-900">
-            Su perfil no permite crear tickets
-          </p>
-          <p className="mt-1 text-[12px] text-ink-500">
-            La creación de observaciones de fiscalización es una atribución
-            exclusiva de los usuarios municipales autorizados (Administrador,
-            Director o Usuario municipal).
-          </p>
-        </Tarjeta>
-      ) : areas.length === 0 ? (
+      {areas.length === 0 ? (
         <Tarjeta className="max-w-xl p-6">
           <p className="text-[13px] font-semibold text-ink-900">No tienes un área municipal activa disponible</p>
           <p className="mt-1 text-[12px] text-ink-500">Solicita al administrador que revise tu asignación de área antes de crear tickets.</p>
@@ -75,9 +66,6 @@ export default async function NuevoTicketPage({
               nombre: prioridad.nombre,
               dias_habiles: prioridad.dias_habiles,
             }))}
-          feriados={feriados
-            .filter((feriado) => feriado.activo)
-            .map((feriado) => feriado.fecha)}
           borradorInicial={borradorInicial}
         />
       )}

@@ -4,6 +4,7 @@ import {
   datosVacios,
   detalleBorrador,
   fechaBorrador,
+  hayCambiosEnDatos,
   hayContenidoBorrador,
   tituloBorrador,
 } from "./borradores";
@@ -24,6 +25,25 @@ describe("utilidades de borradores", () => {
     expect(hayContenidoBorrador(datos, 0, 0)).toBe(true);
     expect(hayContenidoBorrador(datosVacios(), 1, 0)).toBe(true);
     expect(hayContenidoBorrador(datosVacios(), 0, 1)).toBe(true);
+  });
+
+  test("no cuenta valores precargados como cambios del usuario", () => {
+    const iniciales = {
+      ...datosVacios("NORMAL"),
+      area: "Obras Municipales",
+      fechaHora: "2026-10-28T09:30",
+    };
+
+    expect(hayCambiosEnDatos({ ...iniciales }, iniciales)).toBe(false);
+    expect(
+      hayCambiosEnDatos({ ...iniciales, prioridad: "BAJA" }, iniciales),
+    ).toBe(false);
+    expect(
+      hayCambiosEnDatos({ ...iniciales, fechaHora: "2026-11-01T10:00" }, iniciales),
+    ).toBe(false);
+    expect(
+      hayCambiosEnDatos({ ...iniciales, descripcion: "Fisuras." }, iniciales),
+    ).toBe(true);
   });
 
   test("resume título y detalle para el listado", () => {

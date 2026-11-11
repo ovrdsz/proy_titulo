@@ -3,7 +3,6 @@ import { llamarBackend } from "@/lib/backend-servidor";
 const RECURSOS = new Set([
   "areas",
   "prioridades",
-  "feriados",
   "destinatarios",
   "usuarios",
   "empresas",

@@ -40,7 +40,7 @@ import {
   type ContenidoBorrador,
   type IdsSincronizados,
 } from "@/lib/borradores-autoguardado";
-import { hayContenidoBorrador } from "@/lib/borradores";
+import { hayCambiosEnDatos, hayContenidoBorrador } from "@/lib/borradores";
 import type { Contrato } from "@/lib/datos/tipos";
 import {
   MAX_FOTOS,
@@ -100,7 +100,6 @@ interface FormularioNuevoTicketProps {
   areas: string[];
   areaFija?: boolean;
   prioridades: PrioridadOpcion[];
-  feriados: string[];
   borradorInicial?: string;
 }
 
@@ -136,7 +135,6 @@ export function FormularioNuevoTicket({
   areas,
   areaFija = false,
   prioridades,
-  feriados,
   borradorInicial,
 }: FormularioNuevoTicketProps) {
   const [datos, setDatos] = useState<DatosNuevoTicket>({
@@ -176,6 +174,11 @@ export function FormularioNuevoTicket({
   const [conGeocodificacion, setConGeocodificacion] = useState(false);
   const contadorFotos = useRef(0);
   const formularioRef = useRef<HTMLFormElement>(null);
+  const [datosIniciales] = useState(datos);
+  const hayCambios =
+    fotos.length > 0 ||
+    adjuntos.length > 0 ||
+    hayCambiosEnDatos(datos, datosIniciales);
 
   function cargarBorrador(contenido: ContenidoBorrador) {
     setFotos((previas) => {
@@ -218,6 +221,7 @@ export function FormularioNuevoTicket({
     datos,
     fotos,
     adjuntos,
+    hayCambios,
     onCargar: cargarBorrador,
     onSincronizado: actualizarIdsSincronizados,
   });
@@ -301,13 +305,23 @@ export function FormularioNuevoTicket({
       const resultado = await procesarFotos(archivos, disponibles);
 
       if (resultado.fotos.length > 0) {
-        const nuevas = resultado.fotos.map((archivo) => ({
-          id: `foto-${++contadorFotos.current}`,
-          nombre: archivo.name,
-          tamano: archivo.size,
-          url: URL.createObjectURL(archivo),
-          archivo,
-        }));
+        // Un borrador restaurado conserva sus ids `foto-N`; salta los ya usados
+        // para no repetir la clave de React.
+        const idsUsados = new Set(fotos.map((foto) => foto.id));
+        const nuevas = resultado.fotos.map((archivo) => {
+          let id: string;
+          do {
+            id = `foto-${++contadorFotos.current}`;
+          } while (idsUsados.has(id));
+          idsUsados.add(id);
+          return {
+            id,
+            nombre: archivo.name,
+            tamano: archivo.size,
+            url: URL.createObjectURL(archivo),
+            archivo,
+          };
+        });
         setFotos((previas) => agregarFotos(previas, nuevas));
         limpiarError("fotos");
         setErroresFotos({ porId: {} });
@@ -341,7 +355,7 @@ export function FormularioNuevoTicket({
       block: "center",
       behavior: reducirMovimiento ? "auto" : "smooth",
     });
-    primero.querySelector<HTMLElement>("input, select, textarea")?.focus();
+    primero.querySelector<HTMLElement>("input:not(.sr-only), select, textarea")?.focus();
   }
 
   async function manejarUsarUbicacion() {
@@ -391,7 +405,10 @@ export function FormularioNuevoTicket({
       resultado.supervisorRut = "La empresa no cuenta con supervisores activos con cuenta habilitada.";
     }
     setErrores(resultado);
-    if (Object.keys(resultado).length > 0) return;
+    if (Object.keys(resultado).length > 0) {
+      enfocarPrimerCampo(Object.keys(resultado));
+      return;
+    }
 
     setEnviando(true);
     setErrorGeneral(null);
@@ -517,7 +534,7 @@ export function FormularioNuevoTicket({
             description="Evidencia de la observación"
           />
           <TarjetaBody>
-            <div className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-ink-200 bg-ink-50/50 px-4 py-8 text-center">
+            <div data-campo="fotos" className="flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-ink-200 bg-ink-50/50 px-4 py-8 text-center">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-verde-50 text-verde">
                 <IconoCamara className="h-4 w-4" />
               </span>
@@ -679,6 +696,7 @@ export function FormularioNuevoTicket({
                 <Selector
                   value={datos.area}
                   disabled={areaFija}
+                  className={areaFija ? `${readonlyCls} !font-sans` : undefined}
                   onChange={(evento) => actualizar("area", evento.target.value)}
                 >
                   <option value="">Seleccionar área…</option>
@@ -759,11 +777,7 @@ export function FormularioNuevoTicket({
               >
                 <CampoTexto
                   className={readonlyCls}
-                  value={calcularVencimiento(
-                    datos.fechaHora,
-                    plazoDias,
-                    feriados,
-                  )}
+                  value={calcularVencimiento(datos.fechaHora, plazoDias)}
                   readOnly
                 />
               </Campo>

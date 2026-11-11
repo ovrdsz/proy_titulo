@@ -2,16 +2,32 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { ModalResultado } from "@/components/admin/modal-resultado";
+import { IconoCerrar, IconoCalendarioReloj } from "@/components/iconos";
 import { Boton } from "@/components/ui/boton";
 import { Campo, CampoTexto } from "@/components/ui/campo";
-import { mapearErroresBackend } from "@/lib/contratos";
+import { Dialogo } from "@/components/ui/dialogo";
+import { formatearFecha, mapearErroresBackend } from "@/lib/contratos";
 
 export function ProrrogaContrato({ codigo, fechaActual }: { codigo: string; fechaActual: string }) {
   const router = useRouter();
+  const [abierto, setAbierto] = useState(false);
   const [nuevaFecha, setNuevaFecha] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [exito, setExito] = useState(false);
+
+  function abrir() {
+    setNuevaFecha("");
+    setError("");
+    setExito(false);
+    setAbierto(true);
+  }
+
+  function cerrar() {
+    if (guardando) return;
+    setAbierto(false);
+  }
 
   async function guardar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
@@ -36,6 +52,7 @@ export function ProrrogaContrato({ codigo, fechaActual }: { codigo: string; fech
       }
       setExito(true);
       setNuevaFecha("");
+      setAbierto(false);
       router.refresh();
     } catch {
       setError("No se pudo conectar con el servidor.");
@@ -45,16 +62,77 @@ export function ProrrogaContrato({ codigo, fechaActual }: { codigo: string; fech
   }
 
   return (
-    <details className="mt-4 rounded-xl border border-ink-200 bg-surface p-4">
-      <summary className="cursor-pointer text-sm font-semibold text-ink-800">Prorrogar contrato {codigo}</summary>
-      <form onSubmit={guardar} className="mt-3 flex flex-wrap items-end gap-3">
-        <Campo label="Nueva fecha de término" required error={error} hint={`Término actual: ${fechaActual}`}>
-          <CampoTexto type="date" value={nuevaFecha} min={fechaActual} required disabled={guardando}
-            onChange={(evento) => { setNuevaFecha(evento.target.value); setError(""); setExito(false); }} />
-        </Campo>
-        <Boton type="submit" disabled={guardando}>{guardando ? "Guardando…" : "Guardar prórroga"}</Boton>
-        {exito ? <p role="status" className="text-sm text-verde-700">Fecha de término actualizada.</p> : null}
-      </form>
-    </details>
+    <>
+      <Boton
+        variant="primary"
+        size="sm"
+        className="w-full sm:w-auto"
+        icon={<IconoCalendarioReloj className="h-4 w-4" />}
+        onClick={abrir}
+      >
+        Prorrogar contrato {codigo}
+      </Boton>
+      {abierto ? (
+        <Dialogo
+          etiqueta={`Prorrogar contrato ${codigo}`}
+          onCerrar={cerrar}
+          className="items-center justify-center bg-black/40 p-4"
+        >
+          <div className="modal-panel w-full max-w-lg rounded-xl border border-ink-200 bg-surface p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-ink-900">
+                  Prorrogar contrato {codigo}
+                </h2>
+                <p className="mt-1 text-[12px] text-ink-500">
+                  Actualiza la fecha de término sin modificar los demás antecedentes.
+                </p>
+              </div>
+              <Boton
+                variant="ghost"
+                size="sm"
+                aria-label="Cerrar"
+                disabled={guardando}
+                icon={<IconoCerrar className="h-4 w-4" />}
+                onClick={cerrar}
+              />
+            </div>
+            <form onSubmit={guardar} className="mt-4">
+              <Campo label="Nueva fecha de término" required error={error} hint={`Término actual: ${formatearFecha(fechaActual)}`}>
+                <CampoTexto
+                  type="date"
+                  value={nuevaFecha}
+                  min={fechaActual}
+                  required
+                  disabled={guardando}
+                  onChange={(evento) => {
+                    setNuevaFecha(evento.target.value);
+                    setError("");
+                    setExito(false);
+                  }}
+                />
+              </Campo>
+              <div className="mt-5 flex flex-wrap justify-end gap-2">
+                <Boton type="button" variant="ghost" disabled={guardando} onClick={cerrar}>
+                  Cancelar
+                </Boton>
+                <Boton type="submit" disabled={guardando}>
+                  {guardando ? "Guardando…" : "Guardar prórroga"}
+                </Boton>
+              </div>
+            </form>
+          </div>
+        </Dialogo>
+      ) : null}
+      {exito ? (
+        <ModalResultado
+          variante="exito"
+          titulo="Fecha de término actualizada"
+          detalle="La prórroga del contrato se guardó correctamente."
+          autoCerrar={2_200}
+          onCerrar={() => setExito(false)}
+        />
+      ) : null}
+    </>
   );
 }

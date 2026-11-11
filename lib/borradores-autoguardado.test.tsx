@@ -99,6 +99,30 @@ describe("useBorradorTicket", () => {
     expect(guardado.remoteId).toBeNull();
   });
 
+  test("no guarda ni sincroniza un formulario sin cambios", async () => {
+    const { rerender } = renderHook(
+      ({ hayCambios }: { hayCambios: boolean }) =>
+        useBorradorTicket({
+          datos: DATOS,
+          fotos: [],
+          adjuntos: [],
+          hayCambios,
+          onCargar: vi.fn(),
+          onSincronizado: vi.fn(),
+        }),
+      { initialProps: { hayCambios: false } },
+    );
+
+    expect(mocks.guardar).not.toHaveBeenCalled();
+    expect(mocks.sincronizar).not.toHaveBeenCalled();
+
+    rerender({ hayCambios: true });
+    await waitFor(() => expect(mocks.guardar).toHaveBeenCalled());
+    await waitFor(() => expect(mocks.sincronizar).toHaveBeenCalled(), {
+      timeout: 2000,
+    });
+  });
+
   test("carga un borrador local existente sin volver a sincronizarlo", async () => {
     mocks.leer.mockResolvedValue(borradorLocal());
     const onCargar = vi.fn();

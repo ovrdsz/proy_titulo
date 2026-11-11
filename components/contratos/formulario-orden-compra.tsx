@@ -80,7 +80,9 @@ export function FormularioOrdenCompra({
         return;
       }
 
-      router.push(`/contratos?contrato=${encodeURIComponent(contrato)}`);
+      router.push(
+        `/contratos/${encodeURIComponent(contrato)}?seccion=ordenes`,
+      );
       router.refresh();
     } catch {
       setErrorGeneral("No se pudo conectar con el servidor. Revisa tu conexión.");
@@ -163,7 +165,7 @@ export function FormularioOrdenCompra({
       <div className="mt-6 flex flex-col items-stretch gap-3 border-t border-ink-200/60 pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
         <BotonEnlace
           variant="ghost"
-          href={`/contratos?contrato=${encodeURIComponent(contrato)}`}
+          href={`/contratos/${encodeURIComponent(contrato)}?seccion=ordenes`}
         >
           Cancelar
         </BotonEnlace>

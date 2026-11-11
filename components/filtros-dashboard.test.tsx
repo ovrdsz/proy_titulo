@@ -235,7 +235,7 @@ describe("FiltrosDashboard", () => {
     );
 
     expect(document.body.textContent).toContain(
-      "Periodo: 1 abr 2026 a 31 may 2026",
+      "Periodo: 01-04-2026 a 31-05-2026",
     );
     expect((screen.getByLabelText("Desde") as HTMLInputElement).value).toBe(
       "2026-04-01",

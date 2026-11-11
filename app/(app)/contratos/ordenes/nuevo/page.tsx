@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { IconoVolver } from "@/components/iconos";
 import { FormularioOrdenCompra } from "@/components/contratos/formulario-orden-compra";
 import { Tarjeta } from "@/components/ui/tarjeta";
@@ -12,8 +13,8 @@ export default async function NuevaOrdenPage({
 }) {
   const { contrato: contratoParam } = await searchParams;
   const rol = await getRol();
-  const esSupervisor = rol === "empresa";
-  const contratos = esSupervisor ? [] : await listarContratos();
+  if (rol === "empresa") redirect("/tickets");
+  const contratos = await listarContratos();
   const contratoSeleccionado =
     contratos.find((c) => c.codigo === contratoParam)?.codigo ??
     contratos[0]?.codigo ??
@@ -24,7 +25,7 @@ export default async function NuevaOrdenPage({
       <Link
         href={
           contratoSeleccionado
-            ? `/contratos?contrato=${encodeURIComponent(contratoSeleccionado)}`
+            ? `/contratos/${encodeURIComponent(contratoSeleccionado)}?seccion=ordenes`
             : "/contratos"
         }
         className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 transition-colors hover:text-ink-800"
@@ -33,17 +34,7 @@ export default async function NuevaOrdenPage({
         Volver a contratos
       </Link>
 
-      {esSupervisor ? (
-        <Tarjeta className="max-w-xl p-6">
-          <p className="text-[13px] font-semibold text-ink-900">
-            Su perfil no permite registrar órdenes de compra
-          </p>
-          <p className="mt-1 text-[12px] text-ink-500">
-            La administración de contratos y órdenes de compra es una
-            atribución exclusiva de los usuarios municipales autorizados.
-          </p>
-        </Tarjeta>
-      ) : contratos.length === 0 ? (
+      {contratos.length === 0 ? (
         <Tarjeta className="max-w-xl p-6">
           <p className="text-[13px] font-semibold text-ink-900">
             No hay contratos registrados

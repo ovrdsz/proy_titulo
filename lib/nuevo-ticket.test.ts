@@ -34,18 +34,12 @@ const foto = (id: string): ArchivoFoto => ({
 
 describe("calcularVencimiento", () => {
   test("cuenta días hábiles desde el día siguiente al registro", () => {
-    expect(calcularVencimiento("2026-09-29T09:30", 5)).toBe("06 oct 2026");
+    expect(calcularVencimiento("2026-09-29T09:30", 5)).toBe("06-10-2026");
   });
 
   test("salta sábados y domingos", () => {
-    expect(calcularVencimiento("2026-09-30T09:30", 5)).toBe("07 oct 2026");
-    expect(calcularVencimiento("2026-09-28T23:59", 5)).toBe("05 oct 2026");
-  });
-
-  test("salta los feriados configurados", () => {
-    expect(
-      calcularVencimiento("2026-09-29T09:30", 5, ["2026-09-30", "2026-10-02"]),
-    ).toBe("08 oct 2026");
+    expect(calcularVencimiento("2026-09-30T09:30", 5)).toBe("07-10-2026");
+    expect(calcularVencimiento("2026-09-28T23:59", 5)).toBe("05-10-2026");
   });
 
   test("devuelve guion cuando no hay fecha", () => {
@@ -56,7 +50,7 @@ describe("calcularVencimiento", () => {
 describe("formatearFechaHora", () => {
   test("muestra la fecha y hora local en formato legible", () => {
     expect(formatearFechaHora("2026-09-29T09:30")).toBe(
-      "29 sep 2026, 09:30",
+      "29-09-2026, 09:30",
     );
   });
 

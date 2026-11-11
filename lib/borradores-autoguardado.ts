@@ -73,6 +73,7 @@ export function useBorradorTicket({
   datos,
   fotos,
   adjuntos,
+  hayCambios = true,
   onCargar,
   onSincronizado,
 }: {
@@ -80,6 +81,7 @@ export function useBorradorTicket({
   datos: DatosNuevoTicket;
   fotos: FotoConArchivo[];
   adjuntos: AdjuntoSeleccionado[];
+  hayCambios?: boolean;
   onCargar: (contenido: ContenidoBorrador) => void;
   onSincronizado: (ids: IdsSincronizados) => void;
 }) {
@@ -360,6 +362,8 @@ export function useBorradorTicket({
 
   useEffect(() => {
     if (!listo) return;
+    // Un formulario intacto no crea borrador; el guardado manual sigue disponible.
+    if (!borradorInicial && !hayCambios) return;
     // Sin IndexedDB no hay respaldo local; el guardado manual sigue disponible.
     if (typeof indexedDB === "undefined") return;
     if (saltarEfectoRef.current) {
@@ -383,7 +387,16 @@ export function useBorradorTicket({
     }, 700);
 
     return () => clearTimeout(temporizador);
-  }, [listo, datos, fotos, adjuntos, construirRegistro, sincronizar]);
+  }, [
+    listo,
+    hayCambios,
+    borradorInicial,
+    datos,
+    fotos,
+    adjuntos,
+    construirRegistro,
+    sincronizar,
+  ]);
 
   useEffect(() => {
     const alVolverConexion = () => {

@@ -27,43 +27,6 @@ const DATOS: DatosAdmin = {
   prioridades: [
     { id: 1, codigo: "NORMAL", nombre: "Normal", dias_habiles: 5, activa: true },
   ],
-  feriados: [
-    {
-      id: 1,
-      fecha: "2026-12-25",
-      nombre: "Navidad",
-      activo: true,
-      irrenunciable: true,
-    },
-    {
-      id: 2,
-      fecha: "2027-01-01",
-      nombre: "Año Nuevo",
-      activo: true,
-      irrenunciable: true,
-    },
-    {
-      id: 3,
-      fecha: "2027-05-01",
-      nombre: "Día Nacional del Trabajo",
-      activo: true,
-      irrenunciable: true,
-    },
-    {
-      id: 4,
-      fecha: "2027-09-18",
-      nombre: "Independencia Nacional",
-      activo: true,
-      irrenunciable: true,
-    },
-    {
-      id: 5,
-      fecha: "2027-10-05",
-      nombre: "Feriado local",
-      activo: true,
-      irrenunciable: false,
-    },
-  ],
   destinatarios: [
     { id: 1, nombre: "Director", correo: "director@muni.cl", activo: true },
   ],
@@ -109,7 +72,7 @@ function respuestaBackend(status: number, cuerpo: unknown) {
 }
 
 function renderPanel() {
-  return render(<PanelAdmin datos={DATOS} hoy="2026-10-25" />);
+  return render(<PanelAdmin datos={DATOS} />);
 }
 
 beforeEach(() => {
@@ -143,7 +106,6 @@ describe("PanelAdmin", () => {
     expect(within(areas).getByText("Obras Municipales")).toBeDefined();
     expect(screen.getByText("Carolina Vega")).toBeDefined();
     expect(screen.getByText("Patricia Muñoz")).toBeDefined();
-    expect(screen.getByText("Navidad")).toBeDefined();
     expect(screen.getByText("director@muni.cl")).toBeDefined();
   });
 
@@ -202,82 +164,6 @@ describe("PanelAdmin", () => {
       expect(llamada("/api/admin/areas/1", "PATCH")).toBeTruthy(),
     );
     expect(await screen.findByText("Cambios guardados")).toBeDefined();
-  });
-
-  test("muestra 4 feriados y permite cargar y ocultar el resto", () => {
-    vi.useFakeTimers();
-    renderPanel();
-    const seccion = document.getElementById("feriados") as HTMLElement;
-
-    expect(within(seccion).getAllByRole("switch")).toHaveLength(4);
-    expect(within(seccion).getByText("25-12-2026")).toBeTruthy();
-
-    fireEvent.click(
-      within(seccion).getByRole("button", { name: /cargar más/i }),
-    );
-
-    expect(within(seccion).getAllByRole("switch")).toHaveLength(5);
-    expect(document.querySelector(".form-admin-entrada")).not.toBeNull();
-
-    fireEvent.click(
-      within(seccion).getByRole("button", { name: /ocultar/i }),
-    );
-
-    expect(document.querySelector(".form-admin-salida")).not.toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(400);
-    });
-
-    expect(within(seccion).getAllByRole("switch")).toHaveLength(4);
-  });
-
-  test("desactiva un feriado con PATCH", async () => {
-    renderPanel();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /cargar más/i }),
-    );
-    fireEvent.click(
-      screen.getByRole("switch", { name: /activo 2027-10-05/i }),
-    );
-
-    await vi.waitFor(() =>
-      expect(llamada("/api/admin/feriados/5", "PATCH")).toBeTruthy(),
-    );
-    const [, init] = llamada("/api/admin/feriados/5", "PATCH")!;
-    expect(JSON.parse(String(init?.body))).toEqual({ activo: false });
-  });
-
-  test("no permite desactivar un feriado irrenunciable", () => {
-    renderPanel();
-
-    const interruptor = screen.getByRole("switch", {
-      name: /activo 2026-12-25/i,
-    }) as HTMLButtonElement;
-
-    expect(interruptor.disabled).toBe(true);
-  });
-
-  test("borra un feriado tras confirmar en el modal", async () => {
-    renderPanel();
-    const seccion = document.getElementById("feriados") as HTMLElement;
-
-    fireEvent.click(
-      within(seccion).getByRole("button", { name: /cargar más/i }),
-    );
-    fireEvent.click(
-      within(seccion).getAllByRole("button", { name: /eliminar/i })[4],
-    );
-    fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: /^eliminar$/i,
-      }),
-    );
-
-    await vi.waitFor(() =>
-      expect(llamada("/api/admin/feriados/5", "DELETE")).toBeTruthy(),
-    );
   });
 
   test("borra un área tras confirmar en el modal", async () => {
@@ -342,30 +228,6 @@ describe("PanelAdmin", () => {
         "No se puede eliminar: hay tickets asociados a esta área.",
       ),
     ).toBeDefined();
-  });
-
-  test("crea un feriado irrenunciable", async () => {
-    renderPanel();
-
-    fireEvent.click(screen.getByRole("button", { name: /nuevo feriado/i }));
-    fireEvent.change(screen.getByLabelText(/^Fecha/), {
-      target: { value: "2027-10-31" },
-    });
-    fireEvent.change(screen.getByLabelText(/^Descripción/), {
-      target: { value: "Iglesias Evangélicas" },
-    });
-    fireEvent.click(screen.getByLabelText(/^Irrenunciable/));
-    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
-
-    await vi.waitFor(() =>
-      expect(llamada("/api/admin/feriados", "POST")).toBeTruthy(),
-    );
-    const [, init] = llamada("/api/admin/feriados", "POST")!;
-    expect(JSON.parse(String(init?.body))).toEqual({
-      fecha: "2027-10-31",
-      nombre: "Iglesias Evangélicas",
-      irrenunciable: true,
-    });
   });
 
   test("crea un supervisor con empresa y contraseña inicial", async () => {
@@ -478,7 +340,7 @@ describe("PanelAdmin", () => {
     render(<PanelAdmin datos={{
       ...DATOS,
       usuarios: [{ ...DATOS.usuarios[0], area_id: null, area: null }, DATOS.usuarios[1]],
-    }} hoy="2026-11-10" />);
+    }} />);
     expect(screen.getByText(/1 usuario municipal pendiente/)).toBeDefined();
     expect(screen.getByText("Sin área asignada")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
@@ -498,7 +360,7 @@ describe("PanelAdmin", () => {
         ...DATOS.usuarios[0], area_id: 2,
         area: { id: 2, nombre: "Unidad antigua", activa: false },
       }],
-    }} hoy="2026-11-10" />);
+    }} />);
     expect(screen.getByText(/1 usuario municipal pendiente/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
 

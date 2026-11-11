@@ -12,14 +12,6 @@ export interface PrioridadAdmin {
   activa: boolean;
 }
 
-export interface FeriadoAdmin {
-  id: number;
-  fecha: string;
-  nombre: string;
-  activo: boolean;
-  irrenunciable: boolean;
-}
-
 export interface DestinatarioAdmin {
   id: number;
   nombre: string;
@@ -49,7 +41,6 @@ export interface UsuarioAdmin {
 export interface DatosAdmin {
   areas: AreaAdmin[];
   prioridades: PrioridadAdmin[];
-  feriados: FeriadoAdmin[];
   destinatarios: DestinatarioAdmin[];
   empresas: EmpresaAdmin[];
   usuarios: UsuarioAdmin[];

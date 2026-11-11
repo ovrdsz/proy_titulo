@@ -7,6 +7,7 @@ import {
   formatearMonto,
   mapearContrato,
   mapearErroresBackend,
+  normalizarSeccionContrato,
   validarContrato,
   validarOrdenCompra,
   type ContratoDTO,
@@ -45,14 +46,14 @@ describe("mapearContrato", () => {
       rutEmpresa: "76.123.456-0",
       empresa: "Constructora Los Andes SpA",
       supervisoresEmpresa: [],
-      fechaInicio: "2 ene 2026",
-      fechaTermino: "31 dic 2026",
+      fechaInicio: "02-01-2026",
+      fechaTermino: "31-12-2026",
       fechaTerminoISO: "2026-12-31",
       pendiente: false,
       diaRespuestaTicket: 3,
       vigente: true,
       ordenesCompra: [
-        { codigo: "OC-4500123456", monto: 45800000, fecha: "15 ene 2026" },
+        { codigo: "OC-4500123456", monto: 45800000, fecha: "15-01-2026" },
       ],
     });
   });
@@ -78,6 +79,16 @@ describe("contratosDeRut", () => {
     expect(contratosDeRut(contratos, "76.123.456-0")).toHaveLength(1);
     expect(contratosDeRut(contratos, "78.456.789-3")).toHaveLength(0);
     expect(contratosDeRut(contratos, "")).toHaveLength(0);
+  });
+});
+
+describe("normalizarSeccionContrato", () => {
+  test("acepta secciones conocidas y vuelve al resumen con valores inválidos", () => {
+    expect(normalizarSeccionContrato("ordenes")).toBe("ordenes");
+    expect(normalizarSeccionContrato("tickets")).toBe("tickets");
+    expect(normalizarSeccionContrato(["ordenes", "tickets"])).toBe("resumen");
+    expect(normalizarSeccionContrato("otra")).toBe("resumen");
+    expect(normalizarSeccionContrato(undefined)).toBe("resumen");
   });
 });
 

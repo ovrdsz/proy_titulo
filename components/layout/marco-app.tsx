@@ -77,6 +77,15 @@ function resolverRuta(pathname: string): RutaVista {
     };
   }
 
+  const detalleContrato = pathname.match(/^\/contratos\/([^/]+)$/);
+  if (detalleContrato && detalleContrato[1] !== "nuevo") {
+    return {
+      active: "contratos",
+      title: `Contrato ${detalleContrato[1]}`,
+      subtitle: "Antecedentes y gestión del contrato",
+    };
+  }
+
   if (pathname.startsWith("/contratos/")) {
     return {
       active: "contratos",
