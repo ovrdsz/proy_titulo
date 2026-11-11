@@ -151,6 +151,9 @@
   --color-amber-500: #c2bb3a;
   --color-amber-600: #e0cd5c;
   --color-amber-700: #eadb80;
+  --color-amber-800: #eadb80;
+  --color-amber-900: #f1e69a;
+  --color-amber-950: #fbf6d2;
 
   --shadow-tarjeta: 0 1px 2px rgb(0 0 0 / 0.4);
   --shadow-panel:
@@ -225,6 +228,9 @@
   --color-amber-500: #a08014;
   --color-amber-600: #8a6d05;
   --color-amber-700: #6f5604;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+  --color-amber-950: #451a03;
 
   --shadow-tarjeta: 0 1px 2px rgb(18 24 16 / 0.05);
   --shadow-panel:
@@ -770,6 +776,9 @@ body {
     --color-amber-50: #fbf3d9;
     --color-amber-500: #a08014;
     --color-amber-600: #8a6d05;
+    --color-amber-800: #92400e;
+    --color-amber-900: #78350f;
+    --color-amber-950: #451a03;
     color-scheme: light;
   }
 
