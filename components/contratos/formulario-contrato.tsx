@@ -19,6 +19,10 @@ import {
   type ErroresFormulario,
 } from "@/lib/contratos";
 import { mensajeParaEstado } from "@/lib/errores-envio";
+import {
+  MAX_CODIGO_CONTRATO,
+  MAX_NOMBRE_CONTRATO,
+} from "@/lib/limites";
 
 interface SupervisorOpcion {
   id: number;
@@ -158,6 +162,7 @@ export function FormularioContrato({
                 name="codigo"
                 className="font-mono text-[13px]"
                 placeholder="CT-2026-001"
+                maxLength={MAX_CODIGO_CONTRATO}
                 value={datos.codigo}
                 onChange={(e) => actualizar("codigo", e.target.value)}
               />
@@ -166,6 +171,7 @@ export function FormularioContrato({
               <CampoTexto
                 name="nombre"
                 placeholder="Mejoramiento Avenida Principal, Etapa II"
+                maxLength={MAX_NOMBRE_CONTRATO}
                 value={datos.nombre}
                 onChange={(e) => actualizar("nombre", e.target.value)}
               />

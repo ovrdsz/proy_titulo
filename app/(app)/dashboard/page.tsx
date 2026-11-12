@@ -22,6 +22,7 @@ import {
   construirQueryTickets,
   fechaISO,
   filtrosTicketsDesdeDashboard,
+  formatearDiasHabiles,
   formatearPromedioDias,
   hoyEnSantiago,
   normalizarPeriodo,
@@ -148,7 +149,7 @@ export default async function DashboardPage({
         }}
       />
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 xl:grid-cols-4">
         <TarjetaIndicador
           label="Total de tickets"
           value={String(total)}
@@ -174,7 +175,7 @@ export default async function DashboardPage({
         <TarjetaIndicador
           label="Por vencer"
           value={String(porVencer)}
-          detail={`Próximos ${DIAS_POR_VENCER} días hábiles`}
+          detail={`Próximos ${formatearDiasHabiles(DIAS_POR_VENCER)}`}
           icon={<IconoCalendarioReloj className="h-4 w-4" />}
           tone="amarillo"
           href={enlacePorVencer}

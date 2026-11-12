@@ -11,7 +11,7 @@ import { IconoCheckCircular, IconoVolver } from "@/components/iconos";
 import { MarcoReporte } from "@/components/marco-reporte";
 import { verificarSesion } from "@/lib/sesion";
 import { obtenerTicket } from "@/lib/tickets-servidor";
-import { formatearFecha } from "@/lib/tickets";
+import { formatearDiasHabiles, formatearFecha } from "@/lib/tickets";
 
 function Dato({ label, value }: { label: string; value: string }) {
   return (
@@ -99,7 +99,7 @@ export default async function ImprimirTicketPage({
           />
           <Dato
             label="Plazo para subsanar"
-            value={`${ticket.plazoDias} días hábiles`}
+            value={formatearDiasHabiles(ticket.plazoDias)}
           />
           <Dato label="Fecha de vencimiento" value={ticket.fechaVencimiento} />
           {ticket.fechaCierre ? (

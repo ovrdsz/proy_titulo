@@ -35,6 +35,7 @@ import {
 } from "@/lib/admin-servidor";
 import { etiquetaEmpresa } from "@/lib/contratos";
 import { listarEmpresas } from "@/lib/contratos-servidor";
+import { MAX_CODIGO_TICKET } from "@/lib/limites";
 import { getRol } from "@/lib/sesion";
 import { listarTickets } from "@/lib/tickets-servidor";
 import {
@@ -163,6 +164,7 @@ export default async function TicketsPage({
                   name="codigo"
                   defaultValue={filtros.codigo}
                   placeholder="FIS-2026-…"
+                  maxLength={MAX_CODIGO_TICKET}
                 />
               </Campo>
               <Selector name="empresa" defaultValue={filtros.empresa}>
@@ -289,7 +291,9 @@ export default async function TicketsPage({
               <TablaEncabezado>Prioridad</TablaEncabezado>
               <TablaEncabezado>Creado</TablaEncabezado>
               <TablaEncabezado>Vencimiento</TablaEncabezado>
-              <TablaEncabezado className="w-8" />
+              <TablaEncabezado className="w-8">
+                <span className="sr-only">Acciones</span>
+              </TablaEncabezado>
             </TablaFila>
           </TablaCabecera>
           <TablaCuerpo>

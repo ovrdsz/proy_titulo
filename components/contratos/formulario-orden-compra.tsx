@@ -17,6 +17,7 @@ import {
 } from "@/lib/contratos";
 import type { Contrato } from "@/lib/datos/tipos";
 import { mensajeParaEstado } from "@/lib/errores-envio";
+import { MAX_CODIGO_ORDEN } from "@/lib/limites";
 
 const CONTEXTO = {
   registro: "la orden de compra",
@@ -130,6 +131,7 @@ export function FormularioOrdenCompra({
                 name="codigo"
                 className="font-mono text-[13px]"
                 placeholder="OC-4500124101"
+                maxLength={MAX_CODIGO_ORDEN}
                 value={datos.codigo}
                 onChange={(e) => actualizar("codigo", e.target.value)}
               />

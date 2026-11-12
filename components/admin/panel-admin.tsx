@@ -27,6 +27,15 @@ import {
 } from "@/lib/admin";
 import { mapearErroresBackend } from "@/lib/contratos";
 import { mensajeParaEstado } from "@/lib/errores-envio";
+import {
+  MAX_CORREO,
+  MAX_CORREO_DESTINATARIO,
+  MAX_NOMBRE,
+  MAX_NOMBRE_EMPRESA,
+  MAX_PASSWORD,
+  MAX_PRIORIDAD,
+  MAX_RUT,
+} from "@/lib/limites";
 import { formatearRut, validarRut } from "@/lib/rut";
 
 type Fila = Record<string, unknown>;
@@ -51,6 +60,7 @@ interface CampoFormulario {
   opciones?: { valor: string; label: string; deshabilitada?: boolean }[];
   ayuda?: string;
   nuloSiVacio?: boolean;
+  maxLength?: number;
   extraer?: (fila: Fila) => unknown;
 }
 
@@ -400,7 +410,9 @@ function SeccionCatalogo({
                       {columna.label}
                     </TablaEncabezado>
                   ))}
-                  <TablaEncabezado className="w-16" />
+                  <TablaEncabezado className="w-16">
+                    <span className="sr-only">Acciones</span>
+                  </TablaEncabezado>
                 </TablaFila>
               </TablaCabecera>
               <TablaCuerpo>
@@ -573,6 +585,7 @@ function SeccionCatalogo({
                         type={
                           campo.tipo === "rut" ? "text" : (campo.tipo ?? "text")
                         }
+                        maxLength={campo.maxLength}
                         value={String(valores[campo.nombre] ?? "")}
                         placeholder={
                           campo.tipo === "password" && !esCreacion
@@ -666,9 +679,26 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
     }));
 
   const camposUsuario: CampoFormulario[] = [
-    { nombre: "nombre", label: "Nombre", requerido: true },
-    { nombre: "correo", label: "Correo", tipo: "email", requerido: true },
-    { nombre: "rut", label: "RUT", tipo: "rut", nuloSiVacio: true },
+    {
+      nombre: "nombre",
+      label: "Nombre",
+      requerido: true,
+      maxLength: MAX_NOMBRE,
+    },
+    {
+      nombre: "correo",
+      label: "Correo",
+      tipo: "email",
+      requerido: true,
+      maxLength: MAX_CORREO,
+    },
+    {
+      nombre: "rut",
+      label: "RUT",
+      tipo: "rut",
+      nuloSiVacio: true,
+      maxLength: MAX_RUT,
+    },
     {
       nombre: "cargo",
       label: "Cargo",
@@ -690,15 +720,34 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
       label: "Contraseña inicial",
       tipo: "password",
       soloCreacion: true,
-      ayuda: "Mínimo 8 caracteres",
+      maxLength: MAX_PASSWORD,
+      ayuda: "Entre 8 y 128 caracteres",
     },
     { nombre: "is_active", label: "Activo", tipo: "checkbox" },
   ];
 
   const camposSupervisor: CampoFormulario[] = [
-    { nombre: "nombre", label: "Nombre", requerido: true },
-    { nombre: "correo", label: "Correo", tipo: "email", requerido: true },
-    { nombre: "rut", label: "RUT", tipo: "rut", requerido: true, nuloSiVacio: true },
+    {
+      nombre: "nombre",
+      label: "Nombre",
+      requerido: true,
+      maxLength: MAX_NOMBRE,
+    },
+    {
+      nombre: "correo",
+      label: "Correo",
+      tipo: "email",
+      requerido: true,
+      maxLength: MAX_CORREO,
+    },
+    {
+      nombre: "rut",
+      label: "RUT",
+      tipo: "rut",
+      requerido: true,
+      nuloSiVacio: true,
+      maxLength: MAX_RUT,
+    },
     {
       nombre: "empresa_rut",
       label: "Empresa",
@@ -712,7 +761,8 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
       label: "Contraseña inicial",
       tipo: "password",
       soloCreacion: true,
-      ayuda: "Mínimo 8 caracteres",
+      maxLength: MAX_PASSWORD,
+      ayuda: "Entre 8 y 128 caracteres",
     },
     { nombre: "is_active", label: "Activo", tipo: "checkbox" },
   ];
@@ -854,8 +904,19 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             estado("activo"),
           ]}
           campos={[
-            { nombre: "rut", label: "RUT", tipo: "rut", requerido: true },
-            { nombre: "nombre", label: "Nombre", requerido: true },
+            {
+              nombre: "rut",
+              label: "RUT",
+              tipo: "rut",
+              requerido: true,
+              maxLength: MAX_RUT,
+            },
+            {
+              nombre: "nombre",
+              label: "Nombre",
+              requerido: true,
+              maxLength: MAX_NOMBRE_EMPRESA,
+            },
             { nombre: "activo", label: "Activa", tipo: "checkbox" },
           ]}
         />
@@ -871,7 +932,12 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           iniciales={{ nombre: "", activa: true }}
           columnas={[nombreFila("nombre"), estado("activa")]}
           campos={[
-            { nombre: "nombre", label: "Nombre", requerido: true },
+            {
+              nombre: "nombre",
+              label: "Nombre",
+              requerido: true,
+              maxLength: MAX_NOMBRE,
+            },
             { nombre: "activa", label: "Activa", tipo: "checkbox" },
           ]}
         />
@@ -903,6 +969,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
               nombre: "nombre",
               label: "Nombre",
               requerido: true,
+              maxLength: MAX_PRIORIDAD,
             },
             {
               nombre: "dias_habiles",
@@ -929,12 +996,17 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             estado("activo"),
           ]}
           campos={[
-            { nombre: "nombre", label: "Nombre" },
+            {
+              nombre: "nombre",
+              label: "Nombre",
+              maxLength: MAX_NOMBRE,
+            },
             {
               nombre: "correo",
               label: "Correo electrónico",
               tipo: "email",
               requerido: true,
+              maxLength: MAX_CORREO_DESTINATARIO,
             },
             { nombre: "activo", label: "Activo", tipo: "checkbox" },
           ]}

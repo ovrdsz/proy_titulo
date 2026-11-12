@@ -13,7 +13,7 @@ import {
   type ResumenNotificaciones,
 } from "@/lib/notificaciones";
 import type { UsuarioSesion } from "@/lib/sesion";
-import { IconoCampana, IconoBuscar, IconoMenu, IconoSalir } from "../iconos";
+import { IconoCampana, IconoMenu, IconoSalir } from "../iconos";
 import { BotonTema } from "./boton-tema";
 import { iniciales } from "./iniciales";
 
@@ -241,13 +241,6 @@ export function BarraSuperior({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-        <div className="relative hidden md:block">
-          <IconoBuscar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-300" />
-          <input
-            placeholder="Buscar ticket, contrato…"
-            className="h-9 w-56 rounded-lg border border-ink-200/70 bg-ink-50/60 pl-8 pr-3 text-xs text-ink-800 placeholder:text-ink-500 transition-colors focus:border-verde-500 focus:outline-none focus:ring-2 focus:ring-verde-500/25"
-          />
-        </div>
         <div ref={refNotificaciones} className="relative">
           <button
             type="button"

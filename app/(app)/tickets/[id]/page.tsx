@@ -29,7 +29,11 @@ import {
 } from "@/lib/sesion";
 import { obtenerTicket } from "@/lib/tickets-servidor";
 import { formatearMonto } from "@/lib/contratos";
-import type { TicketConFotos } from "@/lib/tickets";
+import {
+  formatearDias,
+  formatearDiasHabiles,
+  type TicketConFotos,
+} from "@/lib/tickets";
 
 function DatoMeta({ label, value }: { label: string; value: string }) {
   return (
@@ -50,6 +54,13 @@ function TarjetaVencimiento({
   className?: string;
 }) {
   const vencido = ticket.diasRestantes != null && ticket.diasRestantes < 0;
+  const etiquetaDias = vencido
+    ? Math.abs(ticket.diasRestantes ?? 0) === 1
+      ? "día desde el vencimiento"
+      : "días desde el vencimiento"
+    : ticket.diasRestantes === 1
+      ? "día hábil restante"
+      : "días hábiles restantes";
   return (
     <Tarjeta className={`p-5 text-center ${className}`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400">
@@ -63,7 +74,7 @@ function TarjetaVencimiento({
         {ticket.diasRestantes != null ? Math.abs(ticket.diasRestantes) : "—"}
       </p>
       <p className="mt-1 text-xs text-ink-500">
-        {vencido ? "días desde el vencimiento" : "días hábiles restantes"}
+        {etiquetaDias}
       </p>
       <div className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-ink-50 px-3 py-2 text-[11px] text-ink-500">
         {vencido ? (
@@ -71,7 +82,7 @@ function TarjetaVencimiento({
         ) : (
           <IconoCheckCircular className="h-3.5 w-3.5 text-verde-700" />
         )}
-        Plazo de {ticket.plazoDias} días · {ticket.fechaVencimiento}
+        Plazo de {formatearDias(ticket.plazoDias)} · {ticket.fechaVencimiento}
       </div>
     </Tarjeta>
   );
@@ -150,7 +161,7 @@ export default async function TicketDetallePage({
                 label="Fecha de creación"
                 value={`${ticket.fechaCreacion} · ${ticket.horaCreacion}`}
               />
-              <DatoMeta label="Plazo para subsanar" value={`${ticket.plazoDias} días hábiles`} />
+              <DatoMeta label="Plazo para subsanar" value={formatearDiasHabiles(ticket.plazoDias)} />
               <DatoMeta label="Fecha de vencimiento" value={ticket.fechaVencimiento} />
               <DatoMeta label="Coordenadas" value={ticket.coordenadas} />
             </div>

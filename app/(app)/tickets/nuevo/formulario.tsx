@@ -43,6 +43,12 @@ import {
 import { hayCambiosEnDatos, hayContenidoBorrador } from "@/lib/borradores";
 import type { Contrato } from "@/lib/datos/tipos";
 import {
+  MAX_DIRECCION,
+  MAX_REFERENCIA,
+  MAX_SECTOR,
+  MAX_TEXTO_LARGO,
+} from "@/lib/limites";
+import {
   MAX_FOTOS,
   agregarFotos,
   calcularVencimiento,
@@ -767,7 +773,7 @@ export function FormularioNuevoTicket({
               >
                 <CampoTexto
                   className={readonlyCls}
-                  value={`${plazoDias} días hábiles`}
+                  value={plazoDias === 1 ? "1 día hábil" : `${plazoDias} días hábiles`}
                   readOnly
                 />
               </Campo>
@@ -793,10 +799,12 @@ export function FormularioNuevoTicket({
                   label="Descripción de la observación"
                   nombre="descripcion"
                   required
+                  hint={`Máximo ${MAX_TEXTO_LARGO.toLocaleString("es-CL")} caracteres.`}
                   error={errores.descripcion}
                 >
                   <CampoTextoArea
                     placeholder="Describa la observación detectada en terreno, indicando el incumplimiento y su ubicación exacta…"
+                    maxLength={MAX_TEXTO_LARGO}
                     value={datos.descripcion}
                     onChange={(evento) =>
                       actualizar("descripcion", evento.target.value)
@@ -838,6 +846,7 @@ export function FormularioNuevoTicket({
             >
               <CampoTexto
                 placeholder="Av. Principal 1220"
+                maxLength={MAX_DIRECCION}
                 value={datos.direccion}
                 onChange={(evento) => actualizar("direccion", evento.target.value)}
               />
@@ -845,6 +854,7 @@ export function FormularioNuevoTicket({
             <Campo label="Sector o lugar" nombre="sector" error={errores.sector}>
               <CampoTexto
                 placeholder="Centro"
+                maxLength={MAX_SECTOR}
                 value={datos.sector}
                 onChange={(evento) => actualizar("sector", evento.target.value)}
               />
@@ -856,6 +866,7 @@ export function FormularioNuevoTicket({
             >
               <CampoTexto
                 placeholder="Frente a acceso de estacionamiento"
+                maxLength={MAX_REFERENCIA}
                 value={datos.referencia}
                 onChange={(evento) =>
                   actualizar("referencia", evento.target.value)

@@ -19,7 +19,7 @@ const sizes: Record<Tamano, string> = {
 };
 
 const base =
-  "inline-flex items-center justify-center whitespace-nowrap font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97]";
+  "inline-flex items-center justify-center whitespace-nowrap font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:border-transparent disabled:bg-ink-200 disabled:text-ink-600 disabled:shadow-none disabled:opacity-100 active:scale-[0.97]";
 
 export function clasesBoton({
   variant = "primary",

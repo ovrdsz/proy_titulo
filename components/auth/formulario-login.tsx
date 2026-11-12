@@ -3,6 +3,7 @@
 import { useActionState, useState, type FormEvent } from "react";
 import { Boton } from "@/components/ui/boton";
 import { Campo } from "@/components/ui/campo";
+import { MAX_CORREO, MAX_PASSWORD } from "@/lib/limites";
 import {
   IconoCandado,
   IconoCargando,
@@ -80,6 +81,7 @@ export function FormularioLogin() {
             autoComplete="email"
             autoCapitalize="none"
             spellCheck={false}
+            maxLength={MAX_CORREO}
             placeholder="supervisor@empresa.cl"
             aria-invalid={Boolean(errores.correo)}
             onChange={() => limpiar("correo")}
@@ -97,6 +99,7 @@ export function FormularioLogin() {
             required
             autoComplete="current-password"
             placeholder="••••••••"
+            maxLength={MAX_PASSWORD}
             aria-invalid={Boolean(errores.password)}
             onChange={() => limpiar("password")}
             className={`${clasesInput} pl-9 pr-9`}

@@ -711,6 +711,16 @@ export function fechaISO(fecha: Date): string {
   return `${anio}-${mes}-${dia}`;
 }
 
+/** "1 día" o "N días". */
+export function formatearDias(dias: number): string {
+  return `${dias} ${dias === 1 ? "día" : "días"}`;
+}
+
+/** "1 día hábil" o "N días hábiles". */
+export function formatearDiasHabiles(dias: number): string {
+  return `${formatearDias(dias)} ${dias === 1 ? "hábil" : "hábiles"}`;
+}
+
 /** Suma días hábiles (lunes a viernes) y devuelve `YYYY-MM-DD`. */
 export function sumarDiasHabiles(fecha: Date, dias: number): string {
   const cursor = new Date(

@@ -18,6 +18,7 @@ import {
   ETIQUETA_PERIODO,
   etiquetaRango,
   filtrosTicketsDesdeDashboard,
+  formatearDiasHabiles,
   formatearFecha,
   formatearPromedioDias,
   normalizarAlcance,
@@ -378,7 +379,7 @@ export default async function ImprimirDashboardPage({
                 />
                 <Dato
                   label="Plazo para subsanar"
-                  value={`${ticket.plazoDias} días hábiles`}
+                  value={formatearDiasHabiles(ticket.plazoDias)}
                 />
                 <Dato
                   label="Fecha de vencimiento"

@@ -6,7 +6,7 @@ import { Bitacora } from "@/components/bitacora";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
 import { obtenerConsultaExterna } from "@/lib/consulta-servidor";
-import { formatearFecha } from "@/lib/tickets";
+import { formatearDiasHabiles, formatearFecha } from "@/lib/tickets";
 
 // El enlace es de acceso restringido: no debe indexarse en buscadores.
 export const metadata: Metadata = {
@@ -96,7 +96,7 @@ export default async function ConsultaPage({
             </p>
             <p className="mt-0.5 flex items-center gap-1.5 text-[13px] font-medium text-ink-800">
               <IconoReloj className="h-3.5 w-3.5 text-ink-400" />
-              {ticket.plazoDias} días hábiles
+              {formatearDiasHabiles(ticket.plazoDias)}
             </p>
           </div>
         </div>
@@ -120,7 +120,7 @@ export default async function ConsultaPage({
           Documento de consulta pública · Los datos mostrados no permiten
           modificación
         </p>
-        <p className="mt-1 text-[11px] text-ink-300">
+        <p className="mt-1 text-[11px] text-ink-500">
           Generado el {formatearFecha(new Date().toISOString())} · Ilustre
           Municipalidad — Departamento de Fiscalización
         </p>

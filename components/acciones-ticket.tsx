@@ -28,6 +28,7 @@ import {
   mensajeParaEstado,
   type ContextoEnvio,
 } from "@/lib/errores-envio";
+import { MAX_TEXTO_LARGO } from "@/lib/limites";
 import { mapearActuacion, type ActuacionDTO } from "@/lib/tickets";
 import { usePuenteActuaciones } from "@/components/puente-actuaciones";
 
@@ -350,9 +351,14 @@ export function AccionesTicket({
                     setTexto(evento.target.value);
                     if (error) setError(null);
                   }}
+                  aria-label="Comentario"
+                  maxLength={MAX_TEXTO_LARGO}
                   placeholder="Escribe un comentario…"
                   className="mt-3 h-24 w-full resize-none rounded-lg border border-ink-200/80 bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-500 transition-colors focus:border-verde-500 focus:outline-none focus:ring-2 focus:ring-verde-500/25"
                 />
+                <p className="mt-1 text-right text-[10px] tabular-nums text-ink-400">
+                  {texto.length} / {MAX_TEXTO_LARGO}
+                </p>
 
                 <CuadriculaFotos
                   fotos={fotos}

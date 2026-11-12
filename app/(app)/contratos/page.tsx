@@ -69,7 +69,9 @@ export default async function ContratosPage({
                   <TablaEncabezado>Empresa</TablaEncabezado>
                   <TablaEncabezado>Inicio</TablaEncabezado>
                   <TablaEncabezado>Término</TablaEncabezado>
-                  <TablaEncabezado className="w-8" />
+                  <TablaEncabezado className="w-8">
+                    <span className="sr-only">Acciones</span>
+                  </TablaEncabezado>
                 </TablaFila>
               </TablaCabecera>
               <TablaCuerpo>
