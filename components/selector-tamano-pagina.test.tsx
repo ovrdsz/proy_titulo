@@ -17,9 +17,8 @@ afterEach(() => {
 });
 
 function cambiarTamano(valor: string) {
-  fireEvent.change(screen.getByLabelText("Artículos por página"), {
-    target: { value: valor },
-  });
+  fireEvent.click(screen.getByLabelText("Artículos por página"));
+  fireEvent.click(screen.getByRole("option", { name: valor }));
 }
 
 describe("SelectorTamanoPagina", () => {

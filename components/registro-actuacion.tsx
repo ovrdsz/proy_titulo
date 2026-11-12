@@ -15,6 +15,7 @@ import {
   useAdjuntos,
 } from "@/components/adjuntos";
 import { Boton } from "@/components/ui/boton";
+import { Selector } from "@/components/ui/selector";
 import type { EventoBitacora, TicketEstado } from "@/lib/datos";
 import {
   erroresDeArchivos,
@@ -234,19 +235,21 @@ export function RegistroActuacion({
             <BotonesAdjuntar onAgregar={agregar} />
             <BotonAdjuntarAntecedentes onAgregar={agregarAntecedentes} />
             {esEmpresa && puedeResponder ? (
-              <select
-                aria-label="Tipo de actuación"
-                value={tipo}
-                onChange={(evento) =>
-                  setTipoEmpresa(
-                    evento.target.value as "RESPUESTA" | "COMENTARIO",
-                  )
-                }
-                className="h-8 rounded-lg border border-ink-200 bg-surface px-2 text-xs text-ink-700"
-              >
-                <option value="RESPUESTA">Respuesta</option>
-                <option value="COMENTARIO">Comentario</option>
-              </select>
+              <div className="w-36">
+                <Selector
+                  aria-label="Tipo de actuación"
+                  value={tipo}
+                  onChange={(evento) =>
+                    setTipoEmpresa(
+                      evento.target.value as "RESPUESTA" | "COMENTARIO",
+                    )
+                  }
+                  className="min-h-8 py-1 text-xs"
+                >
+                  <option value="RESPUESTA">Respuesta</option>
+                  <option value="COMENTARIO">Comentario</option>
+                </Selector>
+              </div>
             ) : null}
           </div>
           <Boton

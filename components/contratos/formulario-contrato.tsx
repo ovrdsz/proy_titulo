@@ -6,7 +6,8 @@ import { useState, type FormEvent } from "react";
 import { IconoAlerta, IconoMas } from "@/components/iconos";
 import { Boton } from "@/components/ui/boton";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
-import { Campo, CampoTexto, Selector } from "@/components/ui/campo";
+import { Campo, CampoTexto } from "@/components/ui/campo";
+import { Selector } from "@/components/ui/selector";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import type { Contrato } from "@/lib/datos/tipos";
 import {

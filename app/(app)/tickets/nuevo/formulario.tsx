@@ -28,8 +28,8 @@ import {
   Campo,
   CampoTexto,
   CampoTextoArea,
-  Selector,
 } from "@/components/ui/campo";
+import { Selector } from "@/components/ui/selector";
 import { InsigniaExito } from "@/components/ui/insignia-exito";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import { contratosDeRut } from "@/lib/contratos";
@@ -361,7 +361,11 @@ export function FormularioNuevoTicket({
       block: "center",
       behavior: reducirMovimiento ? "auto" : "smooth",
     });
-    primero.querySelector<HTMLElement>("input:not(.sr-only), select, textarea")?.focus();
+    primero
+      .querySelector<HTMLElement>(
+        'input:not(.sr-only):not([type="hidden"]), [role="combobox"], textarea',
+      )
+      ?.focus();
   }
 
   async function manejarUsarUbicacion() {

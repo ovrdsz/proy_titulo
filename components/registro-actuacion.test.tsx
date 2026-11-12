@@ -352,9 +352,8 @@ describe("RegistroActuacion", () => {
         nombre="Patricia Muñoz"
       />,
     );
-    fireEvent.change(screen.getByLabelText("Tipo de actuación"), {
-      target: { value: "COMENTARIO" },
-    });
+    fireEvent.click(screen.getByLabelText("Tipo de actuación"));
+    fireEvent.click(screen.getByRole("option", { name: "Comentario" }));
     completar("Avance parcial de los trabajos.");
     fireEvent.click(
       screen.getByRole("button", { name: /registrar en bitácora/i }),

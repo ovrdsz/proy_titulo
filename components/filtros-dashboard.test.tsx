@@ -32,6 +32,11 @@ function abrirPanel() {
   fireEvent.click(screen.getByRole("button", { name: /^filtrar/i }));
 }
 
+function elegirOpcion(campo: string, opcion: string) {
+  fireEvent.click(screen.getByLabelText(campo));
+  fireEvent.click(screen.getByRole("option", { name: opcion }));
+}
+
 function abrirMenuReporte() {
   fireEvent.click(screen.getByRole("button", { name: /Generar reporte PDF/i }));
 }
@@ -82,18 +87,21 @@ describe("FiltrosDashboard", () => {
 
     abrirPanel();
 
-    expect((screen.getByLabelText("Periodo") as HTMLSelectElement).value).toBe(
-      "30",
-    );
-    expect((screen.getByLabelText("Empresa") as HTMLSelectElement).value).toBe(
-      "",
-    );
-    expect((screen.getByLabelText("Área") as HTMLSelectElement).value).toBe("");
-    expect((screen.getByLabelText("Estado") as HTMLSelectElement).value).toBe(
-      "",
-    );
     expect(
-      (screen.getByLabelText("Supervisor que respondió") as HTMLSelectElement).value,
+      (screen.getByLabelText("Periodo") as HTMLButtonElement).dataset.value,
+    ).toBe("30");
+    expect(
+      (screen.getByLabelText("Empresa") as HTMLButtonElement).dataset.value,
+    ).toBe("");
+    expect(
+      (screen.getByLabelText("Área") as HTMLButtonElement).dataset.value,
+    ).toBe("");
+    expect(
+      (screen.getByLabelText("Estado") as HTMLButtonElement).dataset.value,
+    ).toBe("");
+    expect(
+      (screen.getByLabelText("Supervisor que respondió") as HTMLButtonElement)
+        .dataset.value,
     ).toBe("");
 
     abrirMenuReporte();
@@ -171,9 +179,9 @@ describe("FiltrosDashboard", () => {
     );
     abrirPanel();
 
-    const selector = screen.getByLabelText("Empresa") as HTMLSelectElement;
-    const opciones = Array.from(selector.options).map((opcion) => ({
-      value: opcion.value,
+    fireEvent.click(screen.getByLabelText("Empresa"));
+    const opciones = screen.getAllByRole("option").map((opcion) => ({
+      value: (opcion as HTMLElement).dataset.value,
       texto: opcion.textContent,
     }));
 
@@ -214,9 +222,7 @@ describe("FiltrosDashboard", () => {
       screen.getByRole("link", { name: /Limpiar/i }).getAttribute("href"),
     ).toBe("/dashboard");
 
-    fireEvent.change(screen.getByLabelText("Área"), {
-      target: { value: "Obras Municipales" },
-    });
+    elegirOpcion("Área", "Obras Municipales");
 
     expect(push).toHaveBeenCalledWith(
       "/dashboard?periodo=90&empresa=Constructora+Los+Andes+SpA&area=Obras+Municipales&estado=ABIERTO",
@@ -257,9 +263,7 @@ describe("FiltrosDashboard", () => {
     render(<Filtros filtros={{ periodo: "30" }} />);
     abrirPanel();
 
-    fireEvent.change(screen.getByLabelText("Periodo"), {
-      target: { value: "personalizado" },
-    });
+    elegirOpcion("Periodo", "Rango personalizado");
 
     const url = push.mock.calls.at(-1)?.[0] as string;
     expect(url).toContain("periodo=personalizado&desde=");
@@ -278,9 +282,7 @@ describe("FiltrosDashboard", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Periodo"), {
-      target: { value: "90" },
-    });
+    elegirOpcion("Periodo", "Últimos 90 días");
 
     expect(push).toHaveBeenCalledWith(
       "/dashboard?periodo=90&empresa=Constructora+Los+Andes+SpA",

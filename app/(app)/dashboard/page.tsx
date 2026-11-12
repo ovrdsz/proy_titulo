@@ -273,17 +273,17 @@ export default async function DashboardPage({
               <Link
                 key={a.id}
                 href={`/tickets/${a.codigo}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-ink-100 px-3 py-2.5 transition-colors hover:border-ink-200 hover:bg-ink-50/60"
+                className="flex flex-wrap items-center gap-3 rounded-lg border border-ink-100 px-3 py-2.5 transition-colors hover:border-ink-200 hover:bg-ink-50/60 sm:flex-nowrap"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="font-mono text-[12px] font-medium text-ink-700">
+                <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
+                  <span className="whitespace-nowrap font-mono text-[12px] font-medium text-ink-700">
                     {a.codigo}
                   </span>
                   <p className="truncate text-[12px] text-ink-500">{a.texto}</p>
                 </div>
-                <div className="flex shrink-0 items-center gap-3">
+                <div className="ml-auto flex shrink-0 items-center gap-3">
                   <EtiquetaEstado estado={a.estado} />
-                  <span className="text-[11px] tabular-nums text-ink-400">
+                  <span className="w-[6.5rem] text-right text-[11px] tabular-nums text-ink-400">
                     {a.cuando}
                   </span>
                 </div>

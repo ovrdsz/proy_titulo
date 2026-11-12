@@ -51,7 +51,7 @@ export function Tabla({
   return (
     <div
       ref={contenedor}
-      className={`overflow-x-auto transition-shadow print:overflow-visible print:shadow-none ${sombras}`}
+      className={`relative overflow-x-auto transition-shadow print:overflow-visible print:shadow-none ${sombras}`}
     >
       <table
         className={`w-full border-collapse text-sm ${fija ? "table-fixed" : ""}`}

@@ -596,6 +596,36 @@ body {
   border-radius: 999px;
 }
 
+/* Lista desplegable del selector: barra sutil en escritorio y oculta en
+   teléfono, donde el desplazamiento táctil no necesita indicador visible. */
+.selector-opciones {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-ink-300) transparent;
+}
+
+.selector-opciones::-webkit-scrollbar {
+  width: 6px;
+}
+
+.selector-opciones::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.selector-opciones::-webkit-scrollbar-thumb {
+  background: var(--color-ink-300);
+  border-radius: 999px;
+}
+
+@media (max-width: 639px) {
+  .selector-opciones {
+    scrollbar-width: none;
+  }
+
+  .selector-opciones::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Tablas del panel de administración: bajo `sm` cada fila se apila como ficha.
    La primera columna (sin `data-label`) es el título, la última celda son las
    acciones y las demás se muestran como etiqueta/valor usando el `data-label`

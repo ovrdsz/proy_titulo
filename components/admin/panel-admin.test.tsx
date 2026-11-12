@@ -75,7 +75,26 @@ function renderPanel() {
   return render(<PanelAdmin datos={DATOS} />);
 }
 
+function irASeccion(nombre: string) {
+  const navegacion = screen.getByRole("navigation", {
+    name: "Secciones de administración",
+  });
+  fireEvent.click(within(navegacion).getByRole("link", { name: nombre }));
+}
+
+function elegirOpcion(campo: RegExp | string, opcion: string) {
+  fireEvent.click(screen.getByLabelText(campo));
+  fireEvent.click(screen.getByRole("option", { name: opcion }));
+}
+
+const ETIQUETA_CARGO: Record<string, string> = {
+  INSPECTOR: "Usuario municipal",
+  DIRECTOR: "Director",
+  ADMINISTRADOR: "Administrador",
+};
+
 beforeEach(() => {
+  window.history.replaceState(null, "", "/");
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (ruta: string) =>
@@ -99,18 +118,56 @@ afterEach(() => {
 });
 
 describe("PanelAdmin", () => {
-  test("muestra los catálogos reales y separa usuarios de supervisores", () => {
+  test("muestra una sección a la vez y navega entre ellas", () => {
+    renderPanel();
+
+    const navegacion = screen.getByRole("navigation", {
+      name: "Secciones de administración",
+    });
+    expect(within(navegacion).getByText("Gestión de usuarios")).toBeDefined();
+
+    const usuarios = document.getElementById("usuarios") as HTMLElement;
+    const areas = document.getElementById("areas") as HTMLElement;
+    expect(usuarios.hidden).toBe(false);
+    expect(areas.hidden).toBe(true);
+
+    irASeccion("Áreas");
+
+    expect(usuarios.hidden).toBe(true);
+    expect(areas.hidden).toBe(false);
+    const enlace = within(navegacion).getByRole("link", { name: "Áreas" });
+    expect(enlace.getAttribute("aria-current")).toBe("location");
+  });
+
+  test("abre la sección indicada en la URL", () => {
+    window.history.replaceState(null, "", "/admin#areas");
     renderPanel();
 
     const areas = document.getElementById("areas") as HTMLElement;
+    expect(areas.hidden).toBe(false);
+  });
+
+  test("muestra los catálogos reales y separa usuarios de supervisores", () => {
+    renderPanel();
+    const usuarios = document.getElementById("usuarios") as HTMLElement;
+    expect(within(usuarios).getByText("Carolina Vega")).toBeDefined();
+
+    irASeccion("Supervisores");
+    const supervisores = document.getElementById("supervisores") as HTMLElement;
+    expect(within(supervisores).getByText("Patricia Muñoz")).toBeDefined();
+
+    irASeccion("Áreas");
+    const areas = document.getElementById("areas") as HTMLElement;
     expect(within(areas).getByText("Obras Municipales")).toBeDefined();
-    expect(screen.getByText("Carolina Vega")).toBeDefined();
-    expect(screen.getByText("Patricia Muñoz")).toBeDefined();
-    expect(screen.getByText("director@muni.cl")).toBeDefined();
+
+    irASeccion("Destinatarios");
+    const destinatarios = document.getElementById("destinatarios") as HTMLElement;
+    expect(within(destinatarios).getByText("director@muni.cl")).toBeDefined();
   });
 
   test("crea un área en el catálogo", async () => {
     renderPanel();
+    irASeccion("Áreas");
 
     fireEvent.click(screen.getByRole("button", { name: /nueva área/i }));
     fireEvent.change(screen.getByLabelText(/^Nombre/), {
@@ -130,6 +187,7 @@ describe("PanelAdmin", () => {
 
   test("crea una empresa con el campo activo del backend", async () => {
     renderPanel();
+    irASeccion("Empresas");
 
     fireEvent.click(screen.getByRole("button", { name: /nueva empresa/i }));
     fireEvent.change(screen.getByLabelText(/^RUT/), {
@@ -153,8 +211,9 @@ describe("PanelAdmin", () => {
 
   test("edita el área existente con PATCH", async () => {
     renderPanel();
+    irASeccion("Áreas");
 
-    fireEvent.click(screen.getAllByRole("button", { name: /editar/i })[3]);
+    fireEvent.click(screen.getByRole("button", { name: "Editar Áreas" }));
     fireEvent.change(screen.getByLabelText(/^Nombre/), {
       target: { value: "Obras Públicas" },
     });
@@ -168,6 +227,7 @@ describe("PanelAdmin", () => {
 
   test("borra un área tras confirmar en el modal", async () => {
     renderPanel();
+    irASeccion("Áreas");
     const seccion = document.getElementById("areas") as HTMLElement;
 
     fireEvent.click(
@@ -188,6 +248,7 @@ describe("PanelAdmin", () => {
 
   test("cancelar no envía el borrado", () => {
     renderPanel();
+    irASeccion("Áreas");
     const seccion = document.getElementById("areas") as HTMLElement;
 
     fireEvent.click(
@@ -211,6 +272,7 @@ describe("PanelAdmin", () => {
         : respuestaBackend(200, { permitir_modificar_fecha: false }),
     );
     renderPanel();
+    irASeccion("Áreas");
     const seccion = document.getElementById("areas") as HTMLElement;
 
     fireEvent.click(
@@ -232,6 +294,7 @@ describe("PanelAdmin", () => {
 
   test("crea un supervisor con empresa y contraseña inicial", async () => {
     renderPanel();
+    irASeccion("Supervisores");
 
     fireEvent.click(
       screen.getByRole("button", { name: /nuevo supervisor/i }),
@@ -246,9 +309,7 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^RUT/), {
       target: { value: "9.123.456-4" },
     });
-    fireEvent.change(screen.getByLabelText(/^Empresa/), {
-      target: { value: EMPRESA.rut },
-    });
+    elegirOpcion(/^Empresa/, `${EMPRESA.rut} · ${EMPRESA.nombre}`);
     fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
       target: { value: "password123" },
     });
@@ -280,9 +341,7 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^Correo/), {
       target: { value: "nueva@muni.cl" },
     });
-    fireEvent.change(screen.getByLabelText(/^Área municipal/), {
-      target: { value: "1" },
-    });
+    elegirOpcion(/^Área municipal/, "Obras Municipales");
     fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
       target: { value: "password123" },
     });
@@ -304,7 +363,7 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^Correo/), {
       target: { value: "nuevo@muni.cl" },
     });
-    fireEvent.change(screen.getByLabelText(/^Cargo/), { target: { value: cargo } });
+    elegirOpcion(/^Cargo/, ETIQUETA_CARGO[cargo]);
     fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
       target: { value: "password123" },
     });
@@ -323,7 +382,7 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^Correo/), {
       target: { value: "admin@muni.cl" },
     });
-    fireEvent.change(screen.getByLabelText(/^Cargo/), { target: { value: "ADMINISTRADOR" } });
+    elegirOpcion(/^Cargo/, "Administrador");
     fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
       target: { value: "password123" },
     });
@@ -344,7 +403,7 @@ describe("PanelAdmin", () => {
     expect(screen.getByText(/1 usuario municipal pendiente/)).toBeDefined();
     expect(screen.getByText("Sin área asignada")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
-    fireEvent.change(screen.getByLabelText(/^Área municipal/), { target: { value: "1" } });
+    elegirOpcion(/^Área municipal/, "Obras Municipales");
     fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
 
     await vi.waitFor(() => expect(llamada("/api/admin/usuarios/1", "PATCH")).toBeTruthy());
@@ -364,8 +423,12 @@ describe("PanelAdmin", () => {
     expect(screen.getByText(/1 usuario municipal pendiente/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
 
-    expect((screen.getByLabelText(/^Área municipal/) as HTMLSelectElement).value).toBe("2");
-    const opcion = screen.getByRole("option", { name: "Unidad antigua (inactiva)" }) as HTMLOptionElement;
+    const area = screen.getByLabelText(/^Área municipal/) as HTMLButtonElement;
+    expect(area.dataset.value).toBe("2");
+    fireEvent.click(area);
+    const opcion = screen.getByRole("option", {
+      name: "Unidad antigua (inactiva)",
+    }) as HTMLButtonElement;
     expect(opcion.disabled).toBe(true);
     expect(screen.getByRole("option", { name: "Obras Municipales" })).toBeDefined();
   });
@@ -387,8 +450,24 @@ describe("PanelAdmin", () => {
     expect(screen.queryByLabelText(/^Nombre/)).toBeNull();
   });
 
+  test("desplaza el formulario a la vista al abrirlo", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    try {
+      renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+
+      await vi.waitFor(() => expect(scroll).toHaveBeenCalled());
+      expect((scroll.mock.contexts[0] as HTMLElement).className).toContain(
+        "form-admin",
+      );
+    } finally {
+      scroll.mockRestore();
+    }
+  });
+
   test("formatea el RUT mientras se escribe", () => {
     renderPanel();
+    irASeccion("Supervisores");
 
     fireEvent.click(screen.getByRole("button", { name: /nuevo supervisor/i }));
     const rut = screen.getByLabelText(/^RUT/) as HTMLInputElement;
@@ -399,6 +478,7 @@ describe("PanelAdmin", () => {
 
   test("bloquea el envío con un RUT inválido", async () => {
     renderPanel();
+    irASeccion("Supervisores");
 
     fireEvent.click(screen.getByRole("button", { name: /nuevo supervisor/i }));
     fireEvent.change(screen.getByLabelText(/^Nombre/), {
@@ -410,9 +490,7 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^RUT/), {
       target: { value: "91234567" },
     });
-    fireEvent.change(screen.getByLabelText(/^Empresa/), {
-      target: { value: EMPRESA.rut },
-    });
+    elegirOpcion(/^Empresa/, `${EMPRESA.rut} · ${EMPRESA.nombre}`);
     fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
       target: { value: "password123" },
     });
@@ -431,6 +509,7 @@ describe("PanelAdmin", () => {
           }),
     );
     renderPanel();
+    irASeccion("Áreas");
 
     fireEvent.click(screen.getByRole("button", { name: /nueva área/i }));
     fireEvent.change(screen.getByLabelText(/^Nombre/), {

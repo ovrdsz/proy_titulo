@@ -12,7 +12,8 @@ import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
 import { Boton } from "@/components/ui/boton";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
 import { Tarjeta } from "@/components/ui/tarjeta";
-import { Campo, Selector, CampoTexto } from "@/components/ui/campo";
+import { Campo, CampoTexto } from "@/components/ui/campo";
+import { Selector } from "@/components/ui/selector";
 import {
   Tabla,
   TablaCuerpo,

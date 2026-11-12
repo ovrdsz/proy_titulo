@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Selector } from "@/components/ui/campo";
+import { Selector } from "@/components/ui/selector";
 import { TAMANOS_PAGINA } from "@/lib/tickets";
 
 /**

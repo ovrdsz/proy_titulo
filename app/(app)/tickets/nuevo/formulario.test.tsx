@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Contrato } from "@/lib/datos/tipos";
 import { MAX_FOTOS, MAX_TAMANO_FOTO_ORIGINAL } from "@/lib/nuevo-ticket";
@@ -149,13 +149,14 @@ function renderFormulario(opciones: { puedeModificarFecha?: boolean; areaFija?: 
   );
 }
 
+function elegirOpcion(campo: RegExp | string, opcion: string) {
+  fireEvent.click(screen.getByLabelText(campo));
+  fireEvent.click(screen.getByRole("option", { name: opcion }));
+}
+
 function completarCampos() {
-  fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
-    target: { value: "76.123.456-0" },
-  });
-  fireEvent.change(screen.getByLabelText(/Área responsable/), {
-    target: { value: "Obras Municipales" },
-  });
+  elegirOpcion(/Empresa o entidad/, "Constructora Los Andes SpA");
+  elegirOpcion(/Área responsable/, "Obras Municipales");
   fireEvent.change(screen.getByLabelText(/Descripción de la observación/), {
     target: { value: "Fisuras longitudinales en la calzada." },
   });
@@ -172,6 +173,10 @@ async function subirFoto(nombre: string) {
     target: { files: [archivoFoto(nombre)] },
   });
   await screen.findByRole("img", { name: nombre });
+  // El botón cambia a "Procesando fotos…" mientras se optimizan los archivos.
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: /crear ticket/i })).toBeDefined(),
+  );
 }
 
 function instalarGeolocacion(
@@ -210,18 +215,18 @@ describe("FormularioNuevoTicket", () => {
   });
   test("fija el área del funcionario", () => {
     renderFormulario({ areaFija: true });
-    const area = screen.getByLabelText(/Área responsable/) as HTMLSelectElement;
-    expect(area.value).toBe("Obras Municipales");
+    const area = screen.getByLabelText(/Área responsable/) as HTMLButtonElement;
+    expect(area.dataset.value).toBe("Obras Municipales");
     expect(area.disabled).toBe(true);
     expect(area.className).toContain("border-verde-200");
   });
 
   test("permite seleccionar el área al administrador", () => {
     renderFormulario();
-    const area = screen.getByLabelText(/Área responsable/) as HTMLSelectElement;
+    const area = screen.getByLabelText(/Área responsable/) as HTMLButtonElement;
     expect(area.disabled).toBe(false);
-    fireEvent.change(area, { target: { value: "Medio Ambiente" } });
-    expect(area.value).toBe("Medio Ambiente");
+    elegirOpcion(/Área responsable/, "Medio Ambiente");
+    expect(area.dataset.value).toBe("Medio Ambiente");
   });
 
   test("muestra las fotografías antes que los datos del ticket", () => {
@@ -262,7 +267,7 @@ describe("FormularioNuevoTicket", () => {
 
       expect(screen.getByText("Selecciona la empresa o entidad.")).toBeDefined();
       expect(scroll).toHaveBeenCalled();
-      expect(document.activeElement?.tagName).toBe("SELECT");
+      expect(document.activeElement?.getAttribute("role")).toBe("combobox");
     } finally {
       scroll.mockRestore();
     }
@@ -297,7 +302,9 @@ describe("FormularioNuevoTicket", () => {
     await subirFoto("IMG_1034.jpg");
     fireEvent.click(screen.getByRole("button", { name: /crear ticket/i }));
 
-    expect(await screen.findByText(/FIS-2026-0001/)).toBeDefined();
+    expect(
+      await screen.findByText(/FIS-2026-0001/, undefined, { timeout: 3_000 }),
+    ).toBeDefined();
     expect(screen.getByText(/creado correctamente/i)).toBeDefined();
     expect(screen.getByText(/Constructora Los Andes SpA/)).toBeDefined();
 
@@ -316,9 +323,7 @@ describe("FormularioNuevoTicket", () => {
   test("selecciona automáticamente contrato y supervisor si la empresa tiene uno", () => {
     renderFormulario();
 
-    fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
-      target: { value: "78.456.789-3" },
-    });
+    elegirOpcion(/Empresa o entidad/, "Pavimentos Urbanos Ltda.");
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(
@@ -333,23 +338,19 @@ describe("FormularioNuevoTicket", () => {
     renderFormulario();
     const empresa = screen.getByLabelText(
       /Empresa o entidad/,
-    ) as HTMLSelectElement;
+    ) as HTMLButtonElement;
 
-    fireEvent.change(empresa, { target: { value: "79.321.654-8" } });
+    elegirOpcion(/Empresa o entidad/, "Mantención Vial del Centro Ltda.");
 
     expect(
       screen.getByText(/Esta empresa no tiene un contrato vigente activo/),
     ).toBeDefined();
-    expect(empresa.value).toBe("79.321.654-8");
+    expect(empresa.dataset.value).toBe("79.321.654-8");
   });
 
   test("bloquea el envío para una empresa sin contrato vigente", () => {
     renderFormulario();
-    const empresa = screen.getByLabelText(
-      /Empresa o entidad/,
-    ) as HTMLSelectElement;
-
-    fireEvent.change(empresa, { target: { value: "79.321.654-8" } });
+    elegirOpcion(/Empresa o entidad/, "Mantención Vial del Centro Ltda.");
     const crear = screen.getByRole("button", { name: /crear ticket/i }) as HTMLButtonElement;
     expect(crear.disabled).toBe(true);
     fireEvent.click(crear);
@@ -359,9 +360,7 @@ describe("FormularioNuevoTicket", () => {
   test("selecciona el contrato vigente e ignora el contrato terminado", () => {
     renderFormulario();
 
-    fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
-      target: { value: "76.123.456-0" },
-    });
+    elegirOpcion(/Empresa o entidad/, "Constructora Los Andes SpA");
 
     const contrato = screen.getByLabelText(/Contrato asociado/) as HTMLInputElement;
     expect(contrato.readOnly).toBe(true);
@@ -372,12 +371,8 @@ describe("FormularioNuevoTicket", () => {
   test("actualiza contrato y supervisor al cambiar de empresa", () => {
     renderFormulario();
 
-    fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
-      target: { value: "76.123.456-0" },
-    });
-    fireEvent.change(screen.getByLabelText(/Empresa o entidad/), {
-      target: { value: "77.890.123-4" },
-    });
+    elegirOpcion(/Empresa o entidad/, "Constructora Los Andes SpA");
+    elegirOpcion(/Empresa o entidad/, "Servicios Integrales Verde Sur SpA");
 
     expect(
       screen.getByDisplayValue(
@@ -472,8 +467,8 @@ describe("FormularioNuevoTicket", () => {
 
     const empresa = screen.getByLabelText(
       /Empresa o entidad/,
-    ) as HTMLSelectElement;
-    expect(empresa.value).toBe("76.123.456-0");
+    ) as HTMLButtonElement;
+    expect(empresa.dataset.value).toBe("76.123.456-0");
     expect(
       screen.getByDisplayValue("Fisuras longitudinales en la calzada."),
     ).toBeDefined();
@@ -553,9 +548,7 @@ describe("FormularioNuevoTicket", () => {
   test("recalcula el plazo al cambiar la prioridad", () => {
     renderFormulario();
 
-    fireEvent.change(screen.getByLabelText(/Prioridad/), {
-      target: { value: "BAJA" },
-    });
+    elegirOpcion(/Prioridad/, "Baja · 10 días hábiles");
 
     expect(screen.getByDisplayValue("10 días hábiles")).toBeDefined();
   });

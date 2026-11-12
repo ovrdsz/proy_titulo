@@ -1,10 +1,8 @@
 import type {
   InputHTMLAttributes,
   ReactNode,
-  SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
-import { IconoFlechaAbajo } from "../iconos";
 
 const controlBase =
   "w-full min-h-10 rounded-lg border border-ink-200/80 bg-surface text-sm text-ink-900 placeholder:text-ink-500 transition-colors focus:border-verde-500 focus:outline-none focus:ring-2 focus:ring-verde-500/25";
@@ -61,23 +59,9 @@ export function CampoTextoArea(props: TextareaHTMLAttributes<HTMLTextAreaElement
   const { className = "", ...rest } = props;
   return (
     <textarea
-      className={`min-h-28 px-3 py-2 leading-relaxed ${controlBase} ${className}`}
+      className={`min-h-28 resize-none px-3 py-2 leading-relaxed ${controlBase} ${className}`}
       {...rest}
     />
   );
 }
 
-export function Selector(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  const { className = "", children, ...rest } = props;
-  return (
-    <div className="relative">
-      <select
-        className={`w-full appearance-none pl-3 pr-8 ${controlBase} ${className}`}
-        {...rest}
-      >
-        {children}
-      </select>
-      <IconoFlechaAbajo className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-400" />
-    </div>
-  );
-}

@@ -6,9 +6,19 @@ import { ConfiguracionAvisosContrato } from "@/components/admin/configuracion-av
 import { ConfirmarEliminacion } from "@/components/admin/confirmar-eliminacion";
 import { InterruptorFechaHora } from "@/components/admin/interruptor-fecha-hora";
 import { ModalResultado } from "@/components/admin/modal-resultado";
-import { IconoBasura, IconoCerrar, IconoLapiz, IconoMas } from "@/components/iconos";
+import {
+  IconoAjustes,
+  IconoBasura,
+  IconoCerrar,
+  IconoEdificio,
+  IconoLapiz,
+  IconoMas,
+  IconoPortapapeles,
+  IconoUsuarios,
+} from "@/components/iconos";
 import { Boton } from "@/components/ui/boton";
-import { Campo, CampoTexto, Selector } from "@/components/ui/campo";
+import { Campo, CampoTexto } from "@/components/ui/campo";
+import { Selector } from "@/components/ui/selector";
 import { Chip } from "@/components/ui/chip";
 import {
   Tabla,
@@ -73,6 +83,7 @@ interface Columna {
 interface SeccionProps {
   id: string;
   titulo: string;
+  descripcion?: string;
   etiquetaNuevo: string;
   recurso: string;
   filas: object[];
@@ -85,6 +96,7 @@ interface SeccionProps {
   limite?: number;
   eliminable?: boolean;
   anchos?: string[];
+  oculto?: boolean;
 }
 
 const CONTEXTO = {
@@ -155,6 +167,7 @@ function construirCuerpo(
 function SeccionCatalogo({
   id,
   titulo,
+  descripcion,
   etiquetaNuevo,
   recurso,
   filas,
@@ -167,6 +180,7 @@ function SeccionCatalogo({
   limite,
   eliminable = false,
   anchos,
+  oculto = false,
 }: SeccionProps) {
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
@@ -182,6 +196,7 @@ function SeccionCatalogo({
   const [ocultando, setOcultando] = useState(false);
   const refCierre = useRef<number | null>(null);
   const refOcultar = useRef<number | null>(null);
+  const refFormulario = useRef<HTMLDivElement>(null);
 
   useEffect(
     () => () => {
@@ -190,6 +205,22 @@ function SeccionCatalogo({
     },
     [],
   );
+
+  useEffect(() => {
+    if (!abierta) return;
+    // Espera a que termine la animación de despliegue; si no, el navegador
+    // calcula el destino con la altura inicial del formulario.
+    const temporizador = window.setTimeout(() => {
+      refFormulario.current?.scrollIntoView({
+        block: "start",
+        behavior:
+          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+            ? "auto"
+            : "smooth",
+      });
+    }, 260);
+    return () => window.clearTimeout(temporizador);
+  }, [abierta]);
 
   const esCreacion = filaEditada === null;
   const lista = filas as Fila[];
@@ -373,15 +404,22 @@ function SeccionCatalogo({
   }
 
   return (
-    <section id={id} className="scroll-mt-20">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold tracking-tight text-ink-900">
-            {titulo}
-          </h2>
-          <Chip className="border-ink-200 bg-ink-50 text-ink-500">
-            {filas.length}
-          </Chip>
+    <section id={id} hidden={oculto} className="scroll-mt-20">
+      <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold tracking-tight text-ink-900">
+              {titulo}
+            </h2>
+            <Chip className="border-ink-200 bg-ink-50 text-ink-500">
+              {filas.length}
+            </Chip>
+          </div>
+          {descripcion ? (
+            <p className="mt-0.5 max-w-2xl text-[12px] text-ink-500">
+              {descripcion}
+            </p>
+          ) : null}
         </div>
         <Boton
           type="button"
@@ -504,7 +542,8 @@ function SeccionCatalogo({
 
       {abierta ? (
         <div
-          className={`form-admin mt-3 ${
+          ref={refFormulario}
+          className={`form-admin mt-3 scroll-mt-20 ${
             saliendo ? "form-admin-salida" : "form-admin-entrada"
           }`}
           onAnimationEnd={(evento) => {
@@ -652,6 +691,18 @@ const nombreFila = (clave: string): Columna => ({
 });
 
 export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
+  const [activa, setActiva] = useState<IdSeccion>("usuarios");
+
+  useEffect(() => {
+    const aplicarHash = () => {
+      const id = window.location.hash.slice(1);
+      if (esIdSeccion(id)) setActiva(id);
+    };
+    aplicarHash();
+    window.addEventListener("hashchange", aplicarHash);
+    return () => window.removeEventListener("hashchange", aplicarHash);
+  }, []);
+
   const usuarios = datos.usuarios.filter((u) => u.rol === "MUNICIPAL");
   const supervisores = datos.usuarios.filter((u) => u.rol === "EMPRESA");
   const pendientesArea = usuarios.filter(
@@ -768,27 +819,95 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
   ];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
-      <Tarjeta className="h-fit p-2 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto">
-        <p className="hidden px-2 pb-2 pt-1 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400 lg:block">
-          Configuración
-        </p>
-        <ul className="flex gap-1 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
-          {ENLACES.map((enlace) => (
-            <li key={enlace.id} className="shrink-0 lg:shrink">
-              <a
-                href={`#${enlace.id}`}
-                className="flex whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-medium text-ink-500 transition-colors hover:bg-ink-100/60 hover:text-ink-800"
-              >
-                {enlace.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </Tarjeta>
+    <div className="grid gap-4 2xl:grid-cols-[220px_minmax(0,1fr)] 2xl:items-start 2xl:gap-0">
+      <div className="2xl:hidden">
+        <Campo label="Sección" nombre="seccion-admin">
+          <Selector
+            id="seccion-admin"
+            name="seccion-admin"
+            value={activa}
+            onChange={(evento) => {
+              const id = evento.target.value;
+              if (!esIdSeccion(id)) return;
+              setActiva(id);
+              window.location.hash = id;
+            }}
+          >
+            {GRUPOS.map((grupo) => (
+              <optgroup key={grupo.titulo} label={grupo.titulo}>
+                {grupo.secciones.map((seccion) => (
+                  <option key={seccion.id} value={seccion.id}>
+                    {seccion.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Selector>
+        </Campo>
+      </div>
 
-      <div className="min-w-0 space-y-6">
-        {pendientesArea.length > 0 ? (
+      <nav
+        aria-label="Secciones de administración"
+        className="hidden 2xl:sticky 2xl:top-20 2xl:block 2xl:max-h-[calc(100dvh-6rem)] 2xl:overflow-y-auto 2xl:border-r 2xl:border-ink-200/70 2xl:pr-4"
+      >
+        {GRUPOS.map((grupo, indice) => {
+          const Icono = grupo.icono;
+          const grupoActivo = grupo.secciones.some(
+            (seccion) => seccion.id === activa,
+          );
+          const anidado = grupo.secciones.length > 1;
+          return (
+            <div key={grupo.titulo} className={indice > 0 ? "mt-3" : ""}>
+              <p
+                className={`mb-1 flex items-center gap-2 px-2 py-1.5 text-[12px] font-semibold ${
+                  grupoActivo ? "text-verde-800" : "text-ink-500"
+                }`}
+              >
+                <Icono
+                  className={`h-4 w-4 shrink-0 ${
+                    grupoActivo ? "text-verde-700" : "text-ink-400"
+                  }`}
+                />
+                {grupo.titulo}
+              </p>
+              <ul
+                className={`space-y-0.5 ${
+                  anidado ? "ml-4 border-l border-ink-200/70 pl-2" : ""
+                }`}
+              >
+                {grupo.secciones.map((seccion) => {
+                  const activaSeccion = activa === seccion.id;
+                  return (
+                    <li key={seccion.id}>
+                      <a
+                        href={`#${seccion.id}`}
+                        onClick={() => setActiva(seccion.id)}
+                        aria-current={activaSeccion ? "location" : undefined}
+                        className={`relative flex items-center rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
+                          activaSeccion
+                            ? "bg-verde-50 text-verde-700"
+                            : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"
+                        }`}
+                      >
+                        {activaSeccion ? (
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r bg-verde-600"
+                          />
+                        ) : null}
+                        <span className="truncate">{seccion.label}</span>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </nav>
+
+      <div className="min-w-0 space-y-6 2xl:pl-5">
+        {activa === "usuarios" && pendientesArea.length > 0 ? (
           <p
             role="status"
             className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900"
@@ -804,8 +923,10 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         <SeccionCatalogo
           id="usuarios"
           titulo="Usuarios internos"
+          descripcion="Personal municipal con acceso al sistema, según su cargo y área."
           etiquetaNuevo="Nuevo usuario"
           recurso="/api/admin/usuarios"
+          oculto={activa !== "usuarios"}
           eliminable
           filas={usuarios}
           idDe={(fila) => fila.id as number}
@@ -852,8 +973,10 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         <SeccionCatalogo
           id="supervisores"
           titulo="Supervisores de empresa"
+          descripcion="Usuarios de empresas externas que gestionan tickets y contratos."
           etiquetaNuevo="Nuevo supervisor"
           recurso="/api/admin/usuarios"
+          oculto={activa !== "supervisores"}
           eliminable
           filas={supervisores}
           idDe={(fila) => fila.id as number}
@@ -892,8 +1015,10 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         <SeccionCatalogo
           id="empresas"
           titulo="Empresas"
+          descripcion="Empresas contratistas registradas en la plataforma."
           etiquetaNuevo="Nueva empresa"
           recurso="/api/admin/empresas"
+          oculto={activa !== "empresas"}
           eliminable
           filas={datos.empresas}
           idDe={(fila) => fila.rut as string}
@@ -924,8 +1049,10 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         <SeccionCatalogo
           id="areas"
           titulo="Áreas"
+          descripcion="Unidades municipales que reciben y gestionan tickets."
           etiquetaNuevo="Nueva área"
           recurso="/api/admin/areas"
+          oculto={activa !== "areas"}
           eliminable
           filas={datos.areas}
           idDe={(fila) => fila.id as number}
@@ -945,8 +1072,10 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         <SeccionCatalogo
           id="prioridades"
           titulo="Prioridades y plazos"
+          descripcion="Niveles de prioridad y días hábiles para resolver cada ticket."
           etiquetaNuevo="Nueva prioridad"
           recurso="/api/admin/prioridades"
+          oculto={activa !== "prioridades"}
           eliminable
           filas={datos.prioridades}
           idDe={(fila) => fila.id as number}
@@ -984,8 +1113,10 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         <SeccionCatalogo
           id="destinatarios"
           titulo="Destinatarios de notificaciones"
+          descripcion="Correos que reciben avisos automáticos del sistema."
           etiquetaNuevo="Nuevo destinatario"
           recurso="/api/admin/destinatarios"
+          oculto={activa !== "destinatarios"}
           eliminable
           filas={datos.destinatarios}
           idDe={(fila) => fila.id as number}
@@ -1012,10 +1143,17 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           ]}
         />
 
-        <section id="parametros" className="scroll-mt-20">
-          <h2 className="mb-3 text-sm font-semibold tracking-tight text-ink-900">
+        <section
+          id="parametros"
+          hidden={activa !== "parametros"}
+          className="scroll-mt-20"
+        >
+          <h2 className="text-sm font-semibold tracking-tight text-ink-900">
             Parámetros generales
           </h2>
+          <p className="mb-3 mt-0.5 max-w-2xl text-[12px] text-ink-500">
+            Configuración global de fechas y avisos de contratos.
+          </p>
           <InterruptorFechaHora />
           <ConfiguracionAvisosContrato />
           <p className="text-[12px] text-ink-500">
@@ -1028,15 +1166,56 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
   );
 }
 
-const ENLACES = [
-  { id: "usuarios", label: "Usuarios internos" },
-  { id: "supervisores", label: "Supervisores" },
-  { id: "empresas", label: "Empresas" },
-  { id: "areas", label: "Áreas" },
-  { id: "prioridades", label: "Prioridades y plazos" },
-  { id: "destinatarios", label: "Destinatarios" },
-  { id: "parametros", label: "Parámetros generales" },
+type IdSeccion =
+  | "usuarios"
+  | "supervisores"
+  | "empresas"
+  | "areas"
+  | "prioridades"
+  | "destinatarios"
+  | "parametros";
+
+const GRUPOS: {
+  titulo: string;
+  icono: (props: { className?: string }) => ReactNode;
+  secciones: { id: IdSeccion; label: string }[];
+}[] = [
+  {
+    titulo: "Gestión de usuarios",
+    icono: IconoUsuarios,
+    secciones: [
+      { id: "usuarios", label: "Usuarios internos" },
+      { id: "supervisores", label: "Supervisores" },
+    ],
+  },
+  {
+    titulo: "Organización",
+    icono: IconoEdificio,
+    secciones: [
+      { id: "empresas", label: "Empresas" },
+      { id: "areas", label: "Áreas" },
+    ],
+  },
+  {
+    titulo: "Catálogos",
+    icono: IconoPortapapeles,
+    secciones: [
+      { id: "prioridades", label: "Prioridades y plazos" },
+      { id: "destinatarios", label: "Destinatarios" },
+    ],
+  },
+  {
+    titulo: "Configuración",
+    icono: IconoAjustes,
+    secciones: [{ id: "parametros", label: "Parámetros generales" }],
+  },
 ];
+
+function esIdSeccion(valor: string): valor is IdSeccion {
+  return GRUPOS.some((grupo) =>
+    grupo.secciones.some((seccion) => seccion.id === valor),
+  );
+}
 
 function etiquetaCargo(cargo: string): string {
   return (
