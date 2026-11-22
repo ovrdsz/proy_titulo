@@ -77,16 +77,26 @@ export function hayCambiosEnDatos(
   return CAMPOS_CONTENIDO.some((campo) => datos[campo] !== iniciales[campo]);
 }
 
+function limpiarTexto(valor: string): string {
+  return valor.replace(/\s+/g, " ").trim();
+}
+
 export function tituloBorrador(datos: DatosNuevoTicket): string {
-  const descripcion = datos.descripcion.replace(/\s+/g, " ").trim();
-  if (!descripcion) return "Borrador sin descripción";
-  return descripcion.length > 90
-    ? `${descripcion.slice(0, 89)}…`
-    : descripcion;
+  const candidato = [datos.descripcion, datos.sector, datos.area]
+    .map(limpiarTexto)
+    .find(Boolean);
+  if (!candidato) return "Borrador sin descripción";
+  return candidato.length > 90 ? `${candidato.slice(0, 89)}…` : candidato;
 }
 
 export function detalleBorrador(datos: DatosNuevoTicket): string {
-  return [datos.empresaRut, datos.area].filter(Boolean).join(" · ") || "Sin empresa ni área";
+  const titulo = tituloBorrador(datos);
+  return (
+    [datos.empresaRut, datos.contrato, datos.area]
+      .map(limpiarTexto)
+      .filter((parte) => parte && parte !== titulo)
+      .join(" · ") || "Sin empresa ni área"
+  );
 }
 
 export function fechaBorrador(valor: string): string {

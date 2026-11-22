@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconoVolver } from "@/components/iconos";
+import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import {
   listarAreas,
@@ -45,10 +46,15 @@ export default async function NuevoTicketPage({
         Volver al listado
       </Link>
 
+      <CabeceraPagina
+        titulo="Nuevo ticket"
+        descripcion="Formulario de creación de observación"
+      />
+
       {areas.length === 0 ? (
         <Tarjeta className="max-w-xl p-6">
-          <p className="text-[13px] font-semibold text-ink-900">No tienes un área municipal activa disponible</p>
-          <p className="mt-1 text-[12px] text-ink-500">Solicita al administrador que revise tu asignación de área antes de crear tickets.</p>
+          <p className="text-sm font-semibold text-ink-900">No tienes un área municipal activa disponible</p>
+          <p className="mt-1 text-sm text-ink-500">Solicita al administrador que revise tu asignación de área antes de crear tickets.</p>
         </Tarjeta>
       ) : (
         <FormularioNuevoTicket

@@ -194,14 +194,14 @@ export function FiltrosDashboard({
                 <Link
                   href={enlaceReporte("resumen")}
                   onClick={alElegirAlcance}
-                  className="block px-3 py-2.5 text-[13px] text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900 focus-visible:bg-ink-50 focus-visible:outline-none"
+                  className="block px-3 py-2.5 text-sm text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900 focus-visible:bg-ink-50 focus-visible:outline-none"
                 >
                   Resumen
                 </Link>
                 <Link
                   href={enlaceReporte("detalle")}
                   onClick={alElegirAlcance}
-                  className="block border-t border-ink-100 px-3 py-2.5 text-[13px] text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900 focus-visible:bg-ink-50 focus-visible:outline-none"
+                  className="block border-t border-ink-100 px-3 py-2.5 text-sm text-ink-700 transition-colors hover:bg-ink-50 hover:text-ink-900 focus-visible:bg-ink-50 focus-visible:outline-none"
                 >
                   Detalle completo
                 </Link>
@@ -214,7 +214,7 @@ export function FiltrosDashboard({
               <div>
                 <label
                   htmlFor="filtro-periodo"
-                  className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-ink-500"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-ink-500"
                 >
                   Periodo
                 </label>
@@ -267,7 +267,7 @@ export function FiltrosDashboard({
               <div>
                 <label
                   htmlFor="filtro-empresa"
-                  className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-ink-500"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-ink-500"
                 >
                   Empresa
                 </label>
@@ -290,7 +290,7 @@ export function FiltrosDashboard({
               <div>
                 <label
                   htmlFor="filtro-area"
-                  className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-ink-500"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-ink-500"
                 >
                   Área
                 </label>
@@ -313,7 +313,7 @@ export function FiltrosDashboard({
               <div>
                 <label
                   htmlFor="filtro-estado"
-                  className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-ink-500"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-ink-500"
                 >
                   Estado
                 </label>
@@ -336,7 +336,7 @@ export function FiltrosDashboard({
               <div>
                 <label
                   htmlFor="filtro-supervisor"
-                  className="mb-1.5 block text-[11px] font-medium uppercase tracking-[0.08em] text-ink-500"
+                  className="mb-1.5 block text-xs font-medium uppercase tracking-[0.08em] text-ink-500"
                 >
                   Supervisor que respondió
                 </label>

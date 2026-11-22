@@ -135,7 +135,7 @@ export function CuadriculaFotos({
           {mensajes.map((mensaje) => (
             <li
               key={mensaje}
-              className="text-[11px] font-medium text-red-600"
+              className="text-xs font-medium text-red-600"
             >
               {mensaje}
             </li>
@@ -150,7 +150,7 @@ export function AvisoFotos({ aviso }: { aviso: string | null }) {
   if (!aviso) return null;
 
   return (
-    <p role="status" className="mt-2 text-[11px] font-medium text-amarillo">
+    <p role="status" className="mt-2 text-xs font-medium text-amarillo">
       {aviso}
     </p>
   );

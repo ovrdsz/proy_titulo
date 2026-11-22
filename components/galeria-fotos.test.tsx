@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 import type { FotoTicket } from "@/lib/tickets";
 import { GaleriaFotos } from "./galeria-fotos";
@@ -80,6 +80,34 @@ describe("GaleriaFotos", () => {
     abrir(0);
     fireEvent.click(screen.getByRole("dialog"));
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("cierra al pulsar el espacio libre del visor, no la imagen", () => {
+    render(<GaleriaFotos fotos={fotos} />);
+    abrir(0);
+
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("img", {
+        name: "IMG_1034.jpg",
+      }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeNull();
+
+    fireEvent.click(screen.getByTestId("area-visor"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("el deslizamiento no cierra el visor al emitirse un click posterior", () => {
+    render(<GaleriaFotos fotos={fotos} />);
+    abrir(0);
+    const area = screen.getByTestId("area-visor");
+
+    fireEvent.touchStart(area, { touches: [{ clientX: 200 }] });
+    fireEvent.touchEnd(area, { changedTouches: [{ clientX: 80 }] });
+    fireEvent.click(area);
+
+    expect(screen.getByText("2 / 3")).toBeDefined();
+    expect(screen.queryByRole("dialog")).not.toBeNull();
   });
 
   test("cambia de fotografía al deslizar en el móvil", () => {

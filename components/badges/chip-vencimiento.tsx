@@ -1,12 +1,12 @@
-import { IconoReloj } from "../iconos";
 import { Chip } from "../ui/chip";
 
 export function ChipVencimiento({ dias }: { dias: number }) {
+  // El rojo sólido queda reservado para la prioridad urgente y el vencimiento del día.
   const cls =
     dias < 0
-      ? "border-rojo-700 bg-rojo-700 text-white dark:border-rojo-300/70"
+      ? "border-rojo-100 bg-rojo-50 text-rojo"
       : dias === 0
-        ? "border-amarillo-100 bg-amarillo-50 text-amarillo"
+        ? "border-rojo-700 bg-rojo-700 text-white dark:border-rojo-300/70"
         : "border-ink-200 bg-ink-50 text-ink-600";
   const label =
     dias < 0
@@ -16,7 +16,10 @@ export function ChipVencimiento({ dias }: { dias: number }) {
         : `Vence en ${dias} ${dias === 1 ? "día" : "días"}`;
   return (
     <Chip className={cls}>
-      <IconoReloj className="h-3 w-3" />
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 shrink-0 rounded-full bg-current"
+      />
       {label}
     </Chip>
   );

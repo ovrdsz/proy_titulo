@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { PanelAdmin } from "@/components/admin/panel-admin";
+import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { cargarAdmin } from "@/lib/admin-servidor";
 import { verificarSesion } from "@/lib/sesion";
 
@@ -11,5 +12,13 @@ export default async function AdminPage() {
 
   if (sinAcceso) redirect("/dashboard");
 
-  return <PanelAdmin datos={await cargarAdmin()} />;
+  return (
+    <>
+      <CabeceraPagina
+        titulo="Administración"
+        descripcion="Configuración y mantenedores del sistema"
+      />
+      <PanelAdmin datos={await cargarAdmin()} />
+    </>
+  );
 }

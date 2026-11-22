@@ -20,6 +20,7 @@ import { BotonEnlaceConsulta } from "@/components/boton-enlace-consulta";
 import { ProveedorActuaciones } from "@/components/puente-actuaciones";
 import { Boton } from "@/components/ui/boton";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
+import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
 import {
@@ -38,10 +39,10 @@ import {
 function DatoMeta({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
         {label}
       </p>
-      <p className="mt-0.5 text-[13px] font-medium text-ink-800">{value}</p>
+      <p className="mt-0.5 text-sm font-medium text-ink-800">{value}</p>
     </div>
   );
 }
@@ -63,7 +64,7 @@ function TarjetaVencimiento({
       : "días hábiles restantes";
   return (
     <Tarjeta className={`p-5 text-center ${className}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
         {vencido ? "Vencido hace" : "Vence en"}
       </p>
       <p
@@ -76,7 +77,7 @@ function TarjetaVencimiento({
       <p className="mt-1 text-xs text-ink-500">
         {etiquetaDias}
       </p>
-      <div className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-ink-50 px-3 py-2 text-[11px] text-ink-500">
+      <div className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-500">
         {vencido ? (
           <IconoAlerta className="h-3.5 w-3.5 text-red-500" />
         ) : (
@@ -115,6 +116,11 @@ export default async function TicketDetallePage({
         Volver al listado
       </Link>
 
+      <CabeceraPagina
+        titulo={`Ticket ${ticket.codigo}`}
+        descripcion="Detalle y bitácora de la observación"
+      />
+
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <TarjetaVencimiento ticket={ticket} className="lg:hidden" />
         <div className="min-w-0 space-y-6">
@@ -147,7 +153,12 @@ export default async function TicketDetallePage({
                 </div>
               )}
             </div>
-            <div className="mt-3"><EquipoSupervisores supervisores={ticket.supervisoresEmpresa ?? []} /></div>
+            <div className="mt-3">
+              <EquipoSupervisores
+                supervisores={ticket.supervisoresEmpresa ?? []}
+                compacto
+              />
+            </div>
             <p className="mt-3 text-sm leading-relaxed text-ink-700 wrap-break-word">
               {ticket.descripcion}
             </p>
@@ -167,18 +178,20 @@ export default async function TicketDetallePage({
             </div>
             <div className="mt-4 rounded-lg border border-ink-100 bg-ink-50/70 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
                   Progreso del plazo
                 </p>
                 <ChipVencimiento dias={ticket.diasRestantes ?? 0} />
               </div>
               <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-ink-200/60">
                 <div
-                  className={vencido ? "bg-rojo" : "bg-verde-600"}
+                  className={
+                    vencido ? "bg-rojo dark:bg-rojo/70" : "bg-verde-600"
+                  }
                   style={{ width: `${Math.max(0, Math.min(100, ((ticket.plazoDias - (ticket.diasRestantes ?? 0)) / ticket.plazoDias) * 100))}%` }}
                 />
               </div>
-              <p className="mt-1.5 text-[11px] text-ink-400">
+              <p className="mt-1.5 text-xs text-ink-400">
                 Registrada el {ticket.fechaCreacion} · vence el{" "}
                 {ticket.fechaVencimiento}
               </p>
@@ -193,10 +206,10 @@ export default async function TicketDetallePage({
                     <IconoCheckCircular className="h-4 w-4" />
                   </span>
                   <div>
-                    <p className="text-[13px] font-semibold text-ink-900">
+                    <p className="text-sm font-semibold text-ink-900">
                       Constancia de cierre y conformidad
                     </p>
-                    <p className="text-[11px] text-ink-400">
+                    <p className="text-xs text-ink-400">
                       Conformidad otorgada por {ticket.constanciaCierre.quien} ·{" "}
                       {ticket.constanciaCierre.cuando}
                     </p>
@@ -204,7 +217,7 @@ export default async function TicketDetallePage({
                 </div>
                 <EtiquetaEstado estado="SUBSANADO_CONFORME" />
               </div>
-              <p className="mt-3 rounded-lg bg-ink-50/70 px-3 py-2.5 text-[13px] italic leading-relaxed text-ink-600 wrap-break-word">
+              <p className="mt-3 rounded-lg bg-ink-50/70 px-3 py-2.5 text-sm italic leading-relaxed text-ink-600 wrap-break-word">
                 “{ticket.constanciaCierre.comentario}”
               </p>
             </Tarjeta>
@@ -251,7 +264,7 @@ export default async function TicketDetallePage({
                   esSupervisor ? null : (
                     <Link
                       href={`/contratos/${encodeURIComponent(contrato.codigo)}`}
-                      className="text-[11px] font-medium text-verde-700 transition-colors hover:text-verde-800"
+                      className="text-xs font-medium text-verde-700 transition-colors hover:text-verde-800"
                     >
                       Ver contrato
                     </Link>
@@ -260,17 +273,17 @@ export default async function TicketDetallePage({
               />
               <TarjetaBody className="space-y-3">
                 <div>
-                  <p className="font-mono text-[11px] font-medium text-verde-700">
+                  <p className="font-mono text-xs font-medium text-verde-700">
                     {contrato.codigo}
                   </p>
-                  <p className="mt-0.5 text-[13px] font-medium leading-snug text-ink-800">
+                  <p className="mt-0.5 text-sm font-medium leading-snug text-ink-800">
                     {contrato.nombre}
                   </p>
-                  <p className="mt-1 text-[12px] text-ink-500">
+                  <p className="mt-1 text-sm text-ink-500">
                     {contrato.empresa} · RUT {contrato.rutEmpresa}
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-2 rounded-lg border border-ink-100 bg-ink-50/50 p-3 text-[11px]">
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-ink-100 bg-ink-50/50 p-3 text-xs">
                   <div>
                     <p className="font-semibold uppercase tracking-wide text-ink-400">
                       Inicio
@@ -289,14 +302,14 @@ export default async function TicketDetallePage({
                   </div>
                 </div>
                 <div>
-                  <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+                  <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
                     Órdenes de compra asociadas
                   </p>
                   <ul className="divide-y divide-ink-100 rounded-lg border border-ink-100">
                     {ordenesCompra.map((oc) => (
                       <li
                         key={oc.codigo}
-                        className="flex items-center justify-between px-3 py-2 text-[12px]"
+                        className="flex items-center justify-between px-3 py-2 text-sm"
                       >
                         <span className="font-mono text-ink-500">{oc.codigo}</span>
                         <span className="font-medium tabular-nums text-ink-800">
@@ -305,7 +318,7 @@ export default async function TicketDetallePage({
                       </li>
                     ))}
                     {ordenesCompra.length === 0 ? (
-                      <li className="px-3 py-2 text-[12px] text-ink-400">
+                      <li className="px-3 py-2 text-sm text-ink-400">
                         Sin órdenes de compra registradas.
                       </li>
                     ) : null}
@@ -317,10 +330,10 @@ export default async function TicketDetallePage({
             <Tarjeta>
               <TarjetaHeader title="Contrato asociado" />
               <TarjetaBody>
-                <p className="font-mono text-[12px] text-ink-600">
+                <p className="font-mono text-sm text-ink-600">
                   {ticket.contrato}
                 </p>
-                <p className="mt-1 text-[12px] text-ink-400">
+                <p className="mt-1 text-sm text-ink-400">
                   No se pudieron cargar los antecedentes del contrato.
                 </p>
               </TarjetaBody>
@@ -340,10 +353,10 @@ export default async function TicketDetallePage({
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-100 text-ink-400">
                     <IconoCamara className="h-4 w-4" />
                   </span>
-                  <p className="text-[12px] font-medium text-ink-500">
+                  <p className="text-sm font-medium text-ink-500">
                     Sin fotografías registradas
                   </p>
-                  <p className="text-[11px] text-ink-400">
+                  <p className="text-xs text-ink-400">
                     Este ticket no tiene evidencia fotográfica adjunta.
                   </p>
                 </div>
@@ -366,10 +379,10 @@ export default async function TicketDetallePage({
           <Tarjeta>
             <TarjetaHeader title="Ubicación" />
             <TarjetaBody className="space-y-2">
-              <p className="text-[13px] font-medium text-ink-800">
+              <p className="text-sm font-medium text-ink-800">
                 {ticket.direccion}
               </p>
-              <p className="text-[12px] text-ink-500">
+              <p className="text-sm text-ink-500">
                 {ticket.sector} · {ticket.referencia}
               </p>
               <MapaReferencial coords={ticket.coordenadas} />

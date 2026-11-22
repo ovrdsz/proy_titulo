@@ -14,6 +14,7 @@ import {
   ListaAdjuntosSeleccionados,
   useAdjuntos,
 } from "@/components/adjuntos";
+import { iniciales } from "@/components/layout/iniciales";
 import { Boton } from "@/components/ui/boton";
 import { Selector } from "@/components/ui/selector";
 import type { EventoBitacora, TicketEstado } from "@/lib/datos";
@@ -45,15 +46,6 @@ interface RegistroActuacionProps {
   nombre: string;
   puedeRegistrar?: boolean;
   onEnviado?: (evento: EventoBitacora) => void;
-}
-
-function iniciales(nombre: string): string {
-  return nombre
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((parte) => parte[0]?.toUpperCase() ?? "")
-    .join("");
 }
 
 export function RegistroActuacion({
@@ -179,7 +171,7 @@ export function RegistroActuacion({
       onSubmit={manejarEnvio}
       className="mt-2 flex items-start gap-3 rounded-xl border border-verde-200 bg-verde-50/40 p-4"
     >
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-verde-600 text-[11px] font-semibold text-white">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-verde-600 text-xs font-semibold text-white">
         {iniciales(nombre)}
       </div>
       <div className="min-w-0 flex-1">
@@ -197,7 +189,7 @@ export function RegistroActuacion({
           maxLength={MAX_TEXTO_LARGO}
           className="h-20 w-full resize-none rounded-lg border border-ink-200/80 bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-500 transition-colors focus:border-verde-500 focus:outline-none focus:ring-2 focus:ring-verde-500/25"
         />
-        <p className="mt-1 text-right text-[10px] tabular-nums text-ink-400">
+        <p className="mt-1 text-right text-xs tabular-nums text-ink-400">
           {texto.length} / {MAX_TEXTO_LARGO}
         </p>
 
@@ -215,14 +207,14 @@ export function RegistroActuacion({
         {error ? (
           <p
             role="alert"
-            className="mt-2 text-[11px] font-medium text-red-600"
+            className="mt-2 text-xs font-medium text-red-600"
           >
             {error}
           </p>
         ) : null}
 
         {procesando ? (
-          <p role="status" className="mt-2 text-[11px] font-medium text-ink-500">
+          <p role="status" className="mt-2 text-xs font-medium text-ink-500">
             Optimizando fotografías…
           </p>
         ) : null}

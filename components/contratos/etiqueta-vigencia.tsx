@@ -3,20 +3,25 @@ import type { Contrato } from "@/lib/datos/tipos";
 
 export function EtiquetaVigencia({ contrato }: { contrato: Contrato }) {
   const texto = contrato.vigente
-    ? "Vigente"
+    ? "VIGENTE"
     : contrato.pendiente
-      ? "Pendiente de inicio"
-      : "Terminado";
+      ? "PENDIENTE DE INICIO"
+      : "TERMINADO";
 
   return (
     <Chip
       className={
         contrato.vigente
-          ? "border-verde-200 bg-verde-50 text-verde-700 font-semibold"
-          : "border-ink-200 bg-ink-50 text-ink-500 font-medium"
+          ? "border-verde-100 bg-verde-50 text-verde"
+          : "border-ink-200 bg-ink-100 text-ink-600"
       }
     >
-      {texto}
+      <span
+        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+          contrato.vigente ? "bg-verde" : "bg-ink-400"
+        }`}
+      />
+      <span>{texto}</span>
     </Chip>
   );
 }

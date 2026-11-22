@@ -135,6 +135,7 @@ export interface TicketConFotos extends Ticket {
 }
 
 export interface FiltrosTickets {
+  q?: string;
   codigo?: string;
   empresa?: string;
   contrato?: string;
@@ -143,6 +144,10 @@ export interface FiltrosTickets {
   creador?: string;
   estado?: string;
   prioridad?: string;
+  /** Atajos del dashboard: "1" para todo el periodo / sólo vencidos / no cerrados. */
+  todo?: string;
+  vencidos?: string;
+  abiertos?: string;
   fecha_desde?: string;
   fecha_hasta?: string;
   vencimiento_desde?: string;
@@ -441,6 +446,8 @@ export interface ResumenTickets extends ResumenIndicadores {
 export interface ResumenIndicadores {
   total: number;
   porEstado: Record<TicketEstado, number>;
+  /** Tickets no cerrados con fecha de vencimiento anterior a hoy. */
+  vencidos: number;
   respondidos: number;
   tiempoRespuesta: PromedioDias;
   tiempoCierre: PromedioDias;
@@ -455,6 +462,7 @@ export interface PromedioDias {
 export interface ResumenDTO {
   total: number;
   por_estado: Partial<Record<TicketEstado, number>>;
+  vencidos?: number;
   respondidos: number;
   tiempo_respuesta: { promedio_dias: number | null; muestra: number };
   tiempo_cierre: { promedio_dias: number | null; muestra: number };
@@ -464,6 +472,7 @@ export function mapearResumen(dto: ResumenDTO): ResumenIndicadores {
   return {
     total: dto.total,
     porEstado: completarEstados(dto.por_estado),
+    vencidos: dto.vencidos ?? 0,
     respondidos: dto.respondidos,
     tiempoRespuesta: {
       dias: dto.tiempo_respuesta.promedio_dias,
@@ -748,6 +757,7 @@ export function filtrosTicketsDesdeDashboard(
       ? fechaValida(filtros.desde)
       : fechaDesdePeriodo(periodo, hoy),
     fecha_hasta: personalizado ? fechaValida(filtros.hasta) : undefined,
+    todo: periodo === "todo" ? "1" : undefined,
     empresa: filtros.empresa || undefined,
     area: filtros.area || undefined,
     estado: filtros.estado || undefined,

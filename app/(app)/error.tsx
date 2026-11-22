@@ -17,10 +17,10 @@ export default function ErrorApp({
 
   return (
     <Tarjeta className="max-w-xl p-6">
-      <p className="text-[13px] font-semibold text-ink-900">
+      <p className="text-sm font-semibold text-ink-900">
         No se pudo cargar esta página
       </p>
-      <p className="mt-1 text-[12px] leading-relaxed text-ink-500">
+      <p className="mt-1 text-sm leading-relaxed text-ink-500">
         Ocurrió un problema al consultar los datos. Puedes intentar nuevamente;
         si el problema persiste, recarga la página.
       </p>

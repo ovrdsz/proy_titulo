@@ -25,7 +25,7 @@ export function MapaReferencial({ coords }: { coords?: string }) {
     return (
       <div className="flex h-44 w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-ink-200 bg-ink-50/40 px-4 text-center">
         <IconoUbicacion className="h-4 w-4 text-ink-400" />
-        <p className="text-[12px] font-medium text-ink-500">
+        <p className="text-sm font-medium text-ink-500">
           Sin coordenadas registradas
         </p>
       </div>
@@ -73,10 +73,10 @@ export function MapaReferencial({ coords }: { coords?: string }) {
           />
         </g>
       </svg>
-      <div className="absolute left-2 top-2 rounded-md bg-surface/90 px-2 py-1 text-[10px] font-medium tabular-nums text-ink-700 shadow-sm">
+      <div className="absolute left-2 top-2 rounded-md bg-surface/90 px-2 py-1 text-xs font-medium tabular-nums text-ink-700 shadow-sm">
         {coords}
       </div>
-      <span className="absolute bottom-2 right-2 rounded bg-surface/90 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-ink-400">
+      <span className="absolute bottom-2 right-2 rounded bg-surface/90 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-ink-400">
         Vista referencial
       </span>
     </div>
@@ -87,7 +87,7 @@ export function FotoSimulada({ nombre }: { nombre: string }) {
   return (
     <div className="flex h-20 w-28 flex-col items-center justify-center gap-1 rounded-lg border border-ink-200/70 bg-ink-50 text-ink-400">
       <IconoCamara className="h-4 w-4" />
-      <span className="text-[10px] tabular-nums">{nombre}</span>
+      <span className="text-xs tabular-nums">{nombre}</span>
     </div>
   );
 }

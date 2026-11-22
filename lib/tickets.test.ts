@@ -297,6 +297,7 @@ describe("construirResumen", () => {
       SUBSANADO_CONFORME: 0,
       CERRADO: 0,
     },
+    vencidos: 3,
     respondidos: 20,
     tiempoRespuesta: { dias: 2.4, muestra: 20 },
     tiempoCierre: { dias: null, muestra: 0 },
@@ -329,6 +330,7 @@ describe("construirResumen", () => {
     );
 
     expect(resumen.total).toBe(42);
+    expect(resumen.vencidos).toBe(3);
     expect(resumen.respondidos).toBe(20);
     expect(resumen.tiempoRespuesta.dias).toBe(2.4);
     expect(resumen.porMes[8]).toEqual({ mes: "oct", valor: 42 });
@@ -357,6 +359,7 @@ describe("mapearResumen y formatearPromedioDias", () => {
     const resumen = mapearResumen({
       total: 3,
       por_estado: { ABIERTO: 2 },
+      vencidos: 1,
       respondidos: 1,
       tiempo_respuesta: { promedio_dias: 2.5, muestra: 1 },
       tiempo_cierre: { promedio_dias: null, muestra: 0 },
@@ -364,6 +367,7 @@ describe("mapearResumen y formatearPromedioDias", () => {
 
     expect(resumen.porEstado.ABIERTO).toBe(2);
     expect(resumen.porEstado.CERRADO).toBe(0);
+    expect(resumen.vencidos).toBe(1);
     expect(formatearPromedioDias(resumen.tiempoRespuesta)).toBe("2,5 días");
     expect(formatearPromedioDias(resumen.tiempoCierre)).toBe("Sin datos");
   });
@@ -619,6 +623,14 @@ describe("filtros del dashboard", () => {
       area: "Obras Municipales",
       estado: "ABIERTO",
       supervisor: "Patricia Muñoz",
+    });
+  });
+
+  test("filtrosTicketsDesdeDashboard marca todo el periodo sin fechas", () => {
+    expect(filtrosTicketsDesdeDashboard({ periodo: "todo" }, hoy)).toEqual({
+      fecha_desde: undefined,
+      fecha_hasta: undefined,
+      todo: "1",
     });
   });
 

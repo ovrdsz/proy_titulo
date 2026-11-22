@@ -7,93 +7,13 @@ import type { Rol, UsuarioSesion } from "@/lib/sesion";
 import { BarraLateral, type ClaveNavegacion } from "./barra-lateral";
 import { BarraSuperior } from "./barra-superior";
 
-interface RutaVista {
-  active: ClaveNavegacion;
-  title: string;
-  subtitle?: string;
-}
-
-const RUTAS: Record<string, RutaVista> = {
-  "/dashboard": {
-    active: "dashboard",
-    title: "Reportes",
-    subtitle: "Indicadores de fiscalización",
-  },
-  "/tickets": {
-    active: "tickets",
-    title: "Tickets",
-    subtitle: "Gestión de observaciones de fiscalización",
-  },
-  "/tickets/nuevo": {
-    active: "nuevo",
-    title: "Nuevo ticket",
-    subtitle: "Formulario de creación de observación",
-  },
-  "/tickets/borradores": {
-    active: "borradores",
-    title: "Borradores",
-    subtitle: "Tickets guardados sin crear",
-  },
-  "/contratos": {
-    active: "contratos",
-    title: "Contratos",
-    subtitle: "Contratos vigentes y órdenes de compra asociadas",
-  },
-  "/contratos/nuevo": {
-    active: "contratos",
-    title: "Nuevo contrato",
-    subtitle: "Registro de contrato fiscalizado",
-  },
-  "/contratos/ordenes/nuevo": {
-    active: "contratos",
-    title: "Nueva orden de compra",
-    subtitle: "Orden asociada al contrato correspondiente",
-  },
-  "/admin": {
-    active: "admin",
-    title: "Administración",
-    subtitle: "Configuración y mantenedores del sistema",
-  },
-};
-
-function resolverRuta(pathname: string): RutaVista {
-  const exacta = RUTAS[pathname];
-  if (exacta) return exacta;
-
-  const detalleTicket = pathname.match(/^\/tickets\/([^/]+)$/);
-  if (detalleTicket) {
-    const sufijo = detalleTicket[1];
-    // El id de la ruta suele ser el código completo (FIS-2026-0004); solo se
-    // arma cuando llega el número suelto.
-    const codigo = /^FIS-\d{4}-\d+$/i.test(sufijo)
-      ? sufijo.toUpperCase()
-      : /^\d+$/.test(sufijo)
-        ? `FIS-2026-${sufijo.padStart(4, "0")}`
-        : sufijo;
-    return {
-      active: "tickets",
-      title: `Ticket ${codigo}`,
-      subtitle: "Detalle y bitácora de la observación",
-    };
-  }
-
-  const detalleContrato = pathname.match(/^\/contratos\/([^/]+)$/);
-  if (detalleContrato && detalleContrato[1] !== "nuevo") {
-    return {
-      active: "contratos",
-      title: `Contrato ${detalleContrato[1]}`,
-      subtitle: "Antecedentes y gestión del contrato",
-    };
-  }
-
-  if (pathname.startsWith("/contratos/")) {
-    return {
-      active: "contratos",
-      title: "Contratos",
-      subtitle: "Contratos vigentes y órdenes de compra asociadas",
-    };
-  }
-  return { active: "dashboard", title: "Reportes" };
+function resolverActiva(pathname: string): ClaveNavegacion {
+  if (pathname === "/tickets/nuevo") return "nuevo";
+  if (pathname.startsWith("/tickets/borradores")) return "borradores";
+  if (pathname.startsWith("/tickets")) return "tickets";
+  if (pathname.startsWith("/contratos")) return "contratos";
+  if (pathname.startsWith("/admin")) return "admin";
+  return "dashboard";
 }
 
 export function MarcoApp({
@@ -108,7 +28,7 @@ export function MarcoApp({
   children: ReactNode;
 }) {
   const pathname = usePathname();
-  const { active, title, subtitle } = resolverRuta(pathname);
+  const active = resolverActiva(pathname);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const refDisparadorMenu = useRef<HTMLElement | null>(null);
   const menuEstuvoAbierto = useRef(false);
@@ -161,8 +81,6 @@ export function MarcoApp({
         inert={menuAbierto}
       >
         <BarraSuperior
-          title={title}
-          subtitle={subtitle}
           usuario={usuario}
           notificacionesIniciales={notificacionesIniciales}
           onAbrirMenu={() => {

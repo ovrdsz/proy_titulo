@@ -8,6 +8,7 @@ import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
 import { EtiquetaPrioridad } from "@/components/badges/etiqueta-prioridad";
 import { IconoMas, IconoVolver } from "@/components/iconos";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
+import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Chip } from "@/components/ui/chip";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import {
@@ -38,10 +39,10 @@ const ETIQUETAS: Record<SeccionContrato, string> = {
 function DatoMeta({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
         {label}
       </p>
-      <div className="mt-0.5 text-[13px] font-medium text-ink-800">{value}</div>
+      <div className="mt-0.5 text-sm font-medium text-ink-800">{value}</div>
     </div>
   );
 }
@@ -85,11 +86,16 @@ export default async function ContratoDetallePage({
         Volver al listado
       </Link>
 
+      <CabeceraPagina
+        titulo={`Contrato ${contrato.codigo}`}
+        descripcion="Antecedentes y gestión del contrato"
+      />
+
       <Tarjeta className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-mono text-[12px] font-semibold tracking-tight text-verde-700">
+              <p className="font-mono text-sm font-semibold tracking-tight text-verde-700">
                 {contrato.codigo}
               </p>
               <EtiquetaVigencia contrato={contrato} />
@@ -97,7 +103,7 @@ export default async function ContratoDetallePage({
             <h2 className="mt-1 text-lg font-semibold tracking-tight text-ink-900">
               {contrato.nombre}
             </h2>
-            <p className="mt-1 text-[13px] text-ink-500">
+            <p className="mt-1 text-sm text-ink-500">
               {contrato.empresa} · RUT {contrato.rutEmpresa}
             </p>
           </div>
@@ -122,7 +128,7 @@ export default async function ContratoDetallePage({
                 key={clave}
                 href={rutaSeccion(clave)}
                 aria-current={activa ? "page" : undefined}
-                className={`shrink-0 border-b-2 px-4 py-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-verde-600 ${
+                className={`shrink-0 border-b-2 px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-verde-600 ${
                   activa
                     ? "border-verde-600 text-verde-700"
                     : "border-transparent text-ink-500 hover:border-ink-200 hover:text-ink-800"
@@ -130,7 +136,7 @@ export default async function ContratoDetallePage({
               >
                 {ETIQUETAS[clave]}
                 {conteos[clave] !== undefined ? (
-                  <span className="ml-1.5 rounded-full bg-ink-50 px-1.5 py-0.5 text-[10px] tabular-nums text-ink-500">
+                  <span className="ml-1.5 rounded-full bg-ink-50 px-1.5 py-0.5 text-xs tabular-nums text-ink-500">
                     {conteos[clave]}
                   </span>
                 ) : null}
@@ -152,7 +158,7 @@ export default async function ContratoDetallePage({
                 <DatoMeta
                   label="Código"
                   value={
-                    <span className="font-mono text-[12px]">{contrato.codigo}</span>
+                    <span className="font-mono text-sm">{contrato.codigo}</span>
                   }
                 />
                 <DatoMeta label="Empresa" value={contrato.empresa} />
@@ -166,7 +172,7 @@ export default async function ContratoDetallePage({
                   }`}
                 />
               </div>
-              <p className="mt-4 rounded-lg border border-ink-100 bg-ink-50/70 px-3 py-2.5 text-[12px] text-ink-500">
+              <p className="mt-4 rounded-lg border border-ink-100 bg-ink-50/70 px-3 py-2.5 text-sm text-ink-500">
                 El vencimiento de cada ticket se calcula desde su prioridad.
               </p>
             </TarjetaBody>
@@ -208,14 +214,14 @@ export default async function ContratoDetallePage({
                   {contrato.ordenesCompra.map((oc) => (
                     <TablaFila key={oc.codigo}>
                       <TablaCelda>
-                        <span className="font-mono text-[12px] font-medium text-ink-700">
+                        <span className="font-mono text-sm font-medium text-ink-700">
                           {oc.codigo}
                         </span>
                       </TablaCelda>
                       <TablaCelda className="font-medium tabular-nums text-ink-900">
                         {formatearMonto(oc.monto)}
                       </TablaCelda>
-                      <TablaCelda className="text-[13px] tabular-nums text-ink-500">
+                      <TablaCelda className="text-sm tabular-nums text-ink-500">
                         {oc.fecha}
                       </TablaCelda>
                     </TablaFila>
@@ -224,7 +230,7 @@ export default async function ContratoDetallePage({
                     <TablaFila>
                       <TablaCelda
                         colSpan={3}
-                        className="py-6 text-center text-[12px] text-ink-400"
+                        className="py-6 text-center text-sm text-ink-400"
                       >
                         Este contrato aún no tiene órdenes de compra.
                       </TablaCelda>
@@ -270,7 +276,7 @@ export default async function ContratoDetallePage({
                       <TablaCelda>
                         <Link
                           href={`/tickets/${ticket.codigo}`}
-                          className="font-mono text-[12px] font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
+                          className="font-mono text-sm font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
                         >
                           {ticket.codigo}
                         </Link>
@@ -281,7 +287,7 @@ export default async function ContratoDetallePage({
                       <TablaCelda>
                         <EtiquetaPrioridad prioridad={ticket.prioridad} />
                       </TablaCelda>
-                      <TablaCelda className="text-[13px] tabular-nums text-ink-500">
+                      <TablaCelda className="text-sm tabular-nums text-ink-500">
                         {ticket.fechaCreacion}
                       </TablaCelda>
                     </TablaFila>
@@ -290,7 +296,7 @@ export default async function ContratoDetallePage({
                     <TablaFila>
                       <TablaCelda
                         colSpan={4}
-                        className="py-6 text-center text-[12px] text-ink-400"
+                        className="py-6 text-center text-sm text-ink-400"
                       >
                         Este contrato aún no tiene tickets de fiscalización.
                       </TablaCelda>

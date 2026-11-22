@@ -110,7 +110,7 @@ interface FormularioNuevoTicketProps {
 }
 
 const readonlyCls =
-  "border-verde-200 bg-verde-50/50 font-mono text-[13px] text-verde-700";
+  "border-ink-200/80 bg-ink-50 font-mono text-sm text-ink-600";
 
 const botonBase =
   "inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.97] focus-within:ring-2 focus-within:ring-verde-600 focus-within:ring-offset-2 focus-within:ring-offset-background";
@@ -488,7 +488,7 @@ export function FormularioNuevoTicket({
   if (cargandoBorrador) {
     return (
       <Tarjeta className="max-w-xl p-6">
-        <p role="status" className="text-[13px] font-medium text-ink-700">
+        <p role="status" className="text-sm font-medium text-ink-700">
           Abriendo borrador…
         </p>
       </Tarjeta>
@@ -510,7 +510,7 @@ export function FormularioNuevoTicket({
           Ticket {codigoCreado} creado correctamente
         </h2>
         <p
-          className="exito-aparece mt-1 text-[12px] text-ink-500"
+          className="exito-aparece mt-1 text-sm text-ink-500"
           style={{ animationDelay: "140ms" }}
         >
           Observación registrada con {fotos.length}{" "}
@@ -518,7 +518,7 @@ export function FormularioNuevoTicket({
           {nombreEmpresa}.
         </p>
         <p
-          className="exito-aparece mt-2 text-[11px] text-ink-400"
+          className="exito-aparece mt-2 text-xs text-ink-400"
           style={{ animationDelay: "200ms" }}
         >
           El plazo, el vencimiento y el código fueron asignados por el sistema.
@@ -548,10 +548,10 @@ export function FormularioNuevoTicket({
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-verde-50 text-verde">
                 <IconoCamara className="h-4 w-4" />
               </span>
-              <p className="mt-3 text-[13px] font-medium text-ink-700">
+              <p className="mt-3 text-sm font-medium text-ink-700">
                 Toma una fotografía o elige desde tu galería
               </p>
-              <p className="mt-1 text-[11px] text-ink-400">
+              <p className="mt-1 text-xs text-ink-400">
                 JPG, PNG o HEIC · se optimizan automáticamente
               </p>
               <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -582,12 +582,12 @@ export function FormularioNuevoTicket({
             </div>
 
             {procesandoFotos ? (
-              <p role="status" className="mt-3 text-[11px] font-medium text-ink-500">
+              <p role="status" className="mt-3 text-xs font-medium text-ink-500">
                 Optimizando fotografías…
               </p>
             ) : null}
             {avisoFotos ? (
-              <p role="alert" className="mt-3 text-[11px] font-medium text-red-600">
+              <p role="alert" className="mt-3 text-xs font-medium text-red-600">
                 {avisoFotos}
               </p>
             ) : null}
@@ -597,12 +597,12 @@ export function FormularioNuevoTicket({
               errores={erroresFotos}
             />
             {errores.fotos ? (
-              <p className="mt-2 text-[11px] font-medium text-red-600">
+              <p className="mt-2 text-xs font-medium text-red-600">
                 {errores.fotos}
               </p>
             ) : null}
             {fotos.length > 0 ? (
-              <p className="mt-2 text-[11px] text-ink-400">
+              <p className="mt-2 text-xs text-ink-400">
                 {fotos.length} de {MAX_FOTOS} fotografías
               </p>
             ) : null}
@@ -615,7 +615,7 @@ export function FormularioNuevoTicket({
             description="Documentos que respaldan la observación (opcional)"
           />
           <TarjetaBody>
-            <p className="text-[11px] text-ink-400">
+            <p className="text-xs text-ink-400">
               PDF, Word, Excel, CSV o TXT · hasta {MAX_ADJUNTOS} archivos de
               10 MB
             </p>
@@ -628,12 +628,12 @@ export function FormularioNuevoTicket({
               errores={erroresAdjuntos}
             />
             {avisoAdjuntos ? (
-              <p role="alert" className="mt-2 text-[11px] font-medium text-red-600">
+              <p role="alert" className="mt-2 text-xs font-medium text-red-600">
                 {avisoAdjuntos}
               </p>
             ) : null}
             {adjuntos.length > 0 ? (
-              <p className="mt-2 text-[11px] text-ink-400">
+              <p className="mt-2 text-xs text-ink-400">
                 {adjuntos.length} de {MAX_ADJUNTOS} antecedentes
               </p>
             ) : null}
@@ -839,7 +839,7 @@ export function FormularioNuevoTicket({
                 : "Usar mi ubicación (GPS)"}
             </Boton>
             {avisoUbicacion ? (
-              <p role="alert" className="text-center text-[11px] font-medium text-red-600">
+              <p role="alert" className="text-center text-xs font-medium text-red-600">
                 {avisoUbicacion}
               </p>
             ) : null}
@@ -883,7 +883,7 @@ export function FormularioNuevoTicket({
               error={errores.coordenadas}
             >
               <CampoTexto
-                className="font-mono text-[13px]"
+                className="font-mono text-sm"
                 placeholder="-33.4421, -70.6534"
                 value={datos.coordenadas}
                 onChange={(evento) =>
@@ -893,7 +893,7 @@ export function FormularioNuevoTicket({
             </Campo>
             <MapaReferencial coords={datos.coordenadas || undefined} />
             {conGeocodificacion ? (
-              <p className="text-center text-[10px] text-ink-400">
+              <p className="text-center text-xs text-ink-400">
                 Dirección y sector sugeridos por © Colaboradores de{" "}
                 <a
                   href="https://www.openstreetmap.org/copyright"
@@ -913,7 +913,7 @@ export function FormularioNuevoTicket({
       {errorGeneral ? (
         <p
           role="alert"
-          className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700"
+          className="mt-5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
         >
           {errorGeneral}
         </p>
@@ -921,10 +921,10 @@ export function FormularioNuevoTicket({
 
       {conflicto ? (
         <div className="mt-5 rounded-lg border border-amarillo-100 bg-amarillo-50 px-3 py-3 text-amarillo">
-          <p className="text-[12px] font-semibold">
+          <p className="text-sm font-semibold">
             Hay una versión más reciente de este borrador en otro equipo.
           </p>
-          <p className="mt-1 text-[11px]">
+          <p className="mt-1 text-xs">
             Revisa la versión guardada o conserva los cambios que hiciste aquí.
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -949,13 +949,13 @@ export function FormularioNuevoTicket({
       ) : null}
 
       {errorBorrador ? (
-        <p role="alert" className="mt-5 text-[12px] font-medium text-red-600">
+        <p role="alert" className="mt-5 text-sm font-medium text-red-600">
           {errorBorrador}
         </p>
       ) : null}
 
       <div className="mt-6 flex flex-col gap-3 border-t border-ink-200/60 pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-h-5 text-[11px] text-ink-500">
+        <div className="min-h-5 text-xs text-ink-500">
           {estadoBorrador !== "inactivo" ? (
             <p
               role="status"

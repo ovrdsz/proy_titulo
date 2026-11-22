@@ -25,10 +25,10 @@ export function Logo({
       </div>
       {showName ? (
         <div className="leading-tight">
-          <p className="text-[13px] font-semibold tracking-tight text-ink-900">
+          <p className="text-sm font-semibold tracking-tight text-ink-900">
             Municipalidad
           </p>
-          <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-verde-700">
+          <p className="text-xs font-medium uppercase tracking-[0.08em] text-verde-700">
             Fiscalización
           </p>
         </div>

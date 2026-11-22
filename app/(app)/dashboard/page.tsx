@@ -9,6 +9,7 @@ import {
   IconoTicket,
 } from "@/components/iconos";
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
+import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { TarjetaIndicador } from "@/components/tarjeta-indicador";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
 import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
@@ -57,6 +58,7 @@ export default async function DashboardPage({
     {
       total,
       porEstado,
+      vencidos,
       porMes,
       porVencer,
       proximosVencer,
@@ -81,7 +83,7 @@ export default async function DashboardPage({
   const segmentos: SegmentoDistribucion[] = [
     { label: "Abiertos", valor: porEstado.ABIERTO, color: "bg-azul" },
     {
-      label: "Respondidos",
+      label: "Pendientes de revisión",
       valor: porEstado.RESPONDIDO,
       color: "bg-amarillo",
     },
@@ -90,7 +92,11 @@ export default async function DashboardPage({
       valor: porEstado.REQUIERE_NUEVA_SUBSANACION,
       color: "bg-rojo-300",
     },
-    { label: "Vencidos", valor: porEstado.VENCIDO, color: "bg-rojo" },
+    {
+      label: "Vencidos sin respuesta",
+      valor: porEstado.VENCIDO,
+      color: "bg-rojo",
+    },
     {
       label: "Subsanados conforme",
       valor: porEstado.SUBSANADO_CONFORME,
@@ -99,13 +105,16 @@ export default async function DashboardPage({
     { label: "Cerrados", valor: porEstado.CERRADO, color: "bg-ink-200" },
   ];
 
-  // Los KPI llevan al listado con los filtros del dashboard; el estado lo fija
-  // cada tarjeta según su propia cuenta.
-  const sinEstado = { ...filtrosTickets, estado: "" };
+  // Los KPI llevan al listado con los mismos filtros que alimentan su cuenta.
   const enlaceTickets = (extra: FiltrosTickets = {}) =>
-    `/tickets${construirQueryTickets({ ...sinEstado, ...extra })}`;
+    `/tickets${construirQueryTickets({
+      ...filtrosTickets,
+      todo: undefined,
+      ...extra,
+    })}`;
   const hoy = hoyEnSantiago();
   const enlacePorVencer = enlaceTickets({
+    abiertos: "1",
     vencimiento_desde: fechaISO(hoy),
     vencimiento_hasta: sumarDiasHabiles(hoy, DIAS_POR_VENCER),
   });
@@ -140,6 +149,11 @@ export default async function DashboardPage({
 
   return (
     <>
+      <CabeceraPagina
+        titulo="Reportes"
+        descripcion="Indicadores de fiscalización"
+      />
+
       <FiltrosDashboard
         filtros={filtros}
         catalogos={{
@@ -166,11 +180,11 @@ export default async function DashboardPage({
         />
         <TarjetaIndicador
           label="Vencidos"
-          value={String(porEstado.VENCIDO)}
+          value={String(vencidos)}
           detail="Plazo vencido, ticket sin cerrar"
           icon={<IconoRelojAlerta className="h-4 w-4" />}
           tone="rojo"
-          href={enlaceTickets({ estado: "VENCIDO" })}
+          href={enlaceTickets({ vencidos: "1" })}
         />
         <TarjetaIndicador
           label="Por vencer"
@@ -191,11 +205,11 @@ export default async function DashboardPage({
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 xl:grid-cols-7">
             {secundarios.map((item) => (
               <div key={item.label} className="flex min-w-0 flex-col">
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400 break-words">
+                <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400 break-words">
                   {item.label}
                 </dt>
                 <dd
-                  className="mt-auto pt-1 text-[17px] font-semibold tabular-nums text-ink-900"
+                  className="mt-auto pt-1 text-lg font-semibold tabular-nums text-ink-900"
                   title={item.detalle}
                 >
                   {item.value}
@@ -210,7 +224,11 @@ export default async function DashboardPage({
         <Tarjeta className="flex flex-col lg:col-span-2">
           <TarjetaHeader
             title="Tickets creados por mes"
-            description="Evolución mensual de observaciones registradas"
+            description={
+              filtros.periodo === "personalizado"
+                ? "Meses del rango consultado"
+                : "Últimos 9 meses"
+            }
           />
           <TarjetaBody className="flex flex-1 flex-col">
             <GraficoBarras datos={porMes} />
@@ -229,10 +247,10 @@ export default async function DashboardPage({
                 className="flex items-center justify-between gap-3 rounded-lg border border-ink-100 px-3 py-2.5 transition-colors hover:border-verde-200 hover:bg-verde-50/40"
               >
                 <div className="min-w-0">
-                  <p className="font-mono text-[12px] font-medium text-verde-700">
+                  <p className="font-mono text-sm font-medium text-verde-700">
                     {t.codigo}
                   </p>
-                  <p className="truncate text-[11px] text-ink-400">
+                  <p className="truncate text-xs text-ink-400">
                     {t.empresa}
                   </p>
                 </div>
@@ -266,7 +284,7 @@ export default async function DashboardPage({
         <Tarjeta className="lg:col-span-3">
           <TarjetaHeader
             title="Actividad reciente"
-            description="Últimos movimientos de la bitácora"
+            description="Últimos movimientos de la bitácora de tus tickets"
           />
           <TarjetaBody className="space-y-3">
             {actividad.map((a) => (
@@ -276,14 +294,14 @@ export default async function DashboardPage({
                 className="flex flex-wrap items-center gap-3 rounded-lg border border-ink-100 px-3 py-2.5 transition-colors hover:border-ink-200 hover:bg-ink-50/60 sm:flex-nowrap"
               >
                 <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
-                  <span className="whitespace-nowrap font-mono text-[12px] font-medium text-ink-700">
+                  <span className="whitespace-nowrap font-mono text-sm font-medium text-ink-700">
                     {a.codigo}
                   </span>
-                  <p className="truncate text-[12px] text-ink-500">{a.texto}</p>
+                  <p className="truncate text-sm text-ink-500">{a.texto}</p>
                 </div>
                 <div className="ml-auto flex shrink-0 items-center gap-3">
                   <EtiquetaEstado estado={a.estado} />
-                  <span className="w-[6.5rem] text-right text-[11px] tabular-nums text-ink-400">
+                  <span className="w-[6.5rem] text-right text-xs tabular-nums text-ink-400">
                     {a.cuando}
                   </span>
                 </div>

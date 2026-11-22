@@ -16,6 +16,7 @@ const UMBRAL_DESLIZAMIENTO = 50;
 export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
   const [activa, setActiva] = useState<number | null>(null);
   const inicioX = useRef<number | null>(null);
+  const deslizamientoReciente = useRef(false);
 
   const cerrar = () => setActiva(null);
 
@@ -53,6 +54,7 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
 
   const alTocarInicio = (evento: TouchEvent) => {
     inicioX.current = evento.touches[0]?.clientX ?? null;
+    deslizamientoReciente.current = false;
   };
 
   const alTocarFin = (evento: TouchEvent) => {
@@ -63,6 +65,9 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
     inicioX.current = null;
 
     if (Math.abs(delta) < UMBRAL_DESLIZAMIENTO) return;
+    // El navegador puede emitir un click después del deslizamiento: no debe
+    // interpretarse como un toque en el fondo y cerrar el visor.
+    deslizamientoReciente.current = true;
     mover(delta < 0 ? 1 : -1);
   };
 
@@ -117,6 +122,14 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
             data-testid="area-visor"
             onTouchStart={alTocarInicio}
             onTouchEnd={alTocarFin}
+            onClick={(evento) => {
+              if (
+                evento.target === evento.currentTarget &&
+                !deslizamientoReciente.current
+              ) {
+                cerrar();
+              }
+            }}
             className="relative flex flex-1 items-center justify-center overflow-hidden px-12 sm:px-16"
           >
             <Image

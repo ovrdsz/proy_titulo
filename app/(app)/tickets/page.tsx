@@ -11,7 +11,7 @@ import { EtiquetaPrioridad } from "@/components/badges/etiqueta-prioridad";
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
 import { Boton } from "@/components/ui/boton";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
-import { Tarjeta } from "@/components/ui/tarjeta";
+import { Tarjeta, TarjetaHeader } from "@/components/ui/tarjeta";
 import { Campo, CampoTexto } from "@/components/ui/campo";
 import { Selector } from "@/components/ui/selector";
 import {
@@ -23,6 +23,7 @@ import {
   TablaFila,
 } from "@/components/ui/tabla";
 import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
+import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { SelectorTamanoPagina } from "@/components/selector-tamano-pagina";
 import {
   CREADORES,
@@ -36,7 +37,6 @@ import {
 } from "@/lib/admin-servidor";
 import { etiquetaEmpresa } from "@/lib/contratos";
 import { listarEmpresas } from "@/lib/contratos-servidor";
-import { MAX_CODIGO_TICKET } from "@/lib/limites";
 import { getRol } from "@/lib/sesion";
 import { listarTickets } from "@/lib/tickets-servidor";
 import {
@@ -45,15 +45,10 @@ import {
   type FiltrosTickets,
 } from "@/lib/tickets";
 
-const CAMPOS_FILTRO = [
-  "codigo",
-  "empresa",
-  "contrato",
+const CAMPOS_AVANZADOS = [
   "area",
   "supervisor",
   "creador",
-  "estado",
-  "prioridad",
   "fecha_desde",
   "fecha_hasta",
   "vencimiento_desde",
@@ -61,6 +56,42 @@ const CAMPOS_FILTRO = [
   "cierre_desde",
   "cierre_hasta",
 ] as const satisfies readonly (keyof FiltrosTickets)[];
+
+function RangoFechas({
+  titulo,
+  nombreDesde,
+  nombreHasta,
+  desde,
+  hasta,
+}: {
+  titulo: string;
+  nombreDesde: string;
+  nombreHasta: string;
+  desde: string;
+  hasta: string;
+}) {
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-medium uppercase tracking-[0.08em] text-ink-500">
+        {titulo}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <CampoTexto
+          type="date"
+          name={nombreDesde}
+          defaultValue={desde}
+          aria-label={`${titulo} desde`}
+        />
+        <CampoTexto
+          type="date"
+          name={nombreHasta}
+          defaultValue={hasta}
+          aria-label={`${titulo} hasta`}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default async function TicketsPage({
   searchParams,
@@ -78,6 +109,7 @@ export default async function TicketsPage({
   const tamanoPagina = normalizarTamanoPagina(valor("page_size"));
 
   const filtros: FiltrosTickets = {
+    q: valor("q"),
     codigo: valor("codigo"),
     empresa: valor("empresa"),
     contrato: valor("contrato"),
@@ -92,6 +124,8 @@ export default async function TicketsPage({
     vencimiento_hasta: valor("vencimiento_hasta"),
     cierre_desde: valor("cierre_desde"),
     cierre_hasta: valor("cierre_hasta"),
+    vencidos: valor("vencidos"),
+    abiertos: valor("abiertos"),
     page: valor("page") || undefined,
     page_size: tamanoPagina,
   };
@@ -103,7 +137,7 @@ export default async function TicketsPage({
     listarSupervisoresRespuesta(),
     listarPrioridades(),
   ]);
-  const filtrosActivos = CAMPOS_FILTRO.filter((clave) =>
+  const filtrosAvanzadosActivos = CAMPOS_AVANZADOS.filter((clave) =>
     Boolean(filtros[clave]),
   ).length;
   const queryBase = construirQueryTickets({
@@ -127,171 +161,189 @@ export default async function TicketsPage({
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-ink-500">
-          {esSupervisor
+      <CabeceraPagina
+        titulo="Tickets"
+        descripcion={
+          esSupervisor
             ? "Observaciones de fiscalización asignadas a su empresa."
-            : "Gestión de observaciones de fiscalización en terreno."}
-        </p>
-        {esSupervisor ? null : (
-          <BotonEnlace icon={<IconoMas className="h-4 w-4" />} href="/tickets/nuevo">
-            Nuevo ticket
-          </BotonEnlace>
-        )}
-      </div>
+            : "Gestión de observaciones de fiscalización en terreno."
+        }
+        acciones={
+          esSupervisor ? null : (
+            <BotonEnlace
+              icon={<IconoMas className="h-4 w-4" />}
+              href="/tickets/nuevo"
+            >
+              Nuevo ticket
+            </BotonEnlace>
+          )
+        }
+      />
 
       <Tarjeta className="mb-4 overflow-hidden">
-        <FiltrosDesplegables
-          key={queryBase}
-          activos={filtrosActivos}
-          abiertoInicial={filtrosActivos > 0}
-          resumen={
-            <>
-              Mostrando{" "}
-              <span className="font-medium text-ink-700">
-                {pagina.tickets.length}
-              </span>{" "}
-              de{" "}
-              <span className="font-medium text-ink-700">{pagina.total}</span>{" "}
-              resultados
-            </>
-          }
-        >
-          <form method="get" action="/tickets">
-            <input type="hidden" name="page_size" value={tamanoPagina} />
-            <div className="grid grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <Campo label="Código o número">
+        <form method="get" action="/tickets">
+          <input type="hidden" name="page_size" value={tamanoPagina} />
+          {filtros.vencidos === "1" ? (
+            <input type="hidden" name="vencidos" value="1" />
+          ) : null}
+          {filtros.abiertos === "1" ? (
+            <input type="hidden" name="abiertos" value="1" />
+          ) : null}
+          <div className="grid grid-cols-1 items-end gap-3 border-b border-ink-100 px-4 py-4 sm:grid-cols-2 sm:px-5 lg:grid-cols-5">
+            <div className="sm:col-span-2">
+              <Campo label="Búsqueda rápida">
                 <CampoTexto
-                  name="codigo"
-                  defaultValue={filtros.codigo}
-                  placeholder="FIS-2026-…"
-                  maxLength={MAX_CODIGO_TICKET}
+                  name="q"
+                  defaultValue={filtros.q || filtros.codigo}
+                  placeholder="Código, palabra clave o empresa"
                 />
               </Campo>
-              <Selector name="empresa" defaultValue={filtros.empresa}>
-                <option value="">Empresa: todas</option>
-                {empresas.map((e) => (
-                  <option key={e.rut} value={e.rut}>
-                    {etiquetaEmpresa(e, empresas)}
+            </div>
+            <Selector
+              name="empresa"
+              defaultValue={filtros.empresa}
+              aria-label="Empresa"
+            >
+              <option value="">Empresa: todas</option>
+              {empresas.map((e) => (
+                <option key={e.rut} value={e.rut}>
+                  {etiquetaEmpresa(e, empresas)}
+                </option>
+              ))}
+            </Selector>
+            <Selector
+              name="estado"
+              defaultValue={filtros.estado}
+              aria-label="Estado"
+            >
+              <option value="">Estado: todos</option>
+              {ESTADOS.map((e) => (
+                <option key={e} value={e}>
+                  {ESTADO_LABEL[e]}
+                </option>
+              ))}
+            </Selector>
+            <Selector
+              name="prioridad"
+              defaultValue={filtros.prioridad}
+              aria-label="Prioridad"
+            >
+              <option value="">Prioridad: todas</option>
+              {prioridades
+                .filter((p) => p.activa)
+                .map((p) => (
+                  <option key={p.codigo} value={p.codigo}>
+                    {p.nombre}
                   </option>
                 ))}
-              </Selector>
-              <Selector name="area" defaultValue={filtros.area}>
-                <option value="">Área: todas</option>
-                {areas
-                  .filter((a) => a.activa)
-                  .map((a) => (
-                    <option key={a.nombre} value={a.nombre}>
-                      {a.nombre}
-                    </option>
-                  ))}
-              </Selector>
-              <Selector name="supervisor" defaultValue={filtros.supervisor}>
-                <option value="">Supervisor que respondió: todos</option>
-                {supervisores.map((s) => (
-                  <option key={s.id} value={String(s.id)}>
-                    {s.nombre}{s.rut ? ` · ${s.rut}` : ""}
-                  </option>
-                ))}
-              </Selector>
-              {esSupervisor ? null : (
-                <Selector name="creador" defaultValue={filtros.creador}>
-                  <option value="">Creador: todos</option>
-                  {CREADORES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+            </Selector>
+          </div>
+
+          <FiltrosDesplegables
+            key={queryBase}
+            activos={filtrosAvanzadosActivos}
+            abiertoInicial={filtrosAvanzadosActivos > 0}
+            textoBoton="Más filtros"
+            textoBotonAbierto="Menos filtros"
+            botonPrimero
+            acciones={
+              <>
+                <BotonEnlace
+                  href="/tickets"
+                  variant="secondary"
+                  icon={<IconoCerrar className="h-3.5 w-3.5" />}
+                >
+                  Limpiar
+                </BotonEnlace>
+                <Boton type="submit" icon={<IconoBuscar className="h-4 w-4" />}>
+                  Buscar
+                </Boton>
+              </>
+            }
+          >
+            <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <Campo label="Área">
+                <Selector name="area" defaultValue={filtros.area}>
+                  <option value="">Área: todas</option>
+                  {areas
+                    .filter((a) => a.activa)
+                    .map((a) => (
+                      <option key={a.nombre} value={a.nombre}>
+                        {a.nombre}
+                      </option>
+                    ))}
+                </Selector>
+              </Campo>
+              <Campo label="Supervisor que respondió">
+                <Selector name="supervisor" defaultValue={filtros.supervisor}>
+                  <option value="">Supervisor que respondió: todos</option>
+                  {supervisores.map((s) => (
+                    <option key={s.id} value={String(s.id)}>
+                      {s.nombre}
+                      {s.rut ? ` · ${s.rut}` : ""}
                     </option>
                   ))}
                 </Selector>
+              </Campo>
+              {esSupervisor ? null : (
+                <Campo label="Creador">
+                  <Selector name="creador" defaultValue={filtros.creador}>
+                    <option value="">Creador: todos</option>
+                    {CREADORES.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </Selector>
+                </Campo>
               )}
-              <Selector name="estado" defaultValue={filtros.estado}>
-                <option value="">Estado: todos</option>
-                {ESTADOS.map((e) => (
-                  <option key={e} value={e}>
-                    {ESTADO_LABEL[e]}
-                  </option>
-                ))}
-              </Selector>
-              <Selector name="prioridad" defaultValue={filtros.prioridad}>
-                <option value="">Prioridad: todas</option>
-                {prioridades
-                  .filter((p) => p.activa)
-                  .map((p) => (
-                    <option key={p.codigo} value={p.codigo}>
-                      {p.nombre}
-                    </option>
-                  ))}
-              </Selector>
-              <Campo label="Fecha de creación desde">
-                <CampoTexto
-                  type="date"
-                  name="fecha_desde"
-                  defaultValue={filtros.fecha_desde}
-                />
-              </Campo>
-              <Campo label="Fecha de creación hasta">
-                <CampoTexto
-                  type="date"
-                  name="fecha_hasta"
-                  defaultValue={filtros.fecha_hasta}
-                />
-              </Campo>
-              <Campo label="Fecha de vencimiento desde">
-                <CampoTexto
-                  type="date"
-                  name="vencimiento_desde"
-                  defaultValue={filtros.vencimiento_desde}
-                />
-              </Campo>
-              <Campo label="Fecha de vencimiento hasta">
-                <CampoTexto
-                  type="date"
-                  name="vencimiento_hasta"
-                  defaultValue={filtros.vencimiento_hasta}
-                />
-              </Campo>
-              <Campo label="Fecha de cierre desde">
-                <CampoTexto
-                  type="date"
-                  name="cierre_desde"
-                  defaultValue={filtros.cierre_desde}
-                />
-              </Campo>
-              <Campo label="Fecha de cierre hasta">
-                <CampoTexto
-                  type="date"
-                  name="cierre_hasta"
-                  defaultValue={filtros.cierre_hasta}
-                />
-              </Campo>
+              <RangoFechas
+                titulo="Fecha de creación"
+                nombreDesde="fecha_desde"
+                nombreHasta="fecha_hasta"
+                desde={filtros.fecha_desde ?? ""}
+                hasta={filtros.fecha_hasta ?? ""}
+              />
+              <RangoFechas
+                titulo="Fecha de vencimiento"
+                nombreDesde="vencimiento_desde"
+                nombreHasta="vencimiento_hasta"
+                desde={filtros.vencimiento_desde ?? ""}
+                hasta={filtros.vencimiento_hasta ?? ""}
+              />
+              <RangoFechas
+                titulo="Fecha de cierre"
+                nombreDesde="cierre_desde"
+                nombreHasta="cierre_hasta"
+                desde={filtros.cierre_desde ?? ""}
+                hasta={filtros.cierre_hasta ?? ""}
+              />
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-ink-100 pt-4">
-              <BotonEnlace
-                href="/tickets"
-                variant="secondary"
-                icon={<IconoCerrar className="h-3.5 w-3.5" />}
-              >
-                Limpiar
-              </BotonEnlace>
-              <Boton type="submit" icon={<IconoBuscar className="h-4 w-4" />}>
-                Buscar
-              </Boton>
-            </div>
-          </form>
-        </FiltrosDesplegables>
+          </FiltrosDesplegables>
+        </form>
       </Tarjeta>
 
       <Tarjeta className="tabla-admin overflow-hidden">
+        <TarjetaHeader
+          title="Listado de tickets"
+          description={`Mostrando ${pagina.tickets.length} de ${pagina.total} resultados${
+            filtros.vencidos === "1"
+              ? " · Vencidos sin cerrar"
+              : filtros.abiertos === "1"
+                ? " · No cerrados"
+                : ""
+          }`}
+        />
         <Tabla>
           <TablaCabecera>
             <TablaFila>
-              <TablaEncabezado>Código</TablaEncabezado>
+              <TablaEncabezado className="w-36">Código</TablaEncabezado>
               <TablaEncabezado>Empresa</TablaEncabezado>
-              <TablaEncabezado>Área</TablaEncabezado>
-              <TablaEncabezado>Estado</TablaEncabezado>
-              <TablaEncabezado>Prioridad</TablaEncabezado>
-              <TablaEncabezado>Creado</TablaEncabezado>
-              <TablaEncabezado>Vencimiento</TablaEncabezado>
+              <TablaEncabezado className="w-40">Área</TablaEncabezado>
+              <TablaEncabezado className="w-44">Estado</TablaEncabezado>
+              <TablaEncabezado className="w-32">Prioridad</TablaEncabezado>
+              <TablaEncabezado className="w-28">Creado</TablaEncabezado>
+              <TablaEncabezado className="w-44">Vencimiento</TablaEncabezado>
               <TablaEncabezado className="w-8">
                 <span className="sr-only">Acciones</span>
               </TablaEncabezado>
@@ -302,7 +354,7 @@ export default async function TicketsPage({
               <TablaFila>
                 <TablaCelda
                   colSpan={8}
-                  className="py-8 text-center text-[13px] text-ink-400"
+                  className="py-8 text-center text-sm text-ink-400"
                 >
                   No se encontraron tickets con los filtros aplicados.
                 </TablaCelda>
@@ -313,7 +365,7 @@ export default async function TicketsPage({
                   <TablaCelda>
                     <Link
                       href={`/tickets/${t.codigo}`}
-                      className="font-mono text-[12px] font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
+                      className="font-mono text-sm font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
                     >
                       {t.codigo}
                     </Link>
@@ -321,13 +373,13 @@ export default async function TicketsPage({
                   <TablaCelda
                     dataLabel="Empresa"
                     title={t.empresa}
-                    className="max-w-52 truncate text-[13px]"
+                    className="max-w-72 truncate text-sm"
                   >
                     {t.empresa}
                   </TablaCelda>
                   <TablaCelda
                     dataLabel="Área"
-                    className="text-[13px] text-ink-500"
+                    className="text-sm text-ink-500"
                   >
                     {t.area}
                   </TablaCelda>
@@ -339,7 +391,7 @@ export default async function TicketsPage({
                   </TablaCelda>
                   <TablaCelda
                     dataLabel="Creado"
-                    className="text-[13px] tabular-nums text-ink-500"
+                    className="text-sm tabular-nums text-ink-500"
                   >
                     {t.fechaCreacion}
                   </TablaCelda>
@@ -347,7 +399,7 @@ export default async function TicketsPage({
                     {t.diasRestantes != null ? (
                       <ChipVencimiento dias={t.diasRestantes} />
                     ) : (
-                      <span className="text-[13px] text-ink-300">—</span>
+                      <span className="text-sm text-ink-300">—</span>
                     )}
                   </TablaCelda>
                   <TablaCelda>

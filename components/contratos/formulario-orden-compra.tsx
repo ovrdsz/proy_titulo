@@ -104,7 +104,7 @@ export function FormularioOrdenCompra({
           {errorGeneral ? (
             <p
               role="alert"
-              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
             >
               {errorGeneral}
             </p>
@@ -130,7 +130,7 @@ export function FormularioOrdenCompra({
             >
               <CampoTexto
                 name="codigo"
-                className="font-mono text-[13px]"
+                className="font-mono text-sm"
                 placeholder="OC-4500124101"
                 maxLength={MAX_CODIGO_ORDEN}
                 value={datos.codigo}

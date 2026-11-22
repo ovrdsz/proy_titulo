@@ -142,10 +142,10 @@ export function ListaAdjuntosSeleccionados({
                 }`}
               >
                 <IconoArchivoTexto className="h-4 w-4 shrink-0 text-ink-400" />
-                <span className="min-w-0 flex-1 truncate text-[12px] text-ink-700">
+                <span className="min-w-0 flex-1 truncate text-sm text-ink-700">
                   {adjunto.nombre}
                 </span>
-                <span className="shrink-0 text-[11px] tabular-nums text-ink-400">
+                <span className="shrink-0 text-xs tabular-nums text-ink-400">
                   {formatearTamano(adjunto.tamano)}
                 </span>
                 <button
@@ -166,7 +166,7 @@ export function ListaAdjuntosSeleccionados({
           {mensajes.map((mensaje) => (
             <li
               key={mensaje}
-              className="text-[11px] font-medium text-red-600"
+              className="text-xs font-medium text-red-600"
             >
               {mensaje}
             </li>
@@ -189,11 +189,11 @@ export function ListaAdjuntos({ adjuntos }: { adjuntos: AdjuntoTicket[] }) {
             download
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 rounded-lg border border-ink-200/70 px-2.5 py-1.5 text-[12px] text-ink-700 transition-colors hover:border-verde-300 hover:text-verde-700"
+            className="flex items-center gap-2 rounded-lg border border-ink-200/70 px-2.5 py-1.5 text-sm text-ink-700 transition-colors hover:border-verde-300 hover:text-verde-700"
           >
             <IconoArchivoTexto className="h-4 w-4 shrink-0 text-ink-400" />
             <span className="min-w-0 flex-1 truncate">{adjunto.nombre}</span>
-            <span className="shrink-0 text-[11px] tabular-nums text-ink-400">
+            <span className="shrink-0 text-xs tabular-nums text-ink-400">
               {formatearTamano(adjunto.tamano)}
             </span>
           </a>

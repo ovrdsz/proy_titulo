@@ -12,14 +12,14 @@ export default function LoginPage() {
           <h1 className="mt-4 text-xl font-semibold tracking-tight text-ink-900">
             Fiscalización de Contratos
           </h1>
-          <p className="mt-1 text-[13px] text-ink-500">
+          <p className="mt-1 text-sm text-ink-500">
             Sistema de gestión de tickets · Municipalidad
           </p>
         </div>
         <Tarjeta className="login-entrada login-entrada-2 p-6">
           <FormularioLogin />
         </Tarjeta>
-        <p className="login-entrada login-entrada-3 mt-6 text-center text-[11px] text-ink-500">
+        <p className="login-entrada login-entrada-3 mt-6 text-center text-xs text-ink-500">
           Departamento de Fiscalización · Ilustre Municipalidad
         </p>
       </div>

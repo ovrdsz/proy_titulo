@@ -78,7 +78,7 @@ export function ModalResultado({
             {titulo}
           </h3>
           <p
-            className="exito-aparece mt-1 text-[12px] text-ink-500"
+            className="exito-aparece mt-1 text-sm text-ink-500"
             style={{ animationDelay: "140ms" }}
           >
             {detalle}

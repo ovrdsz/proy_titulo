@@ -84,6 +84,7 @@ describe("listarTickets", () => {
 const resumenDTO = {
   total: 1234,
   por_estado: { ABIERTO: 206, CERRADO: 205 },
+  vencidos: 17,
   respondidos: 400,
   tiempo_respuesta: { promedio_dias: 2.4, muestra: 400 },
   tiempo_cierre: { promedio_dias: 11.3, muestra: 300 },
@@ -104,6 +105,7 @@ describe("obtenerIndicadores", () => {
     expect(indicadores.total).toBe(1234);
     expect(indicadores.porEstado.ABIERTO).toBe(206);
     expect(indicadores.porEstado.VENCIDO).toBe(0);
+    expect(indicadores.vencidos).toBe(17);
     expect(indicadores.respondidos).toBe(400);
     expect(indicadores.tiempoRespuesta).toEqual({ dias: 2.4, muestra: 400 });
   });
@@ -148,6 +150,7 @@ describe("obtenerResumenTickets", () => {
     expect(resumen.porEstado.ABIERTO).toBe(206);
     expect(resumen.porEstado.CERRADO).toBe(205);
     expect(resumen.porEstado.VENCIDO).toBe(0);
+    expect(resumen.vencidos).toBe(17);
     expect(resumen.respondidos).toBe(400);
     expect(resumen.tiempoRespuesta).toEqual({ dias: 2.4, muestra: 400 });
     expect(resumen.tiempoCierre).toEqual({ dias: 11.3, muestra: 300 });
@@ -226,6 +229,15 @@ describe("obtenerResumenTickets", () => {
     expect(llamadas).toContain(
       "/api/tickets/?empresa=Constructora+Los+Andes+SpA&estado=ABIERTO&page_size=200",
     );
+  });
+
+  test("propaga todo el periodo al resumen sin fechas", async () => {
+    llamarBackend.mockImplementation(async (ruta: string) => responder(ruta));
+
+    await obtenerResumenTickets({ todo: "1" }, hoy);
+    const llamadas = llamarBackend.mock.calls.map(([ruta]) => ruta as string);
+
+    expect(llamadas).toContain("/api/tickets/resumen/?todo=1");
   });
 
   test("acota la serie mensual al rango personalizado", async () => {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
-import { IconoBasura, IconoLapiz, IconoMas } from "@/components/iconos";
+import { IconoBasura, IconoLapiz } from "@/components/iconos";
 import { Boton } from "@/components/ui/boton";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
 import { Chip } from "@/components/ui/chip";
@@ -243,7 +243,7 @@ export function ListaBorradores() {
   if (cargando) {
     return (
       <Tarjeta className="p-6">
-        <p role="status" className="text-[13px] font-medium text-ink-700">
+        <p role="status" className="text-sm font-medium text-ink-700">
           Cargando borradores…
         </p>
       </Tarjeta>
@@ -252,41 +252,31 @@ export function ListaBorradores() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-ink-500">
-          Tickets que quedaron pendientes de crear. Se guardan mientras completas
-          el formulario.
-        </p>
-        <BotonEnlace icon={<IconoMas className="h-4 w-4" />} href="/tickets/nuevo">
-          Nuevo ticket
-        </BotonEnlace>
-      </div>
-
       {sinConexion ? (
-        <p className="mb-4 rounded-lg border border-amarillo-100 bg-amarillo-50 px-3 py-2 text-[12px] font-medium text-amarillo">
+        <p className="mb-4 rounded-lg border border-amarillo-100 bg-amarillo-50 px-3 py-2 text-sm font-medium text-amarillo">
           Sin conexión: se muestran los borradores guardados en este equipo. Los
           cambios se sincronizarán cuando vuelvas a estar en línea.
         </p>
       ) : null}
 
       {error ? (
-        <p role="alert" className="mb-4 text-[12px] font-medium text-red-600">
+        <p role="alert" className="mb-4 text-sm font-medium text-red-600">
           {error}
         </p>
       ) : null}
 
       {borradores.length === 0 ? (
         <Tarjeta className="p-6">
-          <p className="text-[13px] font-semibold text-ink-900">
+          <p className="text-sm font-semibold text-ink-900">
             No hay borradores guardados
           </p>
-          <p className="mt-1 text-[12px] text-ink-500">
+          <p className="mt-1 text-sm text-ink-500">
             Lo que escribas en Nuevo ticket se guarda automáticamente y aparecerá
             aquí.
           </p>
           <Link
             href="/tickets/nuevo"
-            className="mt-3 inline-flex text-[12px] font-medium text-verde-700 hover:text-verde-800"
+            className="mt-3 inline-flex text-sm font-medium text-verde-700 hover:text-verde-800"
           >
             Crear un ticket
           </Link>
@@ -298,7 +288,7 @@ export function ListaBorradores() {
               <Tarjeta className="p-4 transition-colors group-hover:border-verde-200 sm:p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
-                    <p className="truncate text-[13px] font-semibold text-ink-900">
+                    <p className="truncate text-sm font-semibold text-ink-900">
                       <Link
                         href={`/tickets/nuevo?borrador=${encodeURIComponent(borrador.id)}`}
                         className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 after:absolute after:inset-0 after:rounded-xl"
@@ -306,27 +296,41 @@ export function ListaBorradores() {
                         {tituloBorrador(borrador.datos)}
                       </Link>
                     </p>
-                    <p className="mt-1 text-[12px] text-ink-500">
+                    <p className="mt-1 text-sm text-ink-500">
                       {detalleBorrador(borrador.datos)}
                     </p>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <Chip className="border-ink-200/70 bg-ink-50 text-ink-600">
-                        {borrador.fotos}{" "}
-                        {borrador.fotos === 1 ? "foto" : "fotos"}
-                      </Chip>
-                      <Chip className="border-ink-200/70 bg-ink-50 text-ink-600">
-                        {borrador.adjuntos}{" "}
-                        {borrador.adjuntos === 1 ? "antecedente" : "antecedentes"}
-                      </Chip>
+                      {borrador.fotos + borrador.adjuntos === 0 ? (
+                        <span className="text-xs text-ink-400">
+                          Sin fotos ni antecedentes
+                        </span>
+                      ) : (
+                        <>
+                          {borrador.fotos > 0 ? (
+                            <Chip className="border-ink-200/70 bg-ink-50 text-ink-600">
+                              {borrador.fotos}{" "}
+                              {borrador.fotos === 1 ? "foto" : "fotos"}
+                            </Chip>
+                          ) : null}
+                          {borrador.adjuntos > 0 ? (
+                            <Chip className="border-ink-200/70 bg-ink-50 text-ink-600">
+                              {borrador.adjuntos}{" "}
+                              {borrador.adjuntos === 1
+                                ? "antecedente"
+                                : "antecedentes"}
+                            </Chip>
+                          ) : null}
+                        </>
+                      )}
                       <span
-                        className={`text-[10px] font-medium ${
+                        className={`text-xs font-medium ${
                           borrador.pendiente ? "text-amarillo" : "text-verde-700"
                         }`}
                       >
                         {borrador.pendiente ? "Sin sincronizar" : "Sincronizado"}
                       </span>
                     </div>
-                    <p className="mt-2 text-[11px] text-ink-400">
+                    <p className="mt-2 text-xs text-ink-400">
                       Última edición: {fechaBorrador(borrador.actualizadoEn)}
                     </p>
                   </div>
@@ -378,7 +382,7 @@ export function ListaBorradores() {
                   Borrador eliminado
                 </h3>
                 <p
-                  className="exito-aparece mt-1 text-[12px] text-ink-500"
+                  className="exito-aparece mt-1 text-sm text-ink-500"
                   style={{ animationDelay: "140ms" }}
                 >
                   El borrador se eliminó correctamente.
@@ -389,7 +393,7 @@ export function ListaBorradores() {
                 <h3 className="text-sm font-semibold text-ink-900">
                   Eliminar borrador
                 </h3>
-                <p className="mt-1 text-[12px] text-ink-500">
+                <p className="mt-1 text-sm text-ink-500">
                   Se eliminará «{tituloBorrador(objetivo.datos)}» de este equipo y
                   del servidor. Esta acción no se puede deshacer.
                 </p>

@@ -147,7 +147,7 @@ export function FormularioContrato({
           {errorGeneral ? (
             <p
               role="alert"
-              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700"
+              className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
             >
               {errorGeneral}
             </p>
@@ -161,7 +161,7 @@ export function FormularioContrato({
             >
               <CampoTexto
                 name="codigo"
-                className="font-mono text-[13px]"
+                className="font-mono text-sm"
                 placeholder="CT-2026-001"
                 maxLength={MAX_CODIGO_CONTRATO}
                 value={datos.codigo}
@@ -196,7 +196,7 @@ export function FormularioContrato({
             {contratoVigente ? (
               <div
                 role="alert"
-                className="col-span-full rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-[12px] text-amber-900"
+                className="col-span-full rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-sm text-amber-900"
               >
                 <div className="flex items-start gap-2">
                   <IconoAlerta className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />

@@ -20,7 +20,7 @@ export function GraficoBarras({ datos }: { datos: IndicadorMensual[] }) {
           className="flex flex-1 flex-col items-center justify-end gap-1.5"
         >
           {/* Los meses en cero no muestran número: queda solo la línea base. */}
-          <span className="flex h-4 items-end text-[10px] font-medium tabular-nums text-ink-400">
+          <span className="flex h-4 items-end text-xs font-medium tabular-nums text-ink-400">
             {d.valor > 0 ? d.valor : null}
           </span>
           <div
@@ -35,7 +35,7 @@ export function GraficoBarras({ datos }: { datos: IndicadorMensual[] }) {
               d.valor === 0 ? undefined : { height: `${(d.valor / max) * 75}%` }
             }
           />
-          <span className="text-[10px] font-medium uppercase tracking-wide text-ink-400">
+          <span className="text-xs font-medium uppercase tracking-wide text-ink-400">
             {d.mes}
           </span>
         </div>

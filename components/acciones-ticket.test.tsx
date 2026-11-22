@@ -74,6 +74,24 @@ describe("AccionesTicket", () => {
     ).toBeDefined();
   });
 
+  test("dar conformidad es la acción primaria", () => {
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
+        puedeParticipar
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /dar conformidad/i }).className,
+    ).toContain("bg-verde-600");
+    expect(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i })
+        .className,
+    ).toContain("bg-surface");
+  });
+
   test("en CERRADO solo reabrir", () => {
     render(
       <AccionesTicket codigo="FIS-2026-0147" accionesPermitidas={["REAPERTURA"]} puedeParticipar />,

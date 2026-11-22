@@ -34,6 +34,38 @@ describe("Bitacora", () => {
     ).toBeDefined();
   });
 
+  test("muestra las iniciales del autor en el nodo", () => {
+    render(<Bitacora eventos={[eventoRespuesta]} />);
+
+    expect(screen.getByText("PM")).toBeDefined();
+  });
+
+  test("distingue el comentario municipal de la respuesta de la empresa", () => {
+    const { container } = render(
+      <Bitacora
+        eventos={[
+          {
+            ...eventoRespuesta,
+            id: 10,
+            tipo: "COMENTARIO",
+            galeria: undefined,
+          },
+          { ...eventoRespuesta, id: 11, galeria: undefined },
+        ]}
+      />,
+    );
+
+    const comentario = container.querySelector(
+      '[data-evento-id="10"] .tarjeta-evento',
+    );
+    const respuesta = container.querySelector(
+      '[data-evento-id="11"] .tarjeta-evento',
+    );
+
+    expect(comentario?.className).toContain("bg-ink-50/40");
+    expect(respuesta?.className).toContain("bg-surface");
+  });
+
   test("muestra la transición de estados", () => {
     render(
       <Bitacora

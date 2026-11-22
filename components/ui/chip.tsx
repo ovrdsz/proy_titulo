@@ -12,7 +12,7 @@ export function Chip({
     : "whitespace-nowrap";
   return (
     <span
-      className={`inline-flex items-center gap-1.5 ${espaciado} rounded-md border px-2 py-0.5 text-[11px] font-medium leading-4 ${className}`}
+      className={`inline-flex items-center gap-1.5 ${espaciado} rounded-md border px-2 py-0.5 text-xs font-medium leading-4 ${className}`}
     >
       {children}
     </span>

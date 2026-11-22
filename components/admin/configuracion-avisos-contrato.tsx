@@ -102,10 +102,10 @@ export function ConfiguracionAvisosContrato() {
         onSubmit={guardar}
         className="mb-3 rounded-lg border border-ink-200/80 bg-ink-50/50 p-4"
       >
-        <p className="text-[13px] font-semibold text-ink-900">
+        <p className="text-sm font-semibold text-ink-900">
           Avisos de vencimiento de contratos
         </p>
-        <p className="mt-1 max-w-2xl text-[12px] text-ink-500">
+        <p className="mt-1 max-w-2xl text-sm text-ink-500">
           El primer aviso se envía cuando faltan los días de anticipación
           indicados. Si activas la repetición, se vuelve a avisar cada cierta
           cantidad de días hasta el vencimiento.
@@ -150,7 +150,7 @@ export function ConfiguracionAvisosContrato() {
           </Campo>
         </div>
 
-        <label className="mt-3 flex items-center gap-2 text-[13px] font-medium text-ink-700">
+        <label className="mt-3 flex items-center gap-2 text-sm font-medium text-ink-700">
           <input
             type="checkbox"
             checked={repetir}
@@ -161,7 +161,7 @@ export function ConfiguracionAvisosContrato() {
         </label>
 
         {error ? (
-          <p role="alert" className="mt-2 text-[11px] font-medium text-red-600">
+          <p role="alert" className="mt-2 text-xs font-medium text-red-600">
             {error}
           </p>
         ) : null}

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconoVolver } from "@/components/iconos";
 import { FormularioOrdenCompra } from "@/components/contratos/formulario-orden-compra";
+import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { listarContratos } from "@/lib/contratos-servidor";
 import { getRol } from "@/lib/sesion";
@@ -21,7 +22,7 @@ export default async function NuevaOrdenPage({
     "";
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-3xl">
       <Link
         href={
           contratoSeleccionado
@@ -34,12 +35,17 @@ export default async function NuevaOrdenPage({
         Volver a contratos
       </Link>
 
+      <CabeceraPagina
+        titulo="Nueva orden de compra"
+        descripcion="Orden asociada al contrato correspondiente"
+      />
+
       {contratos.length === 0 ? (
         <Tarjeta className="max-w-xl p-6">
-          <p className="text-[13px] font-semibold text-ink-900">
+          <p className="text-sm font-semibold text-ink-900">
             No hay contratos registrados
           </p>
-          <p className="mt-1 text-[12px] text-ink-500">
+          <p className="mt-1 text-sm text-ink-500">
             Crea primero un contrato para asociarle órdenes de compra.
           </p>
         </Tarjeta>
@@ -49,6 +55,6 @@ export default async function NuevaOrdenPage({
           contratoSeleccionado={contratoSeleccionado}
         />
       )}
-    </>
+    </div>
   );
 }

@@ -75,6 +75,50 @@ describe("FiltrosDesplegables", () => {
     expect(screen.getByText("Mostrando 10 de 47 resultados")).toBeTruthy();
   });
 
+  test("alinea las acciones a la derecha cuando no hay resumen", () => {
+    const { container } = render(
+      <FiltrosDesplegables activos={0} acciones={<button>Buscar</button>}>
+        <input aria-label="Código" />
+      </FiltrosDesplegables>,
+    );
+
+    expect(container.firstElementChild?.className).toContain("justify-end");
+  });
+
+  test("permite personalizar el texto del botón", () => {
+    render(
+      <FiltrosDesplegables
+        activos={0}
+        textoBoton="Más filtros"
+        textoBotonAbierto="Menos filtros"
+      >
+        <input aria-label="Código" />
+      </FiltrosDesplegables>,
+    );
+
+    const boton = screen.getByRole("button", { name: /más filtros/i });
+    fireEvent.click(boton);
+    expect(screen.getByRole("button", { name: /menos filtros/i })).toBeTruthy();
+  });
+
+  test("puede mostrar las acciones después del botón", () => {
+    render(
+      <FiltrosDesplegables
+        activos={0}
+        botonPrimero
+        acciones={<a href="/exportar">Exportar</a>}
+      >
+        <input aria-label="Código" />
+      </FiltrosDesplegables>,
+    );
+
+    const boton = screen.getByRole("button", { name: /^filtrar$/i });
+    const accion = screen.getByRole("link", { name: /exportar/i });
+    expect(
+      boton.compareDocumentPosition(accion) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   test("muestra acciones junto al botón, fuera del panel desplegable", () => {
     render(
       <FiltrosDesplegables

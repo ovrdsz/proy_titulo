@@ -84,7 +84,7 @@ export function ProrrogaContrato({ codigo, fechaActual }: { codigo: string; fech
                 <h2 className="text-sm font-semibold text-ink-900">
                   Prorrogar contrato {codigo}
                 </h2>
-                <p className="mt-1 text-[12px] text-ink-500">
+                <p className="mt-1 text-sm text-ink-500">
                   Actualiza la fecha de término sin modificar los demás antecedentes.
                 </p>
               </div>

@@ -128,6 +128,15 @@ describe("ListaBorradores", () => {
     );
   });
 
+  test("resume adjuntos vacíos en una sola línea", async () => {
+    listarLocales.mockResolvedValue([local()]);
+
+    render(<ListaBorradores />);
+
+    expect(await screen.findByText("Sin fotos ni antecedentes")).toBeDefined();
+    expect(screen.queryByText("0 fotos")).toBeNull();
+  });
+
   test("pide confirmación y cancela sin eliminar", async () => {
     listarLocales.mockResolvedValue([local()]);
 

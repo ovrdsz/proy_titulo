@@ -111,7 +111,7 @@ function columnasFijas(anchos?: string[]) {
       {anchos.map((ancho, indice) => (
         <col key={indice} style={ancho ? { width: ancho } : undefined} />
       ))}
-      <col style={{ width: "6rem" }} />
+      <col style={{ width: "5.75rem" }} />
     </colgroup>
   );
 }
@@ -416,7 +416,7 @@ function SeccionCatalogo({
             </Chip>
           </div>
           {descripcion ? (
-            <p className="mt-0.5 max-w-2xl text-[12px] text-ink-500">
+            <p className="mt-0.5 max-w-2xl text-sm text-ink-500">
               {descripcion}
             </p>
           ) : null}
@@ -434,7 +434,7 @@ function SeccionCatalogo({
 
       <Tarjeta className="overflow-hidden tabla-admin">
         {lista.length === 0 ? (
-          <p className="px-4 py-8 text-center text-[13px] text-ink-400">
+          <p className="px-4 py-8 text-center text-sm text-ink-400">
             Sin registros
           </p>
         ) : (
@@ -554,7 +554,7 @@ function SeccionCatalogo({
         >
           <Tarjeta className="min-h-0 overflow-hidden p-4">
             <div className="mb-3 flex items-start justify-between gap-3">
-              <p className="text-[13px] font-semibold text-ink-900">
+              <p className="text-sm font-semibold text-ink-900">
                 {esCreacion ? etiquetaNuevo : `Editar ${titulo.toLowerCase()}`}
               </p>
               <button
@@ -569,7 +569,7 @@ function SeccionCatalogo({
             {errorGeneral ? (
               <p
                 role="alert"
-                className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-[12px] font-medium text-red-700"
+                className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
               >
                 {errorGeneral}
               </p>
@@ -672,8 +672,8 @@ const texto = (clave: string, max = "") => ({
     const valor = String(fila[clave] ?? "");
     return (
       <span
-        className={`text-[13px] text-ink-600 ${max ? `block ${max} truncate` : ""}`}
-        title={max ? valor : undefined}
+        className={`text-sm text-ink-600 ${max ? `block ${max} truncate` : ""}`}
+        title={valor || undefined}
       >
         {valor || "—"}
       </span>
@@ -683,11 +683,14 @@ const texto = (clave: string, max = "") => ({
 
 const nombreFila = (clave: string): Columna => ({
   label: "Nombre",
-  valor: (fila) => (
-    <span className="text-[13px] font-medium text-ink-800">
-      {String(fila[clave] ?? "")}
-    </span>
-  ),
+  valor: (fila) => {
+    const valor = String(fila[clave] ?? "");
+    return (
+      <span className="block truncate text-sm font-medium text-ink-800" title={valor}>
+        {valor}
+      </span>
+    );
+  },
 });
 
 export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
@@ -859,7 +862,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           return (
             <div key={grupo.titulo} className={indice > 0 ? "mt-3" : ""}>
               <p
-                className={`mb-1 flex items-center gap-2 px-2 py-1.5 text-[12px] font-semibold ${
+                className={`mb-1 flex items-center gap-2 px-2 py-1.5 text-sm font-semibold ${
                   grupoActivo ? "text-verde-800" : "text-ink-500"
                 }`}
               >
@@ -883,7 +886,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
                         href={`#${seccion.id}`}
                         onClick={() => setActiva(seccion.id)}
                         aria-current={activaSeccion ? "location" : undefined}
-                        className={`relative flex items-center rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
+                        className={`relative flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                           activaSeccion
                             ? "bg-verde-50 text-verde-700"
                             : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"
@@ -910,7 +913,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         {activa === "usuarios" && pendientesArea.length > 0 ? (
           <p
             role="status"
-            className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-[13px] text-amber-900"
+            className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
           >
             Hay {pendientesArea.length}{" "}
             {pendientesArea.length === 1
@@ -930,6 +933,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           eliminable
           filas={usuarios}
           idDe={(fila) => fila.id as number}
+          anchos={["19.2%", "10.9%", "15.9%", "16.4%", "19.1%", "5.5rem"]}
           fijos={{ rol: "MUNICIPAL" }}
           iniciales={{
             nombre: "",
@@ -947,22 +951,29 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
               label: "Área municipal",
               valor: (fila) => {
                 const area = fila.area as AreaAdmin | null;
+                const texto = area
+                  ? `${area.nombre}${area.activa ? "" : " (inactiva)"}`
+                  : "Sin área asignada";
                 return (
-                  <span className="text-[13px] text-ink-600">
-                    {area
-                      ? `${area.nombre}${area.activa ? "" : " (inactiva)"}`
-                      : "Sin área asignada"}
+                  <span className="block truncate text-sm text-ink-600" title={texto}>
+                    {texto}
                   </span>
                 );
               },
             },
             {
               label: "Cargo",
-              valor: (fila) => (
-                <span className="text-[13px] text-ink-600">
-                  {etiquetaCargo(String(fila.cargo))}
-                </span>
-              ),
+              valor: (fila) => {
+                const cargo = etiquetaCargo(String(fila.cargo));
+                return (
+                  <span
+                    className="block truncate text-sm text-ink-600"
+                    title={cargo}
+                  >
+                    {cargo}
+                  </span>
+                );
+              },
             },
             { label: "Correo", ...texto("correo", "max-w-56") },
             estado("is_active"),
@@ -980,6 +991,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           eliminable
           filas={supervisores}
           idDe={(fila) => fila.id as number}
+          anchos={["24%", "11%", "22%", "23%", "10%"]}
           fijos={{ rol: "EMPRESA", cargo: "" }}
           iniciales={{
             nombre: "",
@@ -998,7 +1010,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
                 const nombre = (fila.empresa as EmpresaAdmin | null)?.nombre ?? "";
                 return (
                   <span
-                    className="block max-w-48 truncate text-[13px] text-ink-600"
+                    className="block max-w-48 truncate text-sm text-ink-600"
                     title={nombre}
                   >
                     {nombre || "—"}
@@ -1022,6 +1034,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           eliminable
           filas={datos.empresas}
           idDe={(fila) => fila.rut as string}
+          anchos={["20%", "60%", "10%"]}
           iniciales={{ rut: "", nombre: "", activo: true }}
           columnas={[
             { label: "RUT", ...texto("rut") },
@@ -1056,6 +1069,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           eliminable
           filas={datos.areas}
           idDe={(fila) => fila.id as number}
+          anchos={["80%", "10%"]}
           iniciales={{ nombre: "", activa: true }}
           columnas={[nombreFila("nombre"), estado("activa")]}
           campos={[
@@ -1079,6 +1093,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           eliminable
           filas={datos.prioridades}
           idDe={(fila) => fila.id as number}
+          anchos={["48%", "20%", "12%", "10%"]}
           iniciales={{ nombre: "", dias_habiles: 5, activa: true }}
           columnas={[
             nombreFila("nombre"),
@@ -1086,7 +1101,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             {
               label: "Días hábiles",
               valor: (fila) => (
-                <span className="text-[13px] tabular-nums text-ink-600">
+                <span className="text-sm tabular-nums text-ink-600">
                   {String(fila.dias_habiles)}
                 </span>
               ),
@@ -1120,6 +1135,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           eliminable
           filas={datos.destinatarios}
           idDe={(fila) => fila.id as number}
+          anchos={["35%", "45%", "10%"]}
           iniciales={{ nombre: "", correo: "", activo: true }}
           columnas={[
             nombreFila("nombre"),
@@ -1151,12 +1167,12 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           <h2 className="text-sm font-semibold tracking-tight text-ink-900">
             Parámetros generales
           </h2>
-          <p className="mb-3 mt-0.5 max-w-2xl text-[12px] text-ink-500">
+          <p className="mb-3 mt-0.5 max-w-2xl text-sm text-ink-500">
             Configuración global de fechas y avisos de contratos.
           </p>
           <InterruptorFechaHora />
           <ConfiguracionAvisosContrato />
-          <p className="text-[12px] text-ink-500">
+          <p className="text-sm text-ink-500">
             Los plazos se configuran por prioridad. El envío de correo se
             configurará junto con las notificaciones.
           </p>

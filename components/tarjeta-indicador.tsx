@@ -51,12 +51,12 @@ export function TarjetaIndicador({
         <div className="flex min-w-0 flex-1 flex-col self-stretch">
           {/* Dos líneas reservadas: el número queda a la misma altura en todas
               las tarjetas aunque una etiqueta ocupe un solo renglón. */}
-          <p className="min-h-8 text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-ink-400 break-words">
+          <p className="min-h-10 text-xs font-semibold uppercase leading-5 tracking-[0.08em] text-ink-400 break-words">
             {label}
           </p>
           <p
             className={`pt-2 font-semibold leading-none tracking-tight tabular-nums ${valueTones[tone]} ${
-              size === "lg" ? "text-[28px]" : "text-[22px]"
+              size === "lg" ? "text-3xl" : "text-2xl"
             }`}
           >
             {value}
@@ -74,7 +74,7 @@ export function TarjetaIndicador({
         ) : null}
       </div>
       {href ? (
-        <span className="mt-3 inline-flex items-center gap-1 text-[11px] font-medium text-verde-700">
+        <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-verde-700">
           Ver tickets
           <IconoFlechaDerecha className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
         </span>

@@ -110,7 +110,7 @@ export default async function ImprimirDashboardPage({
     filtros.empresa ? listarEmpresas() : Promise.resolve([]),
     filtros.supervisor ? listarSupervisoresRespuesta() : Promise.resolve([]),
   ]);
-  const { total, porEstado, respondidos, tiempoRespuesta, tiempoCierre } =
+  const { total, porEstado, vencidos, respondidos, tiempoRespuesta, tiempoCierre } =
     indicadores;
 
   const queryRetorno = construirQueryDashboard(filtros);
@@ -125,7 +125,7 @@ export default async function ImprimirDashboardPage({
   const segmentos: SegmentoDistribucion[] = [
     { label: "Abiertos", valor: porEstado.ABIERTO, color: "bg-azul" },
     {
-      label: "Respondidos",
+      label: "Pendientes de revisión",
       valor: porEstado.RESPONDIDO,
       color: "bg-amarillo",
     },
@@ -134,7 +134,11 @@ export default async function ImprimirDashboardPage({
       valor: porEstado.REQUIERE_NUEVA_SUBSANACION,
       color: "bg-rojo-300",
     },
-    { label: "Vencidos", valor: porEstado.VENCIDO, color: "bg-rojo" },
+    {
+      label: "Vencidos sin respuesta",
+      valor: porEstado.VENCIDO,
+      color: "bg-rojo",
+    },
     {
       label: "Subsanados conforme",
       valor: porEstado.SUBSANADO_CONFORME,
@@ -235,7 +239,7 @@ export default async function ImprimirDashboardPage({
           />
           <IndicadorImprimible
             label="Tickets vencidos"
-            value={porEstado.VENCIDO}
+            value={vencidos}
           />
           <IndicadorImprimible
             label="Subsanados conforme"

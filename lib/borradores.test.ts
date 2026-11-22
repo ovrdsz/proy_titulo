@@ -60,6 +60,22 @@ describe("utilidades de borradores", () => {
     );
   });
 
+  test("identifica borradores sin descripción con los datos disponibles", () => {
+    const datos = {
+      ...datosVacios(),
+      empresaRut: "76.123.456-0",
+      contrato: "CT-2024-018",
+      area: "Aseo y Ornato",
+      sector: "Centro",
+    };
+
+    expect(tituloBorrador(datos)).toBe("Centro");
+    expect(detalleBorrador(datos)).toBe(
+      "76.123.456-0 · CT-2024-018 · Aseo y Ornato",
+    );
+    expect(tituloBorrador(datosVacios())).toBe("Borrador sin descripción");
+  });
+
   test("formatea una fecha inválida sin romper", () => {
     expect(fechaBorrador("no-es-fecha")).toBe("—");
   });

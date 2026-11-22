@@ -76,7 +76,7 @@ export function TablaEncabezado({
   return (
     <th
       scope="col"
-      className={`whitespace-nowrap px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500 ${className}`}
+      className={`whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.08em] text-ink-500 ${className}`}
     >
       {children}
     </th>

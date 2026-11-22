@@ -79,7 +79,7 @@ function EnlaceItemNavegacion({
       <Link
         href={item.href}
         onClick={onNavegar}
-        className={`group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
+        className={`group relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
           isActive
             ? "bg-verde-50 text-verde-700 active:bg-verde-100/70"
             : "text-ink-500 hover:bg-ink-50 hover:text-ink-800 active:bg-ink-100"
@@ -117,7 +117,7 @@ function Navegacion({
         if (items.length === 0) return null;
         return (
           <div key={g.titulo} className={i > 0 ? "mt-6" : ""}>
-            <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-ink-400">
+            <p className="px-2 pb-2 text-xs font-semibold uppercase tracking-[0.1em] text-ink-400">
               {g.titulo}
             </p>
             <ul className="space-y-1">
@@ -147,14 +147,14 @@ function BloqueUsuario({
   return (
     <div className="border-t border-ink-200/70 p-3">
       <div className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-verde-600 text-[11px] font-semibold text-white">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-verde-600 text-xs font-semibold text-white">
           {iniciales(usuario.nombre)}
         </div>
         <div className="min-w-0 flex-1 leading-tight">
-          <p className="truncate text-[12px] font-semibold text-ink-900">
+          <p className="truncate text-sm font-semibold text-ink-900">
             {usuario.nombre}
           </p>
-          <p className="truncate text-[10px] text-ink-400">
+          <p className="truncate text-xs text-ink-400">
             {esSupervisor
               ? `Supervisor · ${usuario.empresa?.nombre ?? "Sin empresa"}`
               : "Personal municipal"}

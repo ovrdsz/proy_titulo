@@ -381,7 +381,7 @@ export function Selector({
                   {grupo.etiqueta ? (
                     <p
                       aria-hidden="true"
-                      className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400"
+                      className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-400"
                     >
                       {grupo.etiqueta}
                     </p>
@@ -406,7 +406,7 @@ export function Selector({
                           }
                         }}
                         onClick={() => elegir(opcion)}
-                        className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-[13px] transition-colors ${
+                        className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                           opcion.deshabilitada
                             ? "cursor-not-allowed text-ink-300"
                             : activa

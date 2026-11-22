@@ -218,7 +218,7 @@ describe("FormularioNuevoTicket", () => {
     const area = screen.getByLabelText(/Área responsable/) as HTMLButtonElement;
     expect(area.dataset.value).toBe("Obras Municipales");
     expect(area.disabled).toBe(true);
-    expect(area.className).toContain("border-verde-200");
+    expect(area.className).toContain("border-ink-200/80");
   });
 
   test("permite seleccionar el área al administrador", () => {

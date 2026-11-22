@@ -20,14 +20,10 @@ import { iniciales } from "./iniciales";
 const INTERVALO_SONDEO_MS = 5_000;
 
 export function BarraSuperior({
-  title,
-  subtitle,
   usuario,
   notificacionesIniciales,
   onAbrirMenu,
 }: {
-  title: string;
-  subtitle?: string;
   usuario: UsuarioSesion;
   notificacionesIniciales: ResumenNotificaciones;
   onAbrirMenu?: () => void;
@@ -231,14 +227,6 @@ export function BarraSuperior({
         >
           <IconoMenu className="h-4 w-4" />
         </button>
-        <div className="min-w-0">
-          <h1 className="truncate text-[15px] font-semibold tracking-tight text-ink-900">
-            {title}
-          </h1>
-          {subtitle ? (
-            <p className="truncate text-[11px] text-ink-400">{subtitle}</p>
-          ) : null}
-        </div>
       </div>
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <div ref={refNotificaciones} className="relative">
@@ -262,7 +250,7 @@ export function BarraSuperior({
               <IconoCampana className="h-4 w-4" />
             </span>
             {noLeidas > 0 ? (
-              <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rojo-700 px-1 text-[10px] font-semibold tabular-nums text-white">
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rojo-700 px-1 text-xs font-semibold tabular-nums text-white">
                 {formatearContador(noLeidas)}
               </span>
             ) : null}
@@ -271,20 +259,20 @@ export function BarraSuperior({
             className={`${notificacionesAbiertas ? "visible translate-y-0 opacity-100 notificaciones-entrada origin-top sm:origin-top-right" : "invisible -translate-y-1 opacity-0"} fixed left-4 right-4 top-16 z-20 rounded-xl border border-ink-200/70 bg-surface shadow-panel transition-all duration-150 ease-out motion-reduce:transition-none sm:absolute sm:left-auto sm:right-0 sm:top-10 sm:w-80`}
           >
             <div className="flex items-center justify-between border-b border-ink-100 px-4 py-3">
-              <p className="text-[13px] font-semibold text-ink-900">
+              <p className="text-sm font-semibold text-ink-900">
                 Notificaciones
               </p>
               <button
                 type="button"
                 onClick={marcarLeidas}
                 disabled={notificaciones.length === 0 || marcando}
-                className="text-[11px] font-medium text-verde-700 transition-colors hover:text-verde disabled:cursor-default disabled:text-ink-300"
+                className="text-xs font-medium text-verde-700 transition-colors hover:text-verde disabled:cursor-default disabled:text-ink-300"
               >
                 Marcar como leídas
               </button>
             </div>
             {notificaciones.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[12px] text-ink-400">
+              <p className="px-4 py-6 text-center text-sm text-ink-400">
                 No tienes notificaciones.
               </p>
             ) : (
@@ -307,7 +295,7 @@ export function BarraSuperior({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <p
-                            className={`min-w-0 text-[12px] leading-snug ${
+                            className={`min-w-0 text-sm leading-snug ${
                               n.leida
                                 ? "text-ink-700"
                                 : "font-semibold text-ink-900"
@@ -315,18 +303,18 @@ export function BarraSuperior({
                           >
                             {TITULO_NOTIFICACION[n.tipo]}
                           </p>
-                          <span className="shrink-0 font-mono text-[10px] text-ink-400">
+                          <span className="shrink-0 font-mono text-xs text-ink-400">
                             {n.codigo}
                           </span>
                         </div>
                         <p
-                          className={`mt-0.5 line-clamp-2 text-[11px] leading-snug wrap-break-word ${
+                          className={`mt-0.5 line-clamp-2 text-xs leading-snug wrap-break-word ${
                             n.leida ? "text-ink-500" : "text-ink-700"
                           }`}
                         >
                           {n.texto}
                         </p>
-                        <p className="mt-1 text-[11px] tabular-nums text-ink-400">
+                        <p className="mt-1 text-xs tabular-nums text-ink-400">
                           {n.cuando}
                         </p>
                       </div>
@@ -335,7 +323,7 @@ export function BarraSuperior({
                 ))}
                 <li
                   ref={refCentinela}
-                  className="px-4 py-2 text-center text-[11px] text-ink-400"
+                  className="px-4 py-2 text-center text-xs text-ink-400"
                 >
                   {cargandoMas
                     ? "Cargando más…"
@@ -349,7 +337,7 @@ export function BarraSuperior({
         </div>
         <BotonTema />
         <div
-          className="flex h-9 w-9 items-center justify-center rounded-lg bg-verde-600 text-[11px] font-semibold text-white"
+          className="flex h-9 w-9 items-center justify-center rounded-lg bg-verde-600 text-xs font-semibold text-white"
           title={`${usuario.nombre} · ${usuario.empresa?.nombre ?? "Personal municipal"}`}
         >
           {iniciales(usuario.nombre)}

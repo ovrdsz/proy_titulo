@@ -113,7 +113,7 @@ export function ConfirmarEliminacion({
         <h3 className="text-sm font-semibold text-ink-900">
           Eliminar {titulo.toLowerCase()}
         </h3>
-        <p className="mt-1 text-[12px] text-ink-500">
+        <p className="mt-1 text-sm text-ink-500">
           Esta acción no se puede deshacer.
         </p>
         <div className="mt-4 flex justify-end gap-2">

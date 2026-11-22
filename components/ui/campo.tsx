@@ -5,7 +5,7 @@ import type {
 } from "react";
 
 const controlBase =
-  "w-full min-h-10 rounded-lg border border-ink-200/80 bg-surface text-sm text-ink-900 placeholder:text-ink-500 transition-colors focus:border-verde-500 focus:outline-none focus:ring-2 focus:ring-verde-500/25";
+  "w-full min-h-10 rounded-lg border border-ink-200/80 bg-surface text-sm text-ink-900 placeholder:text-ink-500 transition-colors focus:border-verde-500 focus:outline-none focus:ring-2 focus:ring-verde-500/25 read-only:border-ink-200/80 read-only:bg-ink-50 read-only:text-ink-600";
 
 export function Campo({
   label,
@@ -24,7 +24,7 @@ export function Campo({
 }) {
   return (
     <label className="block" data-campo={nombre}>
-      <span className="mb-1.5 flex items-center gap-1 text-[11px] font-medium uppercase tracking-[0.08em] text-ink-500">
+      <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] text-ink-500">
         {label}
         {required ? (
           <>
@@ -39,12 +39,12 @@ export function Campo({
       {error ? (
         <span
           role="alert"
-          className="mt-1 block text-[11px] font-medium text-red-600"
+          className="mt-1 block text-xs font-medium text-red-600"
         >
           {error}
         </span>
       ) : hint ? (
-        <span className="mt-1 block text-[11px] text-ink-400">{hint}</span>
+        <span className="mt-1 block text-xs text-ink-400">{hint}</span>
       ) : null}
     </label>
   );

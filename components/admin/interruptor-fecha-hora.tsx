@@ -66,16 +66,16 @@ export function InterruptorFechaHora() {
   return (
     <div className="mb-3 flex flex-wrap items-start justify-between gap-4 rounded-lg border border-ink-200/80 bg-ink-50/50 p-4">
       <div className="min-w-0">
-        <p className="text-[13px] font-semibold text-ink-900">
+        <p className="text-sm font-semibold text-ink-900">
           Modificar fecha y hora en Nuevo ticket
         </p>
-        <p className="mt-1 max-w-xl text-[12px] text-ink-500">
+        <p className="mt-1 max-w-xl text-sm text-ink-500">
           Permite que el administrador ajuste la fecha y hora al crear un
           ticket. El resto de los usuarios siempre registra la fecha automática
           del sistema.
         </p>
         {mensaje ? (
-          <p role="alert" className="mt-2 text-[11px] font-medium text-red-600">
+          <p role="alert" className="mt-2 text-xs font-medium text-red-600">
             {mensaje}
           </p>
         ) : null}

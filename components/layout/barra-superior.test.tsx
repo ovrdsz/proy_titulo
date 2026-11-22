@@ -72,7 +72,6 @@ function respuestaJson(cuerpo: unknown) {
 function renderBarra(inicial: ResumenNotificaciones = PAGINA) {
   return render(
     <BarraSuperior
-      title="Tickets"
       usuario={usuario}
       notificacionesIniciales={inicial}
     />,

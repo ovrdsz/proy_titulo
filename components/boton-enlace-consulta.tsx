@@ -84,12 +84,12 @@ export function BotonEnlaceConsulta({ codigo }: { codigo: string }) {
             : "Generar enlace de consulta"}
       </Boton>
       {error ? (
-        <span role="alert" className="text-[11px] font-medium text-red-600">
+        <span role="alert" className="text-xs font-medium text-red-600">
           {error}
         </span>
       ) : null}
       {enlace && !copiado && !error ? (
-        <span className="max-w-full truncate text-[11px] text-ink-500">
+        <span className="max-w-full truncate text-xs text-ink-500">
           {enlace}
         </span>
       ) : null}

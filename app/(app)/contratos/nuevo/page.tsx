@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconoVolver } from "@/components/iconos";
 import { FormularioContrato } from "@/components/contratos/formulario-contrato";
+import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { listarContratos, listarEmpresas } from "@/lib/contratos-servidor";
 import { listarSupervisores } from "@/lib/admin-servidor";
 import { getRol } from "@/lib/sesion";
@@ -24,6 +25,11 @@ export default async function NuevoContratoPage() {
         <IconoVolver className="h-3.5 w-3.5" />
         Volver a contratos
       </Link>
+
+      <CabeceraPagina
+        titulo="Nuevo contrato"
+        descripcion="Registro de contrato fiscalizado"
+      />
 
       <FormularioContrato
         empresas={empresas}

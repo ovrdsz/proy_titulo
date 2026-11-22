@@ -75,7 +75,7 @@ const ACCIONES: Accion[] = [
       descripcion:
         "Describe la verificación realizada. Quedará en la constancia de cierre.",
       requiereTexto: true,
-      variant: "secondary",
+      variant: "primary",
       icono: <IconoCheck className="h-3.5 w-3.5" />,
       exito: {
         titulo: "Conformidad registrada",
@@ -88,7 +88,7 @@ const ACCIONES: Accion[] = [
       titulo: "Cerrar ticket",
       descripcion: "Puedes agregar un comentario final de cierre.",
       requiereTexto: false,
-      variant: "primary",
+      variant: "secondary",
       icono: <IconoCheckCircular className="h-3.5 w-3.5" />,
       exito: {
         titulo: "Ticket cerrado",
@@ -331,7 +331,7 @@ export function AccionesTicket({
                   {exito.titulo}
                 </h3>
                 <p
-                  className="exito-aparece mt-1 text-[12px] text-ink-500"
+                  className="exito-aparece mt-1 text-sm text-ink-500"
                   style={{ animationDelay: "140ms" }}
                 >
                   {exito.detalle}
@@ -342,7 +342,7 @@ export function AccionesTicket({
                 <h3 className="text-sm font-semibold text-ink-900">
                   {accion.titulo}
                 </h3>
-                <p className="mt-1 text-[12px] text-ink-500">
+                <p className="mt-1 text-sm text-ink-500">
                   {accion.descripcion}
                 </p>
                 <textarea
@@ -356,7 +356,7 @@ export function AccionesTicket({
                   placeholder="Escribe un comentario…"
                   className="mt-3 h-24 w-full resize-none rounded-lg border border-ink-200/80 bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-500 transition-colors focus:border-verde-500 focus:outline-none focus:ring-2 focus:ring-verde-500/25"
                 />
-                <p className="mt-1 text-right text-[10px] tabular-nums text-ink-400">
+                <p className="mt-1 text-right text-xs tabular-nums text-ink-400">
                   {texto.length} / {MAX_TEXTO_LARGO}
                 </p>
 
@@ -373,7 +373,7 @@ export function AccionesTicket({
                 {procesando ? (
                   <p
                     role="status"
-                    className="mt-2 text-[11px] font-medium text-ink-500"
+                    className="mt-2 text-xs font-medium text-ink-500"
                   >
                     Optimizando fotografías…
                   </p>
@@ -384,7 +384,7 @@ export function AccionesTicket({
                 {error ? (
                   <p
                     role="alert"
-                    className="mt-2 text-[11px] font-medium text-red-600"
+                    className="mt-2 text-xs font-medium text-red-600"
                   >
                     {error}
                   </p>

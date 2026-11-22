@@ -1,68 +1,9 @@
-import type { ComponentType } from "react";
-
-import type { EventoBitacora, TipoEvento } from "@/lib/datos";
-import {
-  IconoAlerta,
-  IconoCheckCircular,
-  IconoMensaje,
-  IconoRepetir,
-  IconoTicket,
-} from "./iconos";
+import type { EventoBitacora } from "@/lib/datos";
 import { EtiquetaEstado } from "./badges/etiqueta-estado";
 import { GaleriaFotos } from "./galeria-fotos";
 import { ListaAdjuntos } from "./adjuntos";
+import { iniciales } from "./layout/iniciales";
 import { FotoSimulada } from "./mapa-simulado";
-
-interface NodoDef {
-  clase: string;
-  Icono: ComponentType<{ className?: string }>;
-}
-
-const NODOS: Record<TipoEvento, NodoDef> = {
-  CREACION: {
-    clase: "border-azul-100 bg-azul-50 text-azul",
-    Icono: IconoTicket,
-  },
-  RESPUESTA: {
-    clase: "border-amarillo-100 bg-amarillo-50 text-amarillo",
-    Icono: IconoMensaje,
-  },
-  COMENTARIO: {
-    clase: "border-ink-200 bg-ink-50 text-ink-500",
-    Icono: IconoMensaje,
-  },
-  SOLICITUD_SUBSANACION: {
-    clase: "border-rojo-100 bg-rojo-50 text-rojo",
-    Icono: IconoRepetir,
-  },
-  CONFORMIDAD: {
-    clase: "border-verde-100 bg-verde-50 text-verde",
-    Icono: IconoCheckCircular,
-  },
-  CIERRE: {
-    clase: "border-verde-100 bg-verde-50 text-verde",
-    Icono: IconoCheckCircular,
-  },
-  REAPERTURA: {
-    clase: "border-azul-100 bg-azul-50 text-azul",
-    Icono: IconoRepetir,
-  },
-  VENCIMIENTO: {
-    clase: "border-rojo-100 bg-rojo-50 text-rojo",
-    Icono: IconoAlerta,
-  },
-};
-
-function NodoTipo({ tipo }: { tipo: TipoEvento }) {
-  const { clase, Icono } = NODOS[tipo] ?? NODOS.COMENTARIO;
-  return (
-    <span
-      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${clase}`}
-    >
-      <Icono className="h-4 w-4" />
-    </span>
-  );
-}
 
 function TarjetaEvento({
   evento,
@@ -75,6 +16,9 @@ function TarjetaEvento({
   animada?: boolean;
   resaltada?: boolean;
 }) {
+  const esComentario =
+    evento.tipo === "COMENTARIO" || evento.tipo === "CREACION";
+
   return (
     <div
       data-evento-id={evento.id}
@@ -83,19 +27,26 @@ function TarjetaEvento({
       }`}
     >
       <div className="flex flex-col items-center">
-        <NodoTipo tipo={evento.tipo} />
-        {esUltimo ? null : (
-          <div className="mt-2 w-px flex-1 bg-ink-200/70" />
-        )}
+        <span
+          aria-hidden="true"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-100 text-[10px] font-semibold tracking-wide text-ink-600 ring-1 ring-ink-200/70"
+        >
+          {iniciales(evento.autor)}
+        </span>
+        {esUltimo ? null : <div className="w-0.5 flex-1 bg-ink-100" />}
       </div>
       <div className="min-w-0 flex-1 pb-7">
-        <div className="tarjeta-evento rounded-xl border border-ink-200/70 bg-surface p-4 shadow-tarjeta">
+        <div
+          className={`tarjeta-evento rounded-xl border border-ink-200/70 p-4 shadow-tarjeta ${
+            esComentario ? "bg-ink-50/40" : "bg-surface"
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[13px] font-semibold text-ink-900">
+            <p className="text-sm font-semibold text-ink-900">
               {evento.autor}
               <span className="ml-2 font-normal text-ink-400">{evento.rol}</span>
             </p>
-            <p className="text-[11px] tabular-nums text-ink-400">
+            <p className="text-xs tabular-nums text-ink-400">
               {evento.hora} · {evento.fecha}
             </p>
           </div>
@@ -107,7 +58,7 @@ function TarjetaEvento({
             </div>
           ) : null}
           {evento.texto ? (
-            <p className="mt-2 text-[13px] leading-relaxed text-ink-700 wrap-break-word">
+            <p className="mt-2 text-sm leading-relaxed text-ink-700 wrap-break-word">
               {evento.texto}
             </p>
           ) : null}
