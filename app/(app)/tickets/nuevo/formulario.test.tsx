@@ -160,6 +160,9 @@ function completarCampos() {
   fireEvent.change(screen.getByLabelText(/Descripción de la observación/), {
     target: { value: "Fisuras longitudinales en la calzada." },
   });
+  fireEvent.change(screen.getByLabelText(/Dirección/), {
+    target: { value: "Av. Principal 1220" },
+  });
 }
 
 function archivoFoto(nombre: string, tamano = 1024) {
@@ -255,6 +258,22 @@ describe("FormularioNuevoTicket", () => {
     ).toBeDefined();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText(/creado correctamente/i)).toBeNull();
+  });
+
+  test("no permite crear el ticket sin dirección", async () => {
+    renderFormulario();
+    completarCampos();
+    await subirFoto("IMG_1034.jpg");
+    fireEvent.change(screen.getByLabelText(/Dirección/), {
+      target: { value: "   " },
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /crear ticket/i }));
+
+    expect(
+      screen.getByText("Indica la dirección del lugar observado."),
+    ).toBeDefined();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   test("lleva la vista al primer campo faltante al crear el ticket", async () => {

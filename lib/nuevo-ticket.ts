@@ -111,6 +111,9 @@ export function validarNuevoTicket(
   if (!datos.descripcion.trim()) {
     errores.descripcion = "Describe la observación detectada.";
   }
+  if (!datos.direccion.trim()) {
+    errores.direccion = "Indica la dirección del lugar observado.";
+  }
   if (fotos.length === 0) {
     errores.fotos = "Agrega al menos una fotografía de la evidencia.";
   }

@@ -846,6 +846,7 @@ export function FormularioNuevoTicket({
             <Campo
               label="Dirección"
               nombre="direccion"
+              required
               error={errores.direccion}
             >
               <CampoTexto

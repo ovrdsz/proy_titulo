@@ -71,6 +71,7 @@ interface CampoFormulario {
   ayuda?: string;
   nuloSiVacio?: boolean;
   maxLength?: number;
+  min?: number;
   extraer?: (fila: Fila) => unknown;
 }
 
@@ -321,6 +322,13 @@ function SeccionCatalogo({
             : "Este campo es obligatorio.";
       } else if (campo.tipo === "rut" && valor !== "" && !validarRut(valor)) {
         erroresCampo[campo.nombre] = "RUT inválido.";
+      } else if (
+        campo.tipo === "number" &&
+        campo.min !== undefined &&
+        !Number.isNaN(Number(valor)) &&
+        Number(valor) < campo.min
+      ) {
+        erroresCampo[campo.nombre] = `El valor mínimo es ${campo.min}.`;
       }
     }
     if (Object.keys(erroresCampo).length > 0) {
@@ -574,7 +582,7 @@ function SeccionCatalogo({
                 {errorGeneral}
               </p>
             ) : null}
-            <form onSubmit={enviar}>
+            <form onSubmit={enviar} noValidate>
               <div className="grid gap-3 sm:grid-cols-2">
                 {campos
                   .filter((campo) => !campo.soloAlta || esCreacion)
@@ -625,6 +633,7 @@ function SeccionCatalogo({
                           campo.tipo === "rut" ? "text" : (campo.tipo ?? "text")
                         }
                         maxLength={campo.maxLength}
+                        min={campo.tipo === "number" ? campo.min : undefined}
                         value={String(valores[campo.nombre] ?? "")}
                         placeholder={
                           campo.tipo === "password" && !esCreacion
@@ -1120,6 +1129,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
               label: "Días hábiles de plazo",
               tipo: "number",
               requerido: true,
+              min: 1,
             },
             { nombre: "activa", label: "Activa", tipo: "checkbox" },
           ]}

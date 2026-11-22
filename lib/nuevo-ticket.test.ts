@@ -20,7 +20,7 @@ const datosValidos: DatosNuevoTicket = {
   prioridad: "NORMAL",
   fechaHora: "2026-09-29T09:30",
   descripcion: "Fisuras longitudinales en el tramo repavimentado.",
-  direccion: "",
+  direccion: "Av. Principal 1220",
   sector: "",
   referencia: "",
   coordenadas: "",
@@ -86,6 +86,15 @@ describe("validarNuevoTicket", () => {
       "empresaRut",
       "fechaHora",
     ]);
+  });
+
+  test("exige la dirección del lugar observado", () => {
+    const errores = validarNuevoTicket(
+      { ...datosValidos, direccion: "   " },
+      [foto("a")],
+    );
+
+    expect(errores.direccion).toBe("Indica la dirección del lugar observado.");
   });
 
   test("exige al menos una fotografía", () => {

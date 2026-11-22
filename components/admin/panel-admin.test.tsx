@@ -185,6 +185,23 @@ describe("PanelAdmin", () => {
     await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
   });
 
+  test("rechaza una prioridad con plazo de 0 días", () => {
+    renderPanel();
+    irASeccion("Prioridades y plazos");
+
+    fireEvent.click(screen.getByRole("button", { name: /nueva prioridad/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Sin plazo" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Días hábiles de plazo/), {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    expect(screen.getByText("El valor mínimo es 1.")).toBeDefined();
+    expect(llamada("/api/admin/prioridades", "POST")).toBeUndefined();
+  });
+
   test("crea una empresa con el campo activo del backend", async () => {
     renderPanel();
     irASeccion("Empresas");
