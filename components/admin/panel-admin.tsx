@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ConfiguracionAvisosContrato } from "@/components/admin/configuracion-avisos-contrato";
+import { ConfiguracionAvisosTicket } from "@/components/admin/configuracion-avisos-ticket";
+import { ConfiguracionEdicionTicket } from "@/components/admin/configuracion-edicion-ticket";
 import { ConfirmarEliminacion } from "@/components/admin/confirmar-eliminacion";
 import { InterruptorFechaHora } from "@/components/admin/interruptor-fecha-hora";
 import { ModalResultado } from "@/components/admin/modal-resultado";
@@ -57,6 +59,7 @@ type TipoCampo =
   | "password"
   | "checkbox"
   | "select"
+  | "areas"
   | "rut";
 
 interface CampoFormulario {
@@ -65,6 +68,7 @@ interface CampoFormulario {
   tipo?: TipoCampo;
   requerido?: boolean;
   requeridoSi?: (valores: Fila) => boolean;
+  visibleSi?: (valores: Fila) => boolean;
   soloCreacion?: boolean;
   soloAlta?: boolean;
   opciones?: { valor: string; label: string; deshabilitada?: boolean }[];
@@ -149,7 +153,12 @@ function construirCuerpo(
   const cuerpo: Fila = { ...fijos };
   for (const campo of campos) {
     if (campo.soloAlta && !esCreacion) continue;
+    if (campo.visibleSi && !campo.visibleSi(valores)) continue;
     const bruto = valores[campo.nombre];
+    if (Array.isArray(bruto)) {
+      cuerpo[campo.nombre] = bruto.map(String);
+      continue;
+    }
     if (campo.soloCreacion && !esCreacion) {
       if (String(bruto ?? "").trim() === "") continue;
     }
@@ -295,7 +304,11 @@ function SeccionCatalogo({
       const siguientes = { ...previos };
       delete siguientes[nombre];
       for (const campo of campos) {
-        if (campo.requeridoSi && !campo.requeridoSi({ ...valores, [nombre]: valor })) {
+        const siguientesValores = { ...valores, [nombre]: valor };
+        if (
+          (campo.visibleSi && !campo.visibleSi(siguientesValores)) ||
+          (campo.requeridoSi && !campo.requeridoSi(siguientesValores))
+        ) {
           delete siguientes[campo.nombre];
         }
       }
@@ -309,12 +322,17 @@ function SeccionCatalogo({
 
     const erroresCampo: Record<string, string> = {};
     for (const campo of campos) {
-      const valor = String(valores[campo.nombre] ?? "").trim();
+      if (campo.visibleSi && !campo.visibleSi(valores)) continue;
+      const bruto = valores[campo.nombre];
+      const vacio = Array.isArray(bruto)
+        ? bruto.length === 0
+        : String(bruto ?? "").trim() === "";
+      const valor = String(bruto ?? "").trim();
       if (
         (campo.requerido ||
           campo.requeridoSi?.(valores) ||
           (campo.soloCreacion && esCreacion)) &&
-        valor === ""
+        vacio
       ) {
         erroresCampo[campo.nombre] =
           campo.soloCreacion && esCreacion
@@ -585,7 +603,11 @@ function SeccionCatalogo({
             <form onSubmit={enviar} noValidate>
               <div className="grid gap-3 sm:grid-cols-2">
                 {campos
-                  .filter((campo) => !campo.soloAlta || esCreacion)
+                  .filter(
+                    (campo) =>
+                      (!campo.soloAlta || esCreacion) &&
+                      (!campo.visibleSi || campo.visibleSi(valores)),
+                  )
                   .map((campo) => (
                   <Campo
                     key={campo.nombre}
@@ -627,6 +649,39 @@ function SeccionCatalogo({
                           }
                         />
                       </span>
+                    ) : campo.tipo === "areas" ? (
+                      <div className="grid gap-1.5 py-1">
+                        {(campo.opciones ?? []).map((opcion) => {
+                          const actuales = Array.isArray(valores[campo.nombre])
+                            ? (valores[campo.nombre] as string[])
+                            : [];
+                          return (
+                            <span
+                              key={opcion.valor}
+                              className="flex items-center gap-2 text-sm text-ink-700"
+                            >
+                              <input
+                                type="checkbox"
+                                aria-label={opcion.label}
+                                className="h-4 w-4 rounded border-ink-300"
+                                checked={actuales.includes(opcion.valor)}
+                                disabled={opcion.deshabilitada}
+                                onChange={(evento) =>
+                                  actualizar(
+                                    campo.nombre,
+                                    evento.target.checked
+                                      ? [...actuales, opcion.valor]
+                                      : actuales.filter(
+                                          (valor) => valor !== opcion.valor,
+                                        ),
+                                  )
+                                }
+                              />
+                              {opcion.label}
+                            </span>
+                          );
+                        })}
+                      </div>
                     ) : (
                       <CampoTexto
                         type={
@@ -717,15 +772,26 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
 
   const usuarios = datos.usuarios.filter((u) => u.rol === "MUNICIPAL");
   const supervisores = datos.usuarios.filter((u) => u.rol === "EMPRESA");
+  const areasDeUsuario = (usuario: (typeof usuarios)[number]) =>
+    usuario.areas?.length
+      ? usuario.areas
+      : usuario.area
+        ? [usuario.area]
+        : [];
   const pendientesArea = usuarios.filter(
-    (usuario) => usuario.cargo !== "ADMINISTRADOR" && !usuario.area?.activa,
+    (usuario) =>
+      usuario.cargo !== "ADMINISTRADOR" &&
+      usuario.cargo !== "DIRECTOR" &&
+      !areasDeUsuario(usuario).some((area) => area.activa),
   );
   const areasConAsignadas = new Map(
     datos.areas.map((area) => [area.id, area]),
   );
   for (const usuario of usuarios) {
-    if (usuario.area && !areasConAsignadas.has(usuario.area.id)) {
-      areasConAsignadas.set(usuario.area.id, usuario.area);
+    for (const area of areasDeUsuario(usuario)) {
+      if (!areasConAsignadas.has(area.id)) {
+        areasConAsignadas.set(area.id, area);
+      }
     }
   }
   const opcionesAreas = Array.from(areasConAsignadas.values()).map((area) => ({
@@ -759,6 +825,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
       nombre: "rut",
       label: "RUT",
       tipo: "rut",
+      requerido: true,
       nuloSiVacio: true,
       maxLength: MAX_RUT,
     },
@@ -770,13 +837,19 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
       opciones: CARGOS_MUNICIPALES,
     },
     {
-      nombre: "area_id",
-      label: "Área municipal",
-      tipo: "select",
-      requeridoSi: (valores) => valores.cargo !== "ADMINISTRADOR",
+      nombre: "areas_ids",
+      label: "Áreas municipales",
+      tipo: "areas",
+      visibleSi: (valores) => valores.cargo === "INSPECTOR",
+      requerido: true,
       opciones: opcionesAreas,
-      nuloSiVacio: true,
-      ayuda: "Obligatoria para directores y usuarios municipales; opcional para administradores.",
+      extraer: (fila) => {
+        const areas = (fila.areas as AreaAdmin[] | undefined) ?? [];
+        if (areas.length > 0) return areas.map((area) => String(area.id));
+        return fila.area ? [String((fila.area as AreaAdmin).id)] : [];
+      },
+      ayuda:
+        "Puedes asignar una o más áreas. Obligatoria para usuarios municipales; opcional para administradores.",
     },
     {
       nombre: "password",
@@ -949,7 +1022,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             correo: "",
             rut: "",
             cargo: "INSPECTOR",
-            area_id: "",
+            areas_ids: [],
             password: "",
             is_active: true,
           }}
@@ -957,12 +1030,26 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             nombreFila("nombre"),
             { label: "RUT", ...texto("rut") },
             {
-              label: "Área municipal",
+              label: "Áreas municipales",
               valor: (fila) => {
-                const area = fila.area as AreaAdmin | null;
-                const texto = area
-                  ? `${area.nombre}${area.activa ? "" : " (inactiva)"}`
-                  : "Sin área asignada";
+                const areas = [
+                  ...((fila.areas as AreaAdmin[] | undefined) ?? []),
+                ];
+                const heredada = fila.area as AreaAdmin | null;
+                if (heredada && !areas.some((area) => area.id === heredada.id)) {
+                  areas.push(heredada);
+                }
+                const texto =
+                  areas.length > 0
+                    ? areas
+                        .map(
+                          (area) =>
+                            `${area.nombre}${area.activa ? "" : " (inactiva)"}`,
+                        )
+                        .join(", ")
+                    : fila.cargo === "DIRECTOR" || fila.cargo === "ADMINISTRADOR"
+                      ? "No aplica"
+                      : "Sin áreas asignadas";
                 return (
                   <span className="block truncate text-sm text-ink-600" title={texto}>
                     {texto}
@@ -1178,10 +1265,12 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             Parámetros generales
           </h2>
           <p className="mb-3 mt-0.5 max-w-2xl text-sm text-ink-500">
-            Configuración global de fechas y avisos de contratos.
+            Configuración global de fechas y avisos de contratos y tickets.
           </p>
           <InterruptorFechaHora />
+          <ConfiguracionEdicionTicket />
           <ConfiguracionAvisosContrato />
+          <ConfiguracionAvisosTicket />
           <p className="text-sm text-ink-500">
             Los plazos se configuran por prioridad. El envío de correo se
             configurará junto con las notificaciones.

@@ -22,6 +22,7 @@ export interface UsuarioSesion {
   empresa: EmpresaResumen | null;
   area_id?: number | null;
   area?: { id: number; nombre: string; activa: boolean } | null;
+  areas?: { id: number; nombre: string; activa: boolean }[];
 }
 
 export interface TokensSesion {

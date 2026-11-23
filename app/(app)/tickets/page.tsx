@@ -334,26 +334,25 @@ export default async function TicketsPage({
                 : ""
           }`}
         />
-        <Tabla>
+        <Tabla fija>
           <TablaCabecera>
             <TablaFila>
               <TablaEncabezado className="w-36">Código</TablaEncabezado>
               <TablaEncabezado>Empresa</TablaEncabezado>
-              <TablaEncabezado className="w-40">Área</TablaEncabezado>
+              <TablaEncabezado className="w-36">Área</TablaEncabezado>
               <TablaEncabezado className="w-44">Estado</TablaEncabezado>
-              <TablaEncabezado className="w-32">Prioridad</TablaEncabezado>
-              <TablaEncabezado className="w-28">Creado</TablaEncabezado>
-              <TablaEncabezado className="w-44">Vencimiento</TablaEncabezado>
-              <TablaEncabezado className="w-8">
-                <span className="sr-only">Acciones</span>
+              <TablaEncabezado className="w-28">Prioridad</TablaEncabezado>
+              <TablaEncabezado className="hidden w-28 2xl:table-cell">
+                Creado
               </TablaEncabezado>
+              <TablaEncabezado className="w-52">Vencimiento</TablaEncabezado>
             </TablaFila>
           </TablaCabecera>
           <TablaCuerpo>
             {pagina.tickets.length === 0 ? (
               <TablaFila>
                 <TablaCelda
-                  colSpan={8}
+                  colSpan={7}
                   className="py-8 text-center text-sm text-ink-400"
                 >
                   No se encontraron tickets con los filtros aplicados.
@@ -379,19 +378,23 @@ export default async function TicketsPage({
                   </TablaCelda>
                   <TablaCelda
                     dataLabel="Área"
-                    className="text-sm text-ink-500"
+                    title={t.area}
+                    className="truncate text-sm text-ink-500"
                   >
                     {t.area}
                   </TablaCelda>
                   <TablaCelda dataLabel="Estado">
-                    <EtiquetaEstado estado={t.estado} />
+                    <EtiquetaEstado
+                      estado={t.estado}
+                      className="whitespace-normal"
+                    />
                   </TablaCelda>
                   <TablaCelda dataLabel="Prioridad">
                     <EtiquetaPrioridad prioridad={t.prioridad} />
                   </TablaCelda>
                   <TablaCelda
                     dataLabel="Creado"
-                    className="text-sm tabular-nums text-ink-500"
+                    className="hidden text-sm tabular-nums text-ink-500 2xl:table-cell"
                   >
                     {t.fechaCreacion}
                   </TablaCelda>
@@ -401,9 +404,6 @@ export default async function TicketsPage({
                     ) : (
                       <span className="text-sm text-ink-300">—</span>
                     )}
-                  </TablaCelda>
-                  <TablaCelda>
-                    <IconoFlechaDerecha className="h-4 w-4 text-ink-300" />
                   </TablaCelda>
                 </TablaFila>
               ))

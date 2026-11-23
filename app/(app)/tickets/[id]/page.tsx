@@ -18,7 +18,6 @@ import { AccionesTicket } from "@/components/acciones-ticket";
 import { BitacoraEnVivo } from "@/components/bitacora-en-vivo";
 import { BotonEnlaceConsulta } from "@/components/boton-enlace-consulta";
 import { ProveedorActuaciones } from "@/components/puente-actuaciones";
-import { Boton } from "@/components/ui/boton";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
 import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
@@ -135,13 +134,16 @@ export default async function TicketDetallePage({
               </div>
               {esSupervisor ? null : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <Boton
-                    variant="secondary"
-                    size="sm"
-                    icon={<IconoLapiz className="h-3.5 w-3.5" />}
-                  >
-                    Editar
-                  </Boton>
+                  {ticket.puedeEditar ? (
+                    <BotonEnlace
+                      href={`/tickets/${encodeURIComponent(ticket.codigo)}/editar`}
+                      variant="secondary"
+                      size="sm"
+                      icon={<IconoLapiz className="h-3.5 w-3.5" />}
+                    >
+                      Editar
+                    </BotonEnlace>
+                  ) : null}
                   {puedeGenerarEnlace ? (
                     <BotonEnlaceConsulta codigo={ticket.codigo} />
                   ) : null}
@@ -166,6 +168,7 @@ export default async function TicketDetallePage({
               <DatoMeta label="Número" value={`N° ${ticket.numero}`} />
               <DatoMeta label="Empresa" value={ticket.empresa} />
               <DatoMeta label="Área responsable" value={ticket.area} />
+              <DatoMeta label="Responsable municipal" value={ticket.responsable ?? ticket.creador} />
               <DatoMeta label="Respondieron por la empresa" value={(ticket.respondidoPor ?? []).map((s) => s.nombre).join(", ") || "Sin respuestas de empresa"} />
               <DatoMeta label="Creado por" value={ticket.creador} />
               <DatoMeta

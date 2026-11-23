@@ -91,6 +91,12 @@ interface SupervisorOpcion {
   empresa_rut: string;
 }
 
+interface InspectorOpcion {
+  id: number;
+  nombre: string;
+  areas: string[];
+}
+
 interface PrioridadOpcion {
   codigo: string;
   nombre: string;
@@ -103,8 +109,10 @@ interface FormularioNuevoTicketProps {
   contratos: Contrato[];
   empresas: EmpresaOpcion[];
   supervisores: SupervisorOpcion[];
+  inspectores?: InspectorOpcion[];
   areas: string[];
   areaFija?: boolean;
+  puedeAsignarResponsable?: boolean;
   prioridades: PrioridadOpcion[];
   borradorInicial?: string;
 }
@@ -138,8 +146,10 @@ export function FormularioNuevoTicket({
   contratos,
   empresas,
   supervisores,
+  inspectores = [],
   areas,
   areaFija = false,
+  puedeAsignarResponsable = false,
   prioridades,
   borradorInicial,
 }: FormularioNuevoTicketProps) {
@@ -147,6 +157,7 @@ export function FormularioNuevoTicket({
     empresaRut: "",
     contrato: "",
     area: areaFija ? (areas[0] ?? "") : "",
+    responsableId: "",
     prioridad: prioridades[0]?.codigo ?? "",
     fechaHora: "",
     descripcion: "",
@@ -192,9 +203,18 @@ export function FormularioNuevoTicket({
       return contenido.fotos;
     });
     reemplazarAdjuntos(contenido.adjuntos);
+    const areaBorrador = areaFija ? (areas[0] ?? "") : contenido.datos.area;
+    const responsableValido = inspectores.some(
+      (inspector) =>
+        String(inspector.id) === contenido.datos.responsableId &&
+        inspector.areas.includes(areaBorrador),
+    );
     setDatos({
       ...contenido.datos,
-      area: areaFija ? (areas[0] ?? "") : contenido.datos.area,
+      responsableId: responsableValido
+        ? (contenido.datos.responsableId ?? "")
+        : "",
+      area: areaBorrador,
     });
     setErrores({});
     setErroresFotos({ porId: {} });
@@ -261,6 +281,9 @@ export function FormularioNuevoTicket({
   const contratosEmpresa = contratosDeRut(contratos, datos.empresaRut);
   const contratoVigente = contratosEmpresa.find((contrato) => contrato.vigente);
   const equipoEmpresa = supervisores.filter((s) => s.empresa_rut === datos.empresaRut);
+  const inspectoresArea = inspectores.filter((inspector) =>
+    inspector.areas.includes(datos.area),
+  );
   const prioridadActual = prioridades.find(
     (prioridad) => prioridad.codigo === datos.prioridad,
   );
@@ -292,6 +315,21 @@ export function FormularioNuevoTicket({
       limpiarError("contrato");
       limpiarError("supervisorRut");
     }
+  }
+
+  function manejarCambioArea(area: string) {
+    setDatos((previos) => ({
+      ...previos,
+      area,
+      responsableId: inspectores.some(
+        (inspector) =>
+          String(inspector.id) === previos.responsableId &&
+          inspector.areas.includes(area),
+      )
+        ? previos.responsableId
+        : "",
+    }));
+    limpiarError("area");
   }
 
   function manejarArchivos(evento: ChangeEvent<HTMLInputElement>) {
@@ -707,7 +745,7 @@ export function FormularioNuevoTicket({
                   value={datos.area}
                   disabled={areaFija}
                   className={areaFija ? `${readonlyCls} !font-sans` : undefined}
-                  onChange={(evento) => actualizar("area", evento.target.value)}
+                  onChange={(evento) => manejarCambioArea(evento.target.value)}
                 >
                   <option value="">Seleccionar área…</option>
                   {areas.map((area) => (
@@ -717,6 +755,33 @@ export function FormularioNuevoTicket({
                   ))}
                 </Selector>
               </Campo>
+              {puedeAsignarResponsable ? (
+                <Campo
+                  label="Inspector responsable"
+                  nombre="responsableId"
+                  error={errores.responsableId}
+                  hint="Opcional: si no eliges a nadie, tú quedas como responsable."
+                >
+                  <Selector
+                    value={datos.responsableId ?? ""}
+                    disabled={!datos.area}
+                    onChange={(evento) =>
+                      actualizar("responsableId", evento.target.value)
+                    }
+                  >
+                    <option value="">
+                      {datos.area
+                        ? "Sin inspector: yo quedo como responsable"
+                        : "Selecciona primero el área"}
+                    </option>
+                    {inspectoresArea.map((inspector) => (
+                      <option key={inspector.id} value={String(inspector.id)}>
+                        {inspector.nombre}
+                      </option>
+                    ))}
+                  </Selector>
+                </Campo>
+              ) : null}
               <div data-campo="supervisorRut">
                 <EquipoSupervisores supervisores={equipoEmpresa} empresaSeleccionada={Boolean(datos.empresaRut)} contexto="ticket" error={errores.supervisorRut} />
               </div>

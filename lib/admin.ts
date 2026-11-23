@@ -35,6 +35,7 @@ export interface UsuarioAdmin {
   empresa: EmpresaAdmin | null;
   area_id: number | null;
   area: AreaAdmin | null;
+  areas: AreaAdmin[];
   is_active: boolean;
 }
 

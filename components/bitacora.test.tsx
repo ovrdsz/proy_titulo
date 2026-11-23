@@ -87,6 +87,26 @@ describe("Bitacora", () => {
     expect(screen.getByText("→")).toBeDefined();
   });
 
+  test("no muestra una transición cuando el estado no cambió", () => {
+    render(
+      <Bitacora
+        eventos={[
+          {
+            ...eventoRespuesta,
+            id: 2,
+            tipo: "COMENTARIO",
+            galeria: undefined,
+            estadoDesde: "SUBSANADO_CONFORME",
+            estadoHasta: "SUBSANADO_CONFORME",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByText("SUBSANADO CONFORME")).toBeNull();
+    expect(screen.queryByText("→")).toBeNull();
+  });
+
   test("usa fotografías simuladas cuando no hay galería", () => {
     render(
       <Bitacora

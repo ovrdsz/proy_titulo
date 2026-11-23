@@ -365,28 +365,23 @@ describe("RegistroActuacion", () => {
     );
   });
 
-  test("el supervisor solo comenta cuando el ticket está subsanado conforme", async () => {
-    fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
+  test("no permite registrar actuaciones cuando el ticket está subsanado conforme", () => {
+    for (const rol of ["empresa", "municipal"] as const) {
+      const { unmount } = render(
+        <RegistroActuacion
+          codigo="FIS-2026-0147"
+          rol={rol}
+          estado="SUBSANADO_CONFORME"
+          nombre={rol === "empresa" ? "Patricia Muñoz" : "Carolina Vega"}
+        />,
+      );
 
-    render(
-      <RegistroActuacion
-        codigo="FIS-2026-0147"
-        rol="empresa"
-        estado="SUBSANADO_CONFORME"
-        nombre="Patricia Muñoz"
-      />,
-    );
-
-    expect(screen.queryByLabelText("Tipo de actuación")).toBeNull();
-    completar("Comentario final.");
-    fireEvent.click(
-      screen.getByRole("button", { name: /registrar en bitácora/i }),
-    );
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect((fetchMock.mock.calls[0][1].body as FormData).get("tipo")).toBe(
-      "COMENTARIO",
-    );
+      expect(
+        screen.queryByRole("button", { name: /registrar en bitácora/i }),
+      ).toBeNull();
+      unmount();
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   test("sin facultad no muestra el formulario", () => {

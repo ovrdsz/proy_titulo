@@ -95,6 +95,7 @@ export interface TicketDTO {
   contrato_detalle?: ContratoDTO | null;
   area: string;
   supervisor: UsuarioResumenDTO;
+  responsable?: UsuarioResumenDTO | null;
   supervisores_empresa?: SupervisorEmpresa[];
   respondido_por?: UsuarioResumenDTO[];
   fecha_observacion: string;
@@ -112,6 +113,7 @@ export interface TicketDTO {
   adjuntos?: AdjuntoTicketDTO[];
   actuaciones?: ActuacionDTO[];
   puede_participar?: boolean;
+  puede_editar?: boolean;
   acciones_permitidas?: string[];
 }
 
@@ -126,7 +128,10 @@ export interface TicketConFotos extends Ticket {
   supervisoresEmpresa?: SupervisorEmpresa[];
   respondidoPor?: UsuarioResumenDTO[];
   puedeParticipar?: boolean;
+  puedeEditar?: boolean;
   accionesPermitidas?: string[];
+  empresaRut?: string;
+  fechaObservacion?: string;
   fotos?: FotoTicket[];
   adjuntos?: AdjuntoTicket[];
   actuaciones?: EventoBitacora[];
@@ -362,8 +367,13 @@ export function mapearTicket(
     respondidoPor: dto.respondido_por ?? [],
     creador: dto.creador.nombre,
     creadorId: dto.creador.id,
+    responsable: dto.responsable?.nombre ?? dto.creador.nombre,
+    responsableId: dto.responsable?.id ?? dto.creador.id,
     puedeParticipar: dto.puede_participar ?? false,
+    puedeEditar: dto.puede_editar ?? false,
     accionesPermitidas: dto.acciones_permitidas ?? [],
+    empresaRut: dto.empresa.rut,
+    fechaObservacion: dto.fecha_observacion,
     estado: dto.estado,
     prioridad: dto.prioridad,
     fechaCreacion: formatearFecha(dto.fecha_creacion),
@@ -647,6 +657,7 @@ const RESUMENES_TIPO: Record<TipoEvento, string> = {
   CONFORMIDAD: "Se otorgó conformidad",
   CIERRE: "Ticket cerrado",
   REAPERTURA: "Ticket reabierto",
+  EDICION: "Ticket editado",
   VENCIMIENTO: "Plazo vencido",
 };
 

@@ -101,7 +101,14 @@ afterEach(() => {
   });
 });
 
-function renderFormulario(opciones: { puedeModificarFecha?: boolean; areaFija?: boolean; sinSupervisores?: boolean } = {}) {
+function renderFormulario(
+  opciones: {
+    puedeModificarFecha?: boolean;
+    areaFija?: boolean;
+    sinSupervisores?: boolean;
+    puedeAsignarResponsable?: boolean;
+  } = {},
+) {
   render(
     <FormularioNuevoTicket
       creador="Carolina Vega"
@@ -114,6 +121,15 @@ function renderFormulario(opciones: { puedeModificarFecha?: boolean; areaFija?: 
         { rut: "78.456.789-3", nombre: "Pavimentos Urbanos Ltda." },
         { rut: "79.321.654-8", nombre: "Mantención Vial del Centro Ltda." },
       ]}
+      puedeAsignarResponsable={opciones.puedeAsignarResponsable}
+      inspectores={
+        opciones.puedeAsignarResponsable
+          ? [
+              { id: 7, nombre: "Ana Inspectora", areas: ["Obras Municipales"] },
+              { id: 8, nombre: "Luis Inspector", areas: ["Medio Ambiente"] },
+            ]
+          : []
+      }
       supervisores={opciones.sinSupervisores ? [] : [
         {
           id: 1,
@@ -230,6 +246,18 @@ describe("FormularioNuevoTicket", () => {
     expect(area.disabled).toBe(false);
     elegirOpcion(/Área responsable/, "Medio Ambiente");
     expect(area.dataset.value).toBe("Medio Ambiente");
+  });
+
+  test("admin elige inspector del área sin autoselección", () => {
+    renderFormulario({ puedeAsignarResponsable: true });
+    elegirOpcion(/Área responsable/, "Obras Municipales");
+    const responsable = screen.getByLabelText(
+      /Inspector responsable/,
+    ) as HTMLButtonElement;
+    expect(responsable.dataset.value).toBe("");
+    elegirOpcion(/Inspector responsable/, "Ana Inspectora");
+    expect(responsable.dataset.value).toBe("7");
+    expect(screen.queryByRole("option", { name: "Luis Inspector" })).toBeNull();
   });
 
   test("muestra las fotografías antes que los datos del ticket", () => {

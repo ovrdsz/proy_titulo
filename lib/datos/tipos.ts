@@ -21,6 +21,8 @@ export interface Ticket {
   area: string;
   supervisor: string;
   creador: string;
+  responsable?: string;
+  responsableId?: number;
   estado: TicketEstado;
   prioridad: string;
   fechaCreacion: string;
@@ -46,6 +48,7 @@ export type TipoEvento =
   | "CONFORMIDAD"
   | "CIERRE"
   | "REAPERTURA"
+  | "EDICION"
   | "VENCIMIENTO";
 
 export interface FotoTicket {

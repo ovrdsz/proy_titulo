@@ -50,7 +50,9 @@ function TarjetaEvento({
               {evento.hora} · {evento.fecha}
             </p>
           </div>
-          {evento.estadoDesde && evento.estadoHasta ? (
+          {evento.estadoDesde &&
+          evento.estadoHasta &&
+          evento.estadoDesde !== evento.estadoHasta ? (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <EtiquetaEstado estado={evento.estadoDesde} />
               <span className="text-ink-300">→</span>

@@ -9,6 +9,7 @@ export type TipoNotificacion =
   | "CONFORMIDAD"
   | "CIERRE"
   | "REAPERTURA"
+  | "EDICION"
   | "VENCIMIENTO"
   | "ACTUALIZACION_CONTRATO"
   | "POR_VENCER_CONTRATO"
@@ -56,6 +57,7 @@ export const PUNTO_NOTIFICACION: Record<TipoNotificacion, string> = {
   CONFORMIDAD: "bg-verde",
   CIERRE: "bg-verde",
   REAPERTURA: "bg-azul",
+  EDICION: "bg-azul",
   VENCIMIENTO: "bg-rojo",
   ACTUALIZACION_CONTRATO: "bg-azul",
   POR_VENCER_CONTRATO: "bg-amarillo",
@@ -70,6 +72,7 @@ export const TITULO_NOTIFICACION: Record<TipoNotificacion, string> = {
   CONFORMIDAD: "Conformidad declarada",
   CIERRE: "Ticket cerrado",
   REAPERTURA: "Ticket reabierto",
+  EDICION: "Ticket editado",
   VENCIMIENTO: "Plazo vencido",
   ACTUALIZACION_CONTRATO: "Contrato actualizado",
   POR_VENCER_CONTRATO: "Contrato por vencer",

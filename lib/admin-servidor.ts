@@ -49,6 +49,16 @@ export async function listarSupervisores(): Promise<Supervisor[]> {
   return listar<Supervisor>("/api/auth/supervisores/");
 }
 
+export interface Inspector {
+  id: number;
+  nombre: string;
+  areas: string[];
+}
+
+export async function listarInspectores(): Promise<Inspector[]> {
+  return listar<Inspector>("/api/auth/inspectores/");
+}
+
 export async function listarSupervisoresRespuesta(): Promise<{ id: number; nombre: string; rut: string | null }[]> {
   return listar("/api/supervisores-respuesta/");
 }

@@ -727,7 +727,8 @@ body {
     grid-column: 1;
   }
 
-  .tabla-admin tbody td:last-child {
+  /* Solo una celda sin etiqueta ni colspan es la de acciones. */
+  .tabla-admin tbody td:last-child:not([data-label]):not([colspan]) {
     grid-row: 1;
     grid-column: 2;
     justify-self: end;

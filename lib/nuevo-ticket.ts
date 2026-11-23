@@ -24,6 +24,7 @@ export interface DatosNuevoTicket {
   contrato: string;
   area: string;
   supervisorRut?: string;
+  responsableId?: string;
   prioridad: string;
   fechaHora: string;
   descripcion: string;
@@ -43,6 +44,7 @@ const CLAVES_BACKEND: Record<string, CampoNuevoTicket> = {
   supervisor_rut: "supervisorRut",
   contrato: "contrato",
   area: "area",
+  responsable_id: "responsableId",
   prioridad: "prioridad",
   fecha_observacion: "fechaHora",
   descripcion: "descripcion",
@@ -141,6 +143,9 @@ export function construirCuerpoTicket(
   cuerpo.set("empresa_rut", datos.empresaRut);
   cuerpo.set("contrato", datos.contrato);
   cuerpo.set("area", datos.area);
+  if (datos.responsableId) {
+    cuerpo.set("responsable_id", datos.responsableId);
+  }
   cuerpo.set("prioridad", datos.prioridad);
   cuerpo.set("fecha_observacion", datos.fechaHora);
   cuerpo.set("descripcion", datos.descripcion);

@@ -119,6 +119,7 @@ describe("PUNTO_NOTIFICACION", () => {
       "COMENTARIO",
       "CONFORMIDAD",
       "CREACION",
+      "EDICION",
       "POR_VENCER_CONTRATO",
       "REAPERTURA",
       "RESPUESTA",

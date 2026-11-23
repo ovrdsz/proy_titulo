@@ -25,7 +25,11 @@ import {
   type ContextoEnvio,
 } from "@/lib/errores-envio";
 import { MAX_TEXTO_LARGO } from "@/lib/limites";
-import { mapearActuacion, type ActuacionDTO } from "@/lib/tickets";
+import {
+  ESTADOS_CERRADOS,
+  mapearActuacion,
+  type ActuacionDTO,
+} from "@/lib/tickets";
 
 const CONTEXTO_ACTUACION: ContextoEnvio = {
   registro: "los datos",
@@ -84,10 +88,10 @@ export function RegistroActuacion({
 
   const esEmpresa = rol === "empresa";
   const puedeResponder = ESTADOS_RESPUESTA.includes(estado);
-  // El supervisor asignado puede comentar mientras el ticket no esté cerrado;
-  // responder solo en los estados que admiten respuesta.
+  // Conformado o cerrado, la única salida es la reapertura autorizada.
+  const admiteActuaciones = !ESTADOS_CERRADOS.includes(estado);
   const tipo = esEmpresa && puedeResponder ? tipoEmpresa : "COMENTARIO";
-  if (!puedeRegistrar || estado === "CERRADO") return null;
+  if (!puedeRegistrar || !admiteActuaciones) return null;
 
   async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();

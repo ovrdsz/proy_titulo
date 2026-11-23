@@ -5,6 +5,7 @@ import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import {
   listarAreas,
+  listarInspectores,
   listarPrioridades,
   listarSupervisores,
 } from "@/lib/admin-servidor";
@@ -25,16 +26,22 @@ export default async function NuevoTicketPage({
   if (usuario.rol === "EMPRESA") redirect("/tickets");
   const esAdmin =
     usuario.rol === "MUNICIPAL" && usuario.cargo === "ADMINISTRADOR";
+  const puedeElegirArea =
+    esAdmin ||
+    (usuario.rol === "MUNICIPAL" && usuario.cargo === "DIRECTOR");
   const configuracion = esAdmin ? await obtenerConfiguracion() : null;
 
-  const [contratos, empresas, supervisores, areas, prioridades] =
+  const [contratos, empresas, supervisores, areas, prioridades, inspectores] =
     await Promise.all([
       listarContratos(),
       listarEmpresas(),
       listarSupervisores(),
       listarAreas(),
       listarPrioridades(),
+      puedeElegirArea ? listarInspectores() : Promise.resolve([]),
     ]);
+  const areasDisponibles = areas.filter((area) => area.activa);
+  const areaFija = !puedeElegirArea && areasDisponibles.length === 1;
 
   return (
     <>
@@ -51,7 +58,7 @@ export default async function NuevoTicketPage({
         descripcion="Formulario de creación de observación"
       />
 
-      {areas.length === 0 ? (
+      {areasDisponibles.length === 0 ? (
         <Tarjeta className="max-w-xl p-6">
           <p className="text-sm font-semibold text-ink-900">No tienes un área municipal activa disponible</p>
           <p className="mt-1 text-sm text-ink-500">Solicita al administrador que revise tu asignación de área antes de crear tickets.</p>
@@ -63,8 +70,10 @@ export default async function NuevoTicketPage({
           contratos={contratos}
           empresas={empresas}
           supervisores={supervisores}
-          areas={areas.filter((area) => area.activa).map((area) => area.nombre)}
-          areaFija={!esAdmin}
+          inspectores={inspectores}
+          areas={areasDisponibles.map((area) => area.nombre)}
+          areaFija={areaFija}
+          puedeAsignarResponsable={puedeElegirArea}
           prioridades={prioridades
             .filter((prioridad) => prioridad.activa)
             .map((prioridad) => ({

@@ -42,6 +42,7 @@ const DATOS: DatosAdmin = {
       empresa: null,
       area_id: 1,
       area: { id: 1, nombre: "Obras Municipales", activa: true },
+      areas: [{ id: 1, nombre: "Obras Municipales", activa: true }],
       is_active: true,
     },
     {
@@ -54,6 +55,7 @@ const DATOS: DatosAdmin = {
       empresa: EMPRESA,
       area_id: null,
       area: null,
+      areas: [],
       is_active: true,
     },
   ],
@@ -137,6 +139,19 @@ describe("PanelAdmin", () => {
     expect(areas.hidden).toBe(false);
     const enlace = within(navegacion).getByRole("link", { name: "Áreas" });
     expect(enlace.getAttribute("aria-current")).toBe("location");
+  });
+
+  test("muestra la configuración de avisos de tickets y contratos", async () => {
+    renderPanel();
+    irASeccion("Parámetros generales");
+
+    expect(
+      await screen.findByText("Avisos de vencimiento de tickets"),
+    ).toBeDefined();
+    expect(screen.getByText("Avisos de vencimiento de contratos")).toBeDefined();
+    expect(
+      screen.getByRole("checkbox", { name: /repetir los avisos mientras/i }),
+    ).toBeDefined();
   });
 
   test("abre la sección indicada en la URL", () => {
@@ -316,7 +331,7 @@ describe("PanelAdmin", () => {
     fireEvent.click(
       screen.getByRole("button", { name: /nuevo supervisor/i }),
     );
-    expect(screen.queryByLabelText(/^Área municipal/)).toBeNull();
+    expect(screen.queryByLabelText(/^Áreas municipales/)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Nombre/), {
       target: { value: "Carlos Herrera" },
     });
@@ -358,7 +373,12 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^Correo/), {
       target: { value: "nueva@muni.cl" },
     });
-    elegirOpcion(/^Área municipal/, "Obras Municipales");
+    fireEvent.change(screen.getByLabelText(/^RUT/), {
+      target: { value: "12.345.678-5" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Obras Municipales" }),
+    );
     fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
       target: { value: "password123" },
     });
@@ -367,11 +387,93 @@ describe("PanelAdmin", () => {
     await vi.waitFor(() => expect(llamada("/api/admin/usuarios", "POST")).toBeTruthy());
     const [, init] = llamada("/api/admin/usuarios", "POST")!;
     expect(JSON.parse(String(init?.body))).toMatchObject({
-      rol: "MUNICIPAL", cargo: "INSPECTOR", area_id: "1",
+      rol: "MUNICIPAL", cargo: "INSPECTOR", areas_ids: ["1"],
     });
   });
 
-  test.each(["INSPECTOR", "DIRECTOR"])("exige área para %s", (cargo) => {
+  test("permite asignar más de un área a un inspector", async () => {
+    render(
+      <PanelAdmin
+        datos={{
+          ...DATOS,
+          areas: [
+            ...DATOS.areas,
+            { id: 2, nombre: "Tránsito", activa: true },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Inspectora nueva" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo/), {
+      target: { value: "nueva@muni.cl" },
+    });
+    fireEvent.change(screen.getByLabelText(/^RUT/), {
+      target: { value: "12.345.678-5" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Obras Municipales" }),
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tránsito" }));
+    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() =>
+      expect(llamada("/api/admin/usuarios", "POST")).toBeTruthy(),
+    );
+    const [, init] = llamada("/api/admin/usuarios", "POST")!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      areas_ids: ["1", "2"],
+    });
+  });
+
+  test("exige RUT al crear un usuario municipal", () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Inspectora nueva" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo/), {
+      target: { value: "nueva@muni.cl" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Obras Municipales" }),
+    );
+    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    expect(screen.getByText("Este campo es obligatorio.")).toBeDefined();
+    expect(llamada("/api/admin/usuarios", "POST")).toBeUndefined();
+  });
+
+  test("exige RUT al editar un usuario municipal antiguo sin uno", async () => {
+    render(<PanelAdmin datos={{
+      ...DATOS,
+      usuarios: [{ ...DATOS.usuarios[0], rut: null }, DATOS.usuarios[1]],
+    }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    expect(screen.getByText("Este campo es obligatorio.")).toBeDefined();
+    expect(llamada("/api/admin/usuarios/1", "PATCH")).toBeUndefined();
+
+    fireEvent.change(screen.getByLabelText(/^RUT/), {
+      target: { value: "12.345.678-5" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() => expect(llamada("/api/admin/usuarios/1", "PATCH")).toBeTruthy());
+    const [, init] = llamada("/api/admin/usuarios/1", "PATCH")!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({ rut: "12.345.678-5" });
+  });
+
+  test("exige área a inspectores", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
     fireEvent.change(screen.getByLabelText(/^Nombre/), {
@@ -380,7 +482,10 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^Correo/), {
       target: { value: "nuevo@muni.cl" },
     });
-    elegirOpcion(/^Cargo/, ETIQUETA_CARGO[cargo]);
+    fireEvent.change(screen.getByLabelText(/^RUT/), {
+      target: { value: "12.345.678-5" },
+    });
+    elegirOpcion(/^Cargo/, ETIQUETA_CARGO.INSPECTOR);
     fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
       target: { value: "password123" },
     });
@@ -388,6 +493,38 @@ describe("PanelAdmin", () => {
 
     expect(screen.getByText("Este campo es obligatorio.")).toBeDefined();
     expect(llamada("/api/admin/usuarios", "POST")).toBeUndefined();
+  });
+
+  test("permite crear un director sin área", async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Directora" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo/), {
+      target: { value: "directora@muni.cl" },
+    });
+    fireEvent.change(screen.getByLabelText(/^RUT/), {
+      target: { value: "12.345.678-5" },
+    });
+    elegirOpcion(/^Cargo/, ETIQUETA_CARGO.DIRECTOR);
+    expect(screen.queryByLabelText(/^Áreas municipales/)).toBeNull();
+    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() => expect(llamada("/api/admin/usuarios", "POST")).toBeTruthy());
+    const [, init] = llamada("/api/admin/usuarios", "POST")!;
+    expect(JSON.parse(String(init?.body))).toEqual({
+      rol: "MUNICIPAL",
+      cargo: "DIRECTOR",
+      nombre: "Directora",
+      correo: "directora@muni.cl",
+      rut: "12.345.678-5",
+      password: "password123",
+      is_active: true,
+    });
   });
 
   test("permite crear un administrador sin área", async () => {
@@ -399,7 +536,11 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^Correo/), {
       target: { value: "admin@muni.cl" },
     });
+    fireEvent.change(screen.getByLabelText(/^RUT/), {
+      target: { value: "12.345.678-5" },
+    });
     elegirOpcion(/^Cargo/, "Administrador");
+    expect(screen.queryByLabelText(/^Áreas municipales/)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
       target: { value: "password123" },
     });
@@ -407,25 +548,36 @@ describe("PanelAdmin", () => {
 
     await vi.waitFor(() => expect(llamada("/api/admin/usuarios", "POST")).toBeTruthy());
     const [, init] = llamada("/api/admin/usuarios", "POST")!;
-    expect(JSON.parse(String(init?.body))).toMatchObject({
-      cargo: "ADMINISTRADOR", area_id: null,
+    expect(JSON.parse(String(init?.body))).toEqual({
+      rol: "MUNICIPAL",
+      cargo: "ADMINISTRADOR",
+      nombre: "Administrador",
+      correo: "admin@muni.cl",
+      rut: "12.345.678-5",
+      password: "password123",
+      is_active: true,
     });
   });
 
   test("identifica cuentas pendientes y permite asignarles un área", async () => {
     render(<PanelAdmin datos={{
       ...DATOS,
-      usuarios: [{ ...DATOS.usuarios[0], area_id: null, area: null }, DATOS.usuarios[1]],
+      usuarios: [
+        { ...DATOS.usuarios[0], area_id: null, area: null, areas: [] },
+        DATOS.usuarios[1],
+      ],
     }} />);
     expect(screen.getByText(/1 usuario municipal pendiente/)).toBeDefined();
-    expect(screen.getByText("Sin área asignada")).toBeDefined();
+    expect(screen.getByText("Sin áreas asignadas")).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
-    elegirOpcion(/^Área municipal/, "Obras Municipales");
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Obras Municipales" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
 
     await vi.waitFor(() => expect(llamada("/api/admin/usuarios/1", "PATCH")).toBeTruthy());
     const [, init] = llamada("/api/admin/usuarios/1", "PATCH")!;
-    expect(JSON.parse(String(init?.body))).toMatchObject({ area_id: "1" });
+    expect(JSON.parse(String(init?.body))).toMatchObject({ areas_ids: ["1"] });
     expect(JSON.parse(String(init?.body))).not.toHaveProperty("password");
   });
 
@@ -435,19 +587,20 @@ describe("PanelAdmin", () => {
       usuarios: [{
         ...DATOS.usuarios[0], area_id: 2,
         area: { id: 2, nombre: "Unidad antigua", activa: false },
+        areas: [{ id: 2, nombre: "Unidad antigua", activa: false }],
       }],
     }} />);
     expect(screen.getByText(/1 usuario municipal pendiente/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Editar Usuarios internos" }));
 
-    const area = screen.getByLabelText(/^Área municipal/) as HTMLButtonElement;
-    expect(area.dataset.value).toBe("2");
-    fireEvent.click(area);
-    const opcion = screen.getByRole("option", {
+    const opcion = screen.getByRole("checkbox", {
       name: "Unidad antigua (inactiva)",
-    }) as HTMLButtonElement;
+    }) as HTMLInputElement;
+    expect(opcion.checked).toBe(true);
     expect(opcion.disabled).toBe(true);
-    expect(screen.getByRole("option", { name: "Obras Municipales" })).toBeDefined();
+    expect(
+      screen.getByRole("checkbox", { name: "Obras Municipales" }),
+    ).toBeDefined();
   });
 
   test("anima el cierre y desmonta el formulario al terminar", () => {
