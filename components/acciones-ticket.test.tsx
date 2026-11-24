@@ -292,6 +292,103 @@ describe("AccionesTicket", () => {
     expect(screen.getByText("Ticket reabierto")).toBeDefined();
   });
 
+  test("avisa cuándo hay un formulario abierto", async () => {
+    vi.useFakeTimers();
+    try {
+      const onPanelAbierto = vi.fn();
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          accionesPermitidas={["CONFORMIDAD"]}
+          puedeParticipar
+          onPanelAbierto={onPanelAbierto}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /dar conformidad/i }),
+      );
+      expect(onPanelAbierto).toHaveBeenLastCalledWith(true);
+
+      fireEvent.click(screen.getByRole("button", { name: /cancelar/i }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(800);
+      });
+
+      expect(onPanelAbierto).toHaveBeenLastCalledWith(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("avisa cuando la acción terminó con éxito", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock.mockResolvedValue({
+        status: 201,
+        ok: true,
+        json: async () => actuacion(7),
+      });
+      const onAccionCompletada = vi.fn();
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          accionesPermitidas={["CONFORMIDAD"]}
+          puedeParticipar
+          onAccionCompletada={onAccionCompletada}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /dar conformidad/i }),
+      );
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Verificado." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByText("Conformidad registrada")).toBeDefined();
+      expect(onAccionCompletada).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(3_100);
+      });
+      expect(onAccionCompletada).toHaveBeenCalledWith("CONFORMIDAD");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("no avisa una acción cancelada", async () => {
+    vi.useFakeTimers();
+    try {
+      const onAccionCompletada = vi.fn();
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          accionesPermitidas={["CONFORMIDAD"]}
+          puedeParticipar
+          onAccionCompletada={onAccionCompletada}
+        />,
+      );
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /dar conformidad/i }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: /cancelar/i }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(800);
+      });
+
+      expect(onAccionCompletada).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test("mantiene la confirmación durante la animación de cierre", async () => {
     vi.useFakeTimers();
     try {
@@ -494,5 +591,116 @@ describe("AccionesTicket", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("AccionesTicket postergación", () => {
+  test("un ticket vencido exige indicar el nuevo plazo antes de enviar", async () => {
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["SOLICITUD_SUBSANACION"]}
+        puedeParticipar
+        vencido
+        diasMaximosPostergacion={10}
+        fechaVencimiento="10-11-2026"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Comentario"), {
+      target: { value: "Falta reponer la señalética." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    expect(
+      await screen.findByText(
+        "Indica un plazo entre 1 y 10 días hábiles.",
+      ),
+    ).toBeDefined();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("envía los días del nuevo plazo cuando el ticket está vencido", async () => {
+    fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["SOLICITUD_SUBSANACION"]}
+        puedeParticipar
+        vencido
+        diasMaximosPostergacion={10}
+        fechaVencimiento="10-11-2026"
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Comentario"), {
+      target: { value: "Falta reponer la señalética." },
+    });
+    fireEvent.change(screen.getByLabelText(/días hábiles/i), {
+      target: { value: "3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const cuerpo = fetchMock.mock.calls[0][1].body as FormData;
+    expect(cuerpo.get("tipo")).toBe("SOLICITUD_SUBSANACION");
+    expect(cuerpo.get("dias_postergacion")).toBe("3");
+  });
+
+  test("sin vencimiento el plazo es opcional", async () => {
+    fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["SOLICITUD_SUBSANACION"]}
+        puedeParticipar
+        diasMaximosPostergacion={10}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Comentario"), {
+      target: { value: "Falta documentación." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const cuerpo = fetchMock.mock.calls[0][1].body as FormData;
+    expect(cuerpo.get("dias_postergacion")).toBeNull();
+  });
+
+  test("permite activar el nuevo plazo cuando el ticket no está vencido", async () => {
+    fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["SOLICITUD_SUBSANACION"]}
+        puedeParticipar
+        diasMaximosPostergacion={10}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Comentario"), {
+      target: { value: "Falta documentación." },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: /agregar nuevo plazo/i }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    const cuerpo = fetchMock.mock.calls[0][1].body as FormData;
+    expect(cuerpo.get("dias_postergacion")).toBe("1");
   });
 });

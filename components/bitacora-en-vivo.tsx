@@ -10,6 +10,7 @@ import {
   type OpcionesRegistro,
 } from "./puente-actuaciones";
 import { RegistroActuacion } from "./registro-actuacion";
+import { RevisionEvidencia } from "./revision-evidencia";
 
 const INTERVALO_SONDEO_MS = 5_000;
 
@@ -20,6 +21,12 @@ interface BitacoraEnVivoProps {
   estado: TicketEstado;
   nombre: string;
   puedeRegistrar?: boolean;
+  puedeRevisarEvidencia?: boolean;
+  accionesPermitidas?: string[];
+  puedeParticipar?: boolean;
+  vencido?: boolean;
+  diasMaximosPostergacion?: number;
+  fechaVencimiento?: string;
 }
 
 export function BitacoraEnVivo({
@@ -29,8 +36,15 @@ export function BitacoraEnVivo({
   estado,
   nombre,
   puedeRegistrar = true,
+  puedeRevisarEvidencia = false,
+  accionesPermitidas = [],
+  puedeParticipar = false,
+  vencido = false,
+  diasMaximosPostergacion = 1,
+  fechaVencimiento,
 }: BitacoraEnVivoProps) {
   const [eventos, setEventos] = useState<EventoBitacora[]>(eventosIniciales);
+  const [evidencia, setEvidencia] = useState<EventoBitacora | null>(null);
   const [animados, setAnimados] = useState<ReadonlySet<number>>(new Set());
   const [destacados, setDestacados] = useState<ReadonlySet<number>>(new Set());
   const router = useRouter();
@@ -95,8 +109,11 @@ export function BitacoraEnVivo({
       destacar(evento.id);
       setEventos(refEventos.current);
       setAnimados(refAnimados.current);
+      // Una respuesta cambia el estado del ticket: refresca al instante para
+      // que la opción de responder desaparezca sin esperar al sondeo.
+      if (evento.tipo === "RESPUESTA") router.refresh();
     },
-    [destacar],
+    [destacar, router],
   );
 
   // El panel de acciones del ticket entrega aquí el evento que creó.
@@ -183,7 +200,29 @@ export function BitacoraEnVivo({
 
   return (
     <div ref={refContenedor}>
-      <Bitacora eventos={eventos} nuevos={animados} destacados={destacados} />
+      <Bitacora
+        eventos={eventos}
+        nuevos={animados}
+        destacados={destacados}
+        onRevisarEvidencia={
+          puedeRevisarEvidencia ? setEvidencia : undefined
+        }
+        codigo={codigo}
+        accionesPermitidas={accionesPermitidas}
+        puedeParticipar={puedeParticipar}
+      />
+      {evidencia ? (
+        <RevisionEvidencia
+          codigo={codigo}
+          evento={evidencia}
+          accionesPermitidas={accionesPermitidas}
+          puedeParticipar={puedeParticipar}
+          vencido={vencido}
+          diasMaximosPostergacion={diasMaximosPostergacion}
+          fechaVencimiento={fechaVencimiento}
+          onCerrar={() => setEvidencia(null)}
+        />
+      ) : null}
       <RegistroActuacion
         codigo={codigo}
         rol={rol}

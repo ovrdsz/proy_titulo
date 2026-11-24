@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import { IconoEnviar } from "@/components/iconos";
 import {
@@ -16,7 +16,8 @@ import {
 } from "@/components/adjuntos";
 import { iniciales } from "@/components/layout/iniciales";
 import { Boton } from "@/components/ui/boton";
-import { Selector } from "@/components/ui/selector";
+import { Dialogo } from "@/components/ui/dialogo";
+import { InsigniaExito } from "@/components/ui/insignia-exito";
 import type { EventoBitacora, TicketEstado } from "@/lib/datos";
 import {
   erroresDeArchivos,
@@ -38,7 +39,6 @@ const CONTEXTO_ACTUACION: ContextoEnvio = {
 
 const ESTADOS_RESPUESTA: TicketEstado[] = [
   "ABIERTO",
-  "RESPONDIDO",
   "REQUIERE_NUEVA_SUBSANACION",
   "VENCIDO",
 ];
@@ -61,9 +61,9 @@ export function RegistroActuacion({
   onEnviado,
 }: RegistroActuacionProps) {
   const [texto, setTexto] = useState("");
-  const [tipoEmpresa, setTipoEmpresa] = useState<"RESPUESTA" | "COMENTARIO">(
-    "RESPUESTA",
-  );
+  const [comoRespuesta, setComoRespuesta] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
+  const [exitoRespuesta, setExitoRespuesta] = useState(false);
   const {
     fotos,
     avisoFotos,
@@ -86,23 +86,22 @@ export function RegistroActuacion({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!exitoRespuesta) return;
+    const id = window.setTimeout(() => setExitoRespuesta(false), 2_200);
+    return () => window.clearTimeout(id);
+  }, [exitoRespuesta]);
+
   const esEmpresa = rol === "empresa";
   const puedeResponder = ESTADOS_RESPUESTA.includes(estado);
   // Conformado o cerrado, la única salida es la reapertura autorizada.
   const admiteActuaciones = !ESTADOS_CERRADOS.includes(estado);
-  const tipo = esEmpresa && puedeResponder ? tipoEmpresa : "COMENTARIO";
+  const permiteElegirTipo = esEmpresa && puedeResponder;
+  const tipo = permiteElegirTipo && comoRespuesta ? "RESPUESTA" : "COMENTARIO";
   if (!puedeRegistrar || !admiteActuaciones) return null;
 
-  async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
+  async function enviar() {
     if (enviando || procesando) return;
-
-    if (!texto.trim() && fotos.length === 0 && adjuntos.length === 0) {
-      setError(
-        "Escribe un comentario o adjunta una fotografía o un antecedente.",
-      );
-      return;
-    }
 
     setEnviando(true);
     setError(null);
@@ -127,6 +126,8 @@ export function RegistroActuacion({
 
       if (respuesta.status === 201) {
         setTexto("");
+        setComoRespuesta(false);
+        if (tipo === "RESPUESTA") setExitoRespuesta(true);
         limpiar();
         limpiarAntecedentes();
         const creada = (await respuesta.json().catch(() => null)) as
@@ -170,6 +171,25 @@ export function RegistroActuacion({
     }
   }
 
+  function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (enviando || procesando) return;
+
+    if (!texto.trim() && fotos.length === 0 && adjuntos.length === 0) {
+      setError(
+        "Escribe un comentario o adjunta una fotografía o un antecedente.",
+      );
+      return;
+    }
+
+    if (tipo === "RESPUESTA") {
+      setConfirmando(true);
+      return;
+    }
+
+    void enviar();
+  }
+
   return (
     <form
       onSubmit={manejarEnvio}
@@ -196,6 +216,26 @@ export function RegistroActuacion({
         <p className="mt-1 text-right text-xs tabular-nums text-ink-400">
           {texto.length} / {MAX_TEXTO_LARGO}
         </p>
+
+        {permiteElegirTipo ? (
+          <div className="mt-2 rounded-lg border border-ink-200/80 bg-surface p-3">
+            <label className="flex cursor-pointer items-start gap-2 text-sm font-medium text-ink-800">
+              <input
+                type="checkbox"
+                checked={comoRespuesta}
+                onChange={(evento) => setComoRespuesta(evento.target.checked)}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-verde-600 focus:ring-verde-600"
+              />
+              <span className="min-w-0">
+                Registrar como respuesta de subsanación
+                <span className="mt-0.5 block text-xs font-normal leading-relaxed text-ink-500">
+                  La respuesta acredita las acciones realizadas para subsanar la
+                  observación.
+                </span>
+              </span>
+            </label>
+          </div>
+        ) : null}
 
         <CuadriculaFotos
           fotos={fotos}
@@ -230,23 +270,6 @@ export function RegistroActuacion({
           <div className="flex flex-wrap items-center gap-2">
             <BotonesAdjuntar onAgregar={agregar} />
             <BotonAdjuntarAntecedentes onAgregar={agregarAntecedentes} />
-            {esEmpresa && puedeResponder ? (
-              <div className="w-36">
-                <Selector
-                  aria-label="Tipo de actuación"
-                  value={tipo}
-                  onChange={(evento) =>
-                    setTipoEmpresa(
-                      evento.target.value as "RESPUESTA" | "COMENTARIO",
-                    )
-                  }
-                  className="min-h-8 py-1 text-xs"
-                >
-                  <option value="RESPUESTA">Respuesta</option>
-                  <option value="COMENTARIO">Comentario</option>
-                </Selector>
-              </div>
-            ) : null}
           </div>
           <Boton
             type="submit"
@@ -257,11 +280,75 @@ export function RegistroActuacion({
             {enviando
               ? "Enviando…"
               : tipo === "RESPUESTA"
-                ? "Responder"
-                : "Registrar en bitácora"}
+                ? "Enviar respuesta de subsanación"
+                : esEmpresa
+                  ? "Registrar comentario"
+                  : "Registrar en bitácora"}
           </Boton>
         </div>
       </div>
+
+      {confirmando ? (
+        <Dialogo
+          etiqueta="Confirmar respuesta de subsanación"
+          onCerrar={() => setConfirmando(false)}
+          className="items-center justify-center bg-black/40 p-4"
+        >
+          <div className="modal-panel w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl">
+            <h3 className="text-sm font-semibold text-ink-900">
+              Enviar respuesta de subsanación
+            </h3>
+            <p className="mt-1 text-sm text-ink-500">
+              ¿Confirmas que lo escrito quedará registrado como prueba para la
+              subsanación de la observación?
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <Boton
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmando(false)}
+              >
+                Cancelar
+              </Boton>
+              <Boton
+                size="sm"
+                onClick={() => {
+                  setConfirmando(false);
+                  void enviar();
+                }}
+              >
+                Sí, enviar respuesta
+              </Boton>
+            </div>
+          </div>
+        </Dialogo>
+      ) : null}
+
+      {exitoRespuesta ? (
+        <Dialogo
+          etiqueta="Respuesta enviada"
+          onCerrar={() => setExitoRespuesta(false)}
+          className="items-center justify-center bg-black/40 p-4"
+        >
+          <div className="modal-panel w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl">
+            <div className="flex flex-col items-center py-3 text-center">
+              <InsigniaExito tamano="lg" />
+              <h3
+                className="exito-aparece mt-3 text-sm font-semibold text-ink-900"
+                style={{ animationDelay: "80ms" }}
+              >
+                Respuesta enviada
+              </h3>
+              <p
+                className="exito-aparece mt-1 text-sm text-ink-500"
+                style={{ animationDelay: "140ms" }}
+              >
+                La respuesta de subsanación quedó registrada en la bitácora.
+              </p>
+            </div>
+          </div>
+        </Dialogo>
+      ) : null}
     </form>
   );
 }

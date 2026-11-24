@@ -102,6 +102,7 @@ export interface TicketDTO {
   descripcion: string;
   plazo_dias: number;
   fecha_vencimiento: string;
+  fecha_vencimiento_original?: string | null;
   fecha_creacion: string;
   fecha_cierre: string | null;
   direccion: string;
@@ -115,6 +116,7 @@ export interface TicketDTO {
   puede_participar?: boolean;
   puede_editar?: boolean;
   acciones_permitidas?: string[];
+  dias_maximos_postergacion?: number;
 }
 
 export interface PaginaTicketsDTO {
@@ -130,6 +132,7 @@ export interface TicketConFotos extends Ticket {
   puedeParticipar?: boolean;
   puedeEditar?: boolean;
   accionesPermitidas?: string[];
+  diasMaximosPostergacion?: number;
   empresaRut?: string;
   fechaObservacion?: string;
   fotos?: FotoTicket[];
@@ -372,6 +375,7 @@ export function mapearTicket(
     puedeParticipar: dto.puede_participar ?? false,
     puedeEditar: dto.puede_editar ?? false,
     accionesPermitidas: dto.acciones_permitidas ?? [],
+    diasMaximosPostergacion: dto.dias_maximos_postergacion,
     empresaRut: dto.empresa.rut,
     fechaObservacion: dto.fecha_observacion,
     estado: dto.estado,
@@ -379,6 +383,9 @@ export function mapearTicket(
     fechaCreacion: formatearFecha(dto.fecha_creacion),
     horaCreacion: formatearHora(dto.fecha_creacion),
     fechaVencimiento: formatearFecha(dto.fecha_vencimiento),
+    fechaVencimientoOriginal: dto.fecha_vencimiento_original
+      ? formatearFecha(dto.fecha_vencimiento_original)
+      : undefined,
     fechaCierre: dto.fecha_cierre ? formatearFecha(dto.fecha_cierre) : null,
     plazoDias: dto.plazo_dias,
     diasRestantes: cerrado

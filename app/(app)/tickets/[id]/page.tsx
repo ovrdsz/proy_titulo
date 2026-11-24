@@ -77,14 +77,21 @@ function TarjetaVencimiento({
       <p className="mt-1 text-xs text-ink-500">
         {etiquetaDias}
       </p>
-      <div className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-500">
+      <div className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-ink-50 px-3 py-2 text-center text-xs leading-snug text-ink-500">
         {vencido ? (
           <IconoAlerta className="h-3.5 w-3.5 text-red-500" />
         ) : (
           <IconoCheckCircular className="h-3.5 w-3.5 text-verde-700" />
         )}
-        Plazo de {formatearDias(ticket.plazoDias)} · {ticket.fechaVencimiento}
+        {ticket.fechaVencimientoOriginal
+          ? `Plazo original de ${formatearDias(ticket.plazoDias)} · nuevo vencimiento ${ticket.fechaVencimiento}`
+          : `Plazo de ${formatearDias(ticket.plazoDias)} · ${ticket.fechaVencimiento}`}
       </div>
+      {ticket.fechaVencimientoOriginal ? (
+        <p className="mt-1.5 text-xs text-ink-400">
+          Vencimiento original: {ticket.fechaVencimientoOriginal}
+        </p>
+      ) : null}
     </Tarjeta>
   );
 }
@@ -153,6 +160,11 @@ export default async function TicketDetallePage({
                     codigo={ticket.codigo}
                     accionesPermitidas={ticket.accionesPermitidas ?? []}
                     puedeParticipar={puedeParticipar}
+                    vencido={vencido}
+                    diasMaximosPostergacion={
+                      ticket.diasMaximosPostergacion ?? 1
+                    }
+                    fechaVencimiento={ticket.fechaVencimiento}
                   />
                 </div>
               )}
@@ -177,8 +189,17 @@ export default async function TicketDetallePage({
                 label="Fecha de creación"
                 value={`${ticket.fechaCreacion} · ${ticket.horaCreacion}`}
               />
-              <DatoMeta label="Plazo para subsanar" value={formatearDiasHabiles(ticket.plazoDias)} />
+              <DatoMeta
+                label={ticket.fechaVencimientoOriginal ? "Plazo original" : "Plazo para subsanar"}
+                value={formatearDiasHabiles(ticket.plazoDias)}
+              />
               <DatoMeta label="Fecha de vencimiento" value={ticket.fechaVencimiento} />
+              {ticket.fechaVencimientoOriginal ? (
+                <DatoMeta
+                  label="Vencimiento original"
+                  value={ticket.fechaVencimientoOriginal}
+                />
+              ) : null}
               <DatoMeta label="Coordenadas" value={ticket.coordenadas} />
             </div>
             <div className="mt-4 rounded-lg border border-ink-100 bg-ink-50/70 px-4 py-3">
@@ -253,6 +274,12 @@ export default async function TicketDetallePage({
                 estado={ticket.estado}
                 nombre={usuario.nombre}
                 puedeRegistrar={esSupervisor || puedeParticipar}
+                puedeRevisarEvidencia={!esSupervisor}
+                accionesPermitidas={ticket.accionesPermitidas ?? []}
+                puedeParticipar={puedeParticipar}
+                vencido={vencido}
+                diasMaximosPostergacion={ticket.diasMaximosPostergacion ?? 1}
+                fechaVencimiento={ticket.fechaVencimiento}
               />
             </TarjetaBody>
           </Tarjeta>

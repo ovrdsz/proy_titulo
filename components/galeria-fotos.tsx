@@ -82,7 +82,7 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
             type="button"
             onClick={() => setActiva(indice)}
             aria-label={`Ampliar ${foto.nombre}`}
-            className="group relative overflow-hidden rounded-lg border border-ink-200/70 transition-colors hover:border-verde-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            className="group relative overflow-hidden rounded-lg border border-ink-200/70 transition-colors hover:border-verde-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <Image
               src={foto.url}
@@ -112,7 +112,7 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
               type="button"
               aria-label="Cerrar visor"
               onClick={cerrar}
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"
             >
               <IconoCerrar className="h-5 w-5" />
             </button>
@@ -149,7 +149,7 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
                   type="button"
                   aria-label="Fotografía anterior"
                   onClick={() => mover(-1)}
-                  className="absolute left-3 hidden h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 sm:flex"
+                  className="absolute left-3 hidden h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 sm:flex"
                 >
                   <IconoFlechaIzquierda className="h-5 w-5" />
                 </button>
@@ -157,7 +157,7 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
                   type="button"
                   aria-label="Fotografía siguiente"
                   onClick={() => mover(1)}
-                  className="absolute right-3 hidden h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 sm:flex"
+                  className="absolute right-3 hidden h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 sm:flex"
                 >
                   <IconoFlechaDerecha className="h-5 w-5" />
                 </button>

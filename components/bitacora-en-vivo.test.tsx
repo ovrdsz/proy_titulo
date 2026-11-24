@@ -406,6 +406,45 @@ describe("BitacoraEnVivo", () => {
     ).toBe("21");
   });
 
+  test("refresca al registrar una respuesta para ocultar la opción de responder", async () => {
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) =>
+      init?.method === "POST"
+        ? ({
+            status: 201,
+            ok: true,
+            json: async () => ({
+              ...actuacion(22, "Respuesta enviada."),
+              tipo: "RESPUESTA",
+            }),
+          } as Response)
+        : respuestaJson({ actuaciones: [evento(1, "Nota inicial.")] }),
+    );
+
+    render(
+      <BitacoraEnVivo
+        codigo="FIS-2026-0147"
+        eventosIniciales={[evento(1, "Nota inicial.")]}
+        rol="empresa"
+        estado="ABIERTO"
+        nombre="Patricia Muñoz"
+      />,
+    );
+    fireEvent.change(screen.getByPlaceholderText(/registrar/i), {
+      target: { value: "Respuesta enviada." },
+    });
+    fireEvent.click(
+      screen.getByLabelText(/Registrar como respuesta de subsanación/i),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enviar respuesta de subsanación" }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Sí, enviar respuesta" }),
+    );
+
+    await waitFor(() => expect(refreshMock).toHaveBeenCalledTimes(1));
+  });
+
   test("desplaza suave aunque se prefiera movimiento reducido", async () => {
     vi.useFakeTimers();
     const medias = window.matchMedia;

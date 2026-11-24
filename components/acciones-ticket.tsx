@@ -20,6 +20,7 @@ import {
   useAdjuntos,
 } from "@/components/adjuntos";
 import { Boton } from "@/components/ui/boton";
+import { Campo, CampoTexto } from "@/components/ui/campo";
 import { Dialogo } from "@/components/ui/dialogo";
 import { InsigniaExito } from "@/components/ui/insignia-exito";
 import {
@@ -29,7 +30,13 @@ import {
   type ContextoEnvio,
 } from "@/lib/errores-envio";
 import { MAX_TEXTO_LARGO } from "@/lib/limites";
-import { mapearActuacion, type ActuacionDTO } from "@/lib/tickets";
+import {
+  formatearFecha,
+  hoyEnSantiago,
+  mapearActuacion,
+  sumarDiasHabiles,
+  type ActuacionDTO,
+} from "@/lib/tickets";
 import { usePuenteActuaciones } from "@/components/puente-actuaciones";
 
 const CONTEXTO_ACTUACION: ContextoEnvio = {
@@ -115,12 +122,24 @@ interface AccionesTicketProps {
   codigo: string;
   accionesPermitidas: string[];
   puedeParticipar: boolean;
+  vencido?: boolean;
+  diasMaximosPostergacion?: number;
+  fechaVencimiento?: string;
+  /** Avisa cuándo hay un formulario abierto, para que quien lo aloja no lo desmonte. */
+  onPanelAbierto?: (abierto: boolean) => void;
+  /** Avisa cuando una acción terminó con éxito y su confirmación ya se cerró. */
+  onAccionCompletada?: (tipo: string) => void;
 }
 
 export function AccionesTicket({
   codigo,
   accionesPermitidas,
   puedeParticipar,
+  vencido = false,
+  diasMaximosPostergacion = 1,
+  fechaVencimiento,
+  onPanelAbierto,
+  onAccionCompletada,
 }: AccionesTicketProps) {
   const router = useRouter();
   const puente = usePuenteActuaciones();
@@ -129,6 +148,9 @@ export function AccionesTicket({
   const [saliendo, setSaliendo] = useState(false);
   const [exito, setExito] = useState<Exito | null>(null);
   const [texto, setTexto] = useState("");
+  const [postergar, setPostergar] = useState(false);
+  const [diasPostergacion, setDiasPostergacion] = useState("");
+  const [errorPlazo, setErrorPlazo] = useState<string | null>(null);
   const {
     fotos,
     avisoFotos,
@@ -151,6 +173,7 @@ export function AccionesTicket({
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refTemporizadores = useRef<number[]>([]);
+  const refCompletada = useRef(false);
 
   useEffect(
     () => () => {
@@ -170,21 +193,41 @@ export function AccionesTicket({
   // confirmación visual antes de mostrarse.
   if (acciones.length === 0 && !accion) return null;
 
+  const esSolicitud = accion?.tipo === "SOLICITUD_SUBSANACION";
+  const agregaPlazo = esSolicitud && (vencido || postergar);
+  const diasNumero = Number(diasPostergacion);
+  const diasValidos =
+    Number.isInteger(diasNumero) &&
+    diasNumero >= 1 &&
+    diasNumero <= diasMaximosPostergacion;
+  const nuevaFecha =
+    agregaPlazo && diasValidos
+      ? formatearFecha(sumarDiasHabiles(hoyEnSantiago(), diasNumero))
+      : null;
+
   function limpiarTemporizadores() {
     refTemporizadores.current.forEach((id) => window.clearTimeout(id));
     refTemporizadores.current = [];
   }
 
   function finalizarCierre() {
+    const completada = refCompletada.current;
+    const tipo = accion?.tipo;
+    refCompletada.current = false;
     limpiarTemporizadores();
     setAccion(null);
     setVista("formulario");
     setSaliendo(false);
     setExito(null);
     setTexto("");
+    setPostergar(false);
+    setDiasPostergacion("");
+    setErrorPlazo(null);
     setError(null);
     limpiar();
     limpiarAntecedentes();
+    onPanelAbierto?.(false);
+    if (completada && tipo) onAccionCompletada?.(tipo);
   }
 
   function cerrarConAnimacion() {
@@ -199,14 +242,19 @@ export function AccionesTicket({
 
   function abrir(nueva: Accion) {
     limpiarTemporizadores();
+    refCompletada.current = false;
     setAccion(nueva);
     setVista("formulario");
     setSaliendo(false);
     setExito(null);
     setTexto("");
+    setPostergar(false);
+    setDiasPostergacion("");
+    setErrorPlazo(null);
     setError(null);
     limpiar();
     limpiarAntecedentes();
+    onPanelAbierto?.(true);
   }
 
   function cerrar() {
@@ -222,8 +270,16 @@ export function AccionesTicket({
       return;
     }
 
+    if (agregaPlazo && !diasValidos) {
+      setErrorPlazo(
+        `Indica un plazo entre 1 y ${diasMaximosPostergacion} días hábiles.`,
+      );
+      return;
+    }
+
     setEnviando(true);
     setError(null);
+    setErrorPlazo(null);
     const enviadas = fotos.map((foto) => ({ id: foto.id, nombre: foto.nombre }));
     const enviadasAdjuntos = adjuntos.map((adjunto) => ({
       id: adjunto.id,
@@ -234,6 +290,7 @@ export function AccionesTicket({
       const cuerpo = new FormData();
       cuerpo.set("tipo", accion.tipo);
       cuerpo.set("texto", texto);
+      if (agregaPlazo) cuerpo.set("dias_postergacion", String(diasNumero));
       for (const foto of fotos) cuerpo.append("fotos", foto.archivo);
       for (const adjunto of adjuntos)
         cuerpo.append("adjuntos", adjunto.archivo, adjunto.nombre);
@@ -253,6 +310,7 @@ export function AccionesTicket({
           puente?.notificar(mapearActuacion(creada), { desplazar: false });
         }
         router.refresh();
+        refCompletada.current = true;
         setExito(accion.exito);
         setVista("exito");
         const id = window.setTimeout(() => cerrarConAnimacion(), 2_200);
@@ -271,9 +329,14 @@ export function AccionesTicket({
         marcarErroresFotos(erroresArchivos.fotos);
         marcarErroresAdjuntos(erroresArchivos.adjuntos);
         const general = mensajeGeneralDesdeCuerpo(cuerpoRespuesta);
+        const mensajesPlazo = (
+          cuerpoRespuesta as { dias_postergacion?: string[] } | null
+        )?.dias_postergacion;
 
         if (general) {
           setError(general);
+        } else if (mensajesPlazo?.length) {
+          setError(mensajesPlazo.join(" "));
         } else if (!erroresArchivos.hay) {
           setError(
             "El servidor no aceptó los datos. Revisa el formulario e intenta nuevamente.",
@@ -319,7 +382,7 @@ export function AccionesTicket({
           <div
             className={`${
               saliendo ? "modal-panel-salida" : "modal-panel"
-            } w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl`}
+            } w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-surface p-5 shadow-xl`}
           >
             {vista === "exito" && exito ? (
               <div className="flex flex-col items-center py-3 text-center">
@@ -359,6 +422,76 @@ export function AccionesTicket({
                 <p className="mt-1 text-right text-xs tabular-nums text-ink-400">
                   {texto.length} / {MAX_TEXTO_LARGO}
                 </p>
+
+                {esSolicitud ? (
+                  <div className="mt-3 rounded-lg border border-ink-200/80 bg-ink-50/60 p-3">
+                    <label className="flex cursor-pointer items-start gap-2 text-sm font-medium text-ink-800">
+                      <input
+                        type="checkbox"
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-verde-600 focus:ring-verde-600 disabled:cursor-not-allowed disabled:opacity-70"
+                        checked={vencido || postergar}
+                        disabled={vencido}
+                        onChange={(evento) => {
+                          const marcado = evento.target.checked;
+                          setPostergar(marcado);
+                          if (marcado && !diasPostergacion) {
+                            setDiasPostergacion("1");
+                          }
+                          if (error) setError(null);
+                          if (errorPlazo) setErrorPlazo(null);
+                        }}
+                      />
+                      <span className="min-w-0">
+                        Agregar nuevo plazo
+                        <span className="mt-0.5 block text-xs font-normal leading-relaxed text-ink-500">
+                          {vencido
+                            ? "El ticket está vencido: debes asignar un nuevo plazo para la subsanación."
+                            : "Opcional. Amplía la fecha de vencimiento para la nueva subsanación."}
+                        </span>
+                      </span>
+                    </label>
+
+                    {vencido || postergar ? (
+                      <div className="mt-3">
+                        <Campo
+                          label="Días hábiles"
+                          nombre="dias_postergacion"
+                          required={vencido}
+                          error={errorPlazo ?? undefined}
+                          hint={`Entre 1 y ${diasMaximosPostergacion} días hábiles desde hoy.`}
+                        >
+                          <CampoTexto
+                            id="dias_postergacion"
+                            name="dias_postergacion"
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={diasMaximosPostergacion}
+                            required={vencido}
+                            value={diasPostergacion}
+                            onChange={(evento) => {
+                              setDiasPostergacion(evento.target.value);
+                              if (error) setError(null);
+                              if (errorPlazo) setErrorPlazo(null);
+                            }}
+                            className="max-w-32"
+                          />
+                        </Campo>
+                        {nuevaFecha ? (
+                          <p className="mt-1.5 text-xs text-ink-500">
+                            Nueva fecha de vencimiento:{" "}
+                            <span className="font-medium text-ink-800">
+                              {nuevaFecha}
+                            </span>
+                            {fechaVencimiento
+                              ? ` · actual: ${fechaVencimiento}`
+                              : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
 
                 <CuadriculaFotos
                   fotos={fotos}

@@ -28,6 +28,7 @@ export interface Ticket {
   fechaCreacion: string;
   horaCreacion: string;
   fechaVencimiento: string;
+  fechaVencimientoOriginal?: string;
   fechaCierre: string | null;
   plazoDias: number;
   diasRestantes: number | null;

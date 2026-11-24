@@ -47,6 +47,21 @@ function adjuntarAntecedentes(archivos: File[]) {
   });
 }
 
+function marcarRespuesta() {
+  fireEvent.click(
+    screen.getByLabelText(/Registrar como respuesta de subsanación/i),
+  );
+}
+
+function enviarRespuesta() {
+  fireEvent.click(
+    screen.getByRole("button", { name: "Enviar respuesta de subsanación" }),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "Sí, enviar respuesta" }),
+  );
+}
+
 function archivo(nombre: string, tamano = 1024): File {
   const file = new File(["contenido"], nombre, { type: "image/jpeg" });
   Object.defineProperty(file, "size", { value: tamano });
@@ -112,7 +127,9 @@ describe("RegistroActuacion", () => {
       />,
     );
     completar("Intento.");
-    fireEvent.click(screen.getByRole("button", { name: /^responder$/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /registrar comentario/i }),
+    );
 
     expect((await screen.findByRole("alert")).textContent).toContain(
       "No se puede responder.",
@@ -120,7 +137,7 @@ describe("RegistroActuacion", () => {
     expect(onEnviado).not.toHaveBeenCalled();
   });
 
-  test("la empresa responde", async () => {
+  test("la empresa responde tras confirmar la casilla", async () => {
     fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
 
     render(
@@ -132,11 +149,57 @@ describe("RegistroActuacion", () => {
       />,
     );
     completar("Trabajos ejecutados.");
-    fireEvent.click(screen.getByRole("button", { name: /^responder$/i }));
+    marcarRespuesta();
+    enviarRespuesta();
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect((fetchMock.mock.calls[0][1].body as FormData).get("tipo")).toBe(
       "RESPUESTA",
+    );
+    expect(await screen.findByText("Respuesta enviada")).toBeDefined();
+  });
+
+  test("cancelar la confirmación no envía la respuesta", () => {
+    render(
+      <RegistroActuacion
+        codigo="FIS-2026-0147"
+        rol="empresa"
+        estado="ABIERTO"
+        nombre="Patricia Muñoz"
+      />,
+    );
+    completar("Trabajos ejecutados.");
+    marcarRespuesta();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enviar respuesta de subsanación" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("la casilla vuelve a desmarcarse después de enviar la respuesta", async () => {
+    fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
+
+    render(
+      <RegistroActuacion
+        codigo="FIS-2026-0147"
+        rol="empresa"
+        estado="ABIERTO"
+        nombre="Patricia Muñoz"
+      />,
+    );
+    completar("Trabajos ejecutados.");
+    marcarRespuesta();
+    enviarRespuesta();
+
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText(
+          /Registrar como respuesta de subsanación/i,
+        ) as HTMLInputElement).checked,
+      ).toBe(false),
     );
   });
 
@@ -152,7 +215,8 @@ describe("RegistroActuacion", () => {
       />,
     );
     completar("Respuesta tardía.");
-    fireEvent.click(screen.getByRole("button", { name: /^responder$/i }));
+    marcarRespuesta();
+    enviarRespuesta();
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect((fetchMock.mock.calls[0][1].body as FormData).get("tipo")).toBe(
@@ -245,12 +309,13 @@ describe("RegistroActuacion", () => {
       <RegistroActuacion
         codigo="FIS-2026-0148"
         rol="empresa"
-        estado="RESPONDIDO"
+        estado="ABIERTO"
         nombre="Patricia Muñoz"
       />,
     );
     completar("Intento.");
-    fireEvent.click(screen.getByRole("button", { name: /^responder$/i }));
+    marcarRespuesta();
+    enviarRespuesta();
 
     expect((await screen.findByRole("alert")).textContent).toContain(
       "No se puede responder.",
@@ -341,7 +406,7 @@ describe("RegistroActuacion", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("el supervisor registra un comentario sin responder", async () => {
+  test("el supervisor registra un comentario por defecto", async () => {
     fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
 
     render(
@@ -352,11 +417,35 @@ describe("RegistroActuacion", () => {
         nombre="Patricia Muñoz"
       />,
     );
-    fireEvent.click(screen.getByLabelText("Tipo de actuación"));
-    fireEvent.click(screen.getByRole("option", { name: "Comentario" }));
     completar("Avance parcial de los trabajos.");
     fireEvent.click(
-      screen.getByRole("button", { name: /registrar en bitácora/i }),
+      screen.getByRole("button", { name: /registrar comentario/i }),
+    );
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect((fetchMock.mock.calls[0][1].body as FormData).get("tipo")).toBe(
+      "COMENTARIO",
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("en estado respondido solo permite comentar", async () => {
+    fetchMock.mockResolvedValue({ status: 201, ok: true, json: async () => ({}) });
+
+    render(
+      <RegistroActuacion
+        codigo="FIS-2026-0147"
+        rol="empresa"
+        estado="RESPONDIDO"
+        nombre="Patricia Muñoz"
+      />,
+    );
+    expect(
+      screen.queryByLabelText(/Registrar como respuesta de subsanación/i),
+    ).toBeNull();
+    completar("Antecedente complementario.");
+    fireEvent.click(
+      screen.getByRole("button", { name: /registrar comentario/i }),
     );
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());

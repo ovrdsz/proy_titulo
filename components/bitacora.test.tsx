@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, test, vi } from "vitest";
 
 import type { EventoBitacora } from "@/lib/datos";
 import { Bitacora } from "./bitacora";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 vi.mock("next/image", async () => {
   const { createElement } = await import("react");
@@ -23,6 +25,18 @@ const eventoRespuesta: EventoBitacora = {
   galeria: [{ id: 5, nombre: "IMG_2041.jpg", url: "/media/x.jpg" }],
 };
 
+const eventoConformidad: EventoBitacora = {
+  id: 20,
+  tipo: "CONFORMIDAD",
+  autor: "Carolina Vega",
+  rol: "Usuario municipal",
+  fecha: "17 mar 2026",
+  hora: "09:20",
+  texto: "Verificado en terreno.",
+  estadoDesde: "RESPONDIDO",
+  estadoHasta: "SUBSANADO_CONFORME",
+};
+
 describe("Bitacora", () => {
   test("muestra autor, texto y galería real", () => {
     render(<Bitacora eventos={[eventoRespuesta]} />);
@@ -40,8 +54,7 @@ describe("Bitacora", () => {
     expect(screen.getByText("PM")).toBeDefined();
   });
 
-  test("distingue el comentario municipal de la respuesta de la empresa", () => {
-    const { container } = render(
+  test("distingue el comentario municipal de la respuesta de la empresa", () => {    const { container } = render(
       <Bitacora
         eventos={[
           {
@@ -204,5 +217,101 @@ describe("Bitacora", () => {
 
     expect(evento?.className).not.toContain("evento-entrada");
     expect(evento?.className).not.toContain("evento-destacado");
+  });
+
+  test("destaca la respuesta de subsanación como evidencia", () => {
+    const { container } = render(<Bitacora eventos={[eventoRespuesta]} />);
+
+    expect(screen.getByText("Evidencia de subsanación")).toBeDefined();
+    expect(
+      container.querySelector('[data-evento-id="1"] .tarjeta-evento')?.className,
+    ).toContain("border-azul-100");
+  });
+
+  test("abre la evidencia al hacer clic cuando hay un revisor", () => {
+    const onRevisar = vi.fn();
+    render(
+      <Bitacora
+        eventos={[eventoRespuesta]}
+        onRevisarEvidencia={onRevisar}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /revisar evidencia de patricia muñoz/i,
+      }),
+    );
+
+    expect(onRevisar).toHaveBeenCalledWith(eventoRespuesta);
+  });
+
+  test("sin revisor la evidencia se marca pero no es interactiva", () => {
+    render(<Bitacora eventos={[eventoRespuesta]} />);
+
+    expect(screen.getByText("Evidencia de subsanación")).toBeDefined();
+    expect(
+      screen.queryByRole("button", { name: /revisar evidencia/i }),
+    ).toBeNull();
+  });
+
+  test("destaca la conformidad otorgada", () => {
+    const { container } = render(
+      <Bitacora eventos={[eventoConformidad]} />,
+    );
+
+    expect(screen.getByText("Conformidad otorgada")).toBeDefined();
+    expect(
+      container.querySelector('[data-evento-id="20"] .tarjeta-evento')
+        ?.className,
+    ).toContain("border-verde-100");
+  });
+
+  test("ofrece cerrar el ticket desde la última conformidad autorizada", () => {
+    render(
+      <Bitacora
+        eventos={[eventoConformidad]}
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["CIERRE"]}
+        puedeParticipar
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /cerrar ticket/i }),
+    ).toBeDefined();
+  });
+
+  test("no ofrece cerrar sin autorización", () => {
+    render(
+      <Bitacora
+        eventos={[eventoConformidad]}
+        codigo="FIS-2026-0147"
+        accionesPermitidas={[]}
+        puedeParticipar
+      />,
+    );
+
+    expect(
+      screen.queryByRole("button", { name: /cerrar ticket/i }),
+    ).toBeNull();
+  });
+
+  test("solo la conformidad más reciente ofrece cerrar", () => {
+    render(
+      <Bitacora
+        eventos={[
+          { ...eventoConformidad, id: 20 },
+          { ...eventoConformidad, id: 21 },
+        ]}
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["CIERRE"]}
+        puedeParticipar
+      />,
+    );
+
+    expect(
+      screen.getAllByRole("button", { name: /cerrar ticket/i }),
+    ).toHaveLength(1);
   });
 });

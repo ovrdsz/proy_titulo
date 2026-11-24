@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { ConfiguracionAvisosContrato } from "@/components/admin/configuracion-avisos-contrato";
 import { ConfiguracionAvisosTicket } from "@/components/admin/configuracion-avisos-ticket";
 import { ConfiguracionEdicionTicket } from "@/components/admin/configuracion-edicion-ticket";
+import { ConfiguracionPostergacion } from "@/components/admin/configuracion-postergacion";
 import { ConfirmarEliminacion } from "@/components/admin/confirmar-eliminacion";
 import { InterruptorFechaHora } from "@/components/admin/interruptor-fecha-hora";
 import { ModalResultado } from "@/components/admin/modal-resultado";
@@ -807,6 +808,11 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
       label: `${empresa.rut} · ${empresa.nombre}`,
     }));
 
+  const plazoMayor = Math.max(
+    1,
+    ...datos.prioridades.map((prioridad) => prioridad.dias_habiles),
+  );
+
   const camposUsuario: CampoFormulario[] = [
     {
       nombre: "nombre",
@@ -1258,11 +1264,13 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           </p>
           <InterruptorFechaHora />
           <ConfiguracionEdicionTicket />
+          <ConfiguracionPostergacion maximoPrioridad={plazoMayor} />
           <ConfiguracionAvisosContrato />
           <ConfiguracionAvisosTicket />
           <p className="text-sm text-ink-500">
-            Los plazos se configuran por prioridad. El envío de correo se
-            configurará junto con las notificaciones.
+            Los plazos se configuran por prioridad. La postergación de una
+            subsanación tiene un tope global definido arriba. El envío de correo
+            se configurará junto con las notificaciones.
           </p>
         </section>
       </div>
