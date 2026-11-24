@@ -114,6 +114,7 @@ describe("BarraLateral", () => {
     expect(
       screen.queryByRole("link", { name: "Administración" }),
     ).toBeNull();
+    expect(screen.queryByRole("link", { name: "Auditoría" })).toBeNull();
   });
 
   test("muestra administración al administrador municipal", () => {
@@ -122,5 +123,6 @@ describe("BarraLateral", () => {
     expect(
       screen.getByRole("link", { name: "Administración" }),
     ).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Auditoría" })).toBeTruthy();
   });
 });

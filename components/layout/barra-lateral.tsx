@@ -23,7 +23,8 @@ export type ClaveNavegacion =
   | "nuevo"
   | "borradores"
   | "contratos"
-  | "admin";
+  | "admin"
+  | "auditoria";
 
 interface ItemNavegacion {
   key: ClaveNavegacion;
@@ -57,6 +58,12 @@ const grupos: { titulo: string; items: ItemNavegacion[] }[] = [
     titulo: "Sistema",
     items: [
       { key: "admin", href: "/admin", label: "Administración", icon: IconoAjustes },
+      {
+        key: "auditoria",
+        href: "/admin/auditoria",
+        label: "Auditoría",
+        icon: IconoPortapapeles,
+      },
     ],
   },
 ];
@@ -112,7 +119,7 @@ function Navegacion({
         const items = g.items.filter(
           (item) =>
             (!esSupervisor || CLAVES_SUPERVISOR.includes(item.key)) &&
-            (item.key !== "admin" || esAdmin),
+            (!["admin", "auditoria"].includes(item.key) || esAdmin),
         );
         if (items.length === 0) return null;
         return (

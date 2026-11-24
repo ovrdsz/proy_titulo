@@ -204,7 +204,7 @@ export function FormularioEditarTicket({
         onSubmit={guardar}
         className="space-y-5 rounded-xl border border-ink-200/70 bg-surface p-5 shadow-tarjeta"
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo label="Empresa" required error={errores.empresaRut} nombre="empresaRut">
             <Selector
               name="empresa_rut"
@@ -337,7 +337,7 @@ export function FormularioEditarTicket({
           />
         </Campo>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Campo label="Dirección" required error={errores.direccion} nombre="direccion">
             <CampoTexto
               value={datos.direccion}

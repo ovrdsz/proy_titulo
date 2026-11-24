@@ -904,7 +904,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
   ];
 
   return (
-    <div className="grid gap-4 2xl:grid-cols-[220px_minmax(0,1fr)] 2xl:items-start 2xl:gap-0">
+    <div className="grid gap-4 2xl:grid-cols-[220px_minmax(0,1fr)] 2xl:items-start 2xl:gap-8">
       <div className="2xl:hidden">
         <Campo label="Sección" nombre="seccion-admin">
           <Selector
@@ -933,33 +933,28 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
 
       <nav
         aria-label="Secciones de administración"
-        className="hidden 2xl:sticky 2xl:top-20 2xl:block 2xl:max-h-[calc(100dvh-6rem)] 2xl:overflow-y-auto 2xl:border-r 2xl:border-ink-200/70 2xl:pr-4"
+        className="hidden 2xl:sticky 2xl:top-20 2xl:block 2xl:max-h-[calc(100dvh-6rem)] 2xl:overflow-y-auto 2xl:pb-6"
       >
         {GRUPOS.map((grupo, indice) => {
           const Icono = grupo.icono;
           const grupoActivo = grupo.secciones.some(
             (seccion) => seccion.id === activa,
           );
-          const anidado = grupo.secciones.length > 1;
           return (
-            <div key={grupo.titulo} className={indice > 0 ? "mt-3" : ""}>
+            <div key={grupo.titulo} className={indice > 0 ? "mt-5" : ""}>
               <p
-                className={`mb-1 flex items-center gap-2 px-2 py-1.5 text-sm font-semibold ${
-                  grupoActivo ? "text-verde-800" : "text-ink-500"
+                className={`mb-0.5 flex items-center gap-2 px-2 py-1 text-xs font-semibold uppercase tracking-[0.08em] ${
+                  grupoActivo ? "text-verde-700" : "text-ink-400"
                 }`}
               >
                 <Icono
                   className={`h-4 w-4 shrink-0 ${
-                    grupoActivo ? "text-verde-700" : "text-ink-400"
+                    grupoActivo ? "text-verde-700" : "text-ink-300"
                   }`}
                 />
                 {grupo.titulo}
               </p>
-              <ul
-                className={`space-y-0.5 ${
-                  anidado ? "ml-4 border-l border-ink-200/70 pl-2" : ""
-                }`}
-              >
+              <ul className="space-y-0.5">
                 {grupo.secciones.map((seccion) => {
                   const activaSeccion = activa === seccion.id;
                   return (
@@ -968,18 +963,12 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
                         href={`#${seccion.id}`}
                         onClick={() => setActiva(seccion.id)}
                         aria-current={activaSeccion ? "location" : undefined}
-                        className={`relative flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                        className={`flex items-center rounded-md px-2 py-2 text-sm transition-colors ${
                           activaSeccion
-                            ? "bg-verde-50 text-verde-700"
-                            : "text-ink-500 hover:bg-ink-50 hover:text-ink-800"
+                            ? "bg-verde-50 font-semibold text-verde-800"
+                            : "font-medium text-ink-500 hover:bg-ink-50 hover:text-ink-800"
                         }`}
                       >
-                        {activaSeccion ? (
-                          <span
-                            aria-hidden="true"
-                            className="absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-r bg-verde-600"
-                          />
-                        ) : null}
                         <span className="truncate">{seccion.label}</span>
                       </a>
                     </li>
@@ -991,7 +980,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         })}
       </nav>
 
-      <div className="min-w-0 space-y-6 2xl:pl-5">
+      <div className="min-w-0 space-y-6">
         {activa === "usuarios" && pendientesArea.length > 0 ? (
           <p
             role="status"
@@ -1030,7 +1019,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             nombreFila("nombre"),
             { label: "RUT", ...texto("rut") },
             {
-              label: "Áreas municipales",
+              label: "Áreas",
               valor: (fila) => {
                 const areas = [
                   ...((fila.areas as AreaAdmin[] | undefined) ?? []),

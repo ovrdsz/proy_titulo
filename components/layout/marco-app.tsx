@@ -12,6 +12,7 @@ function resolverActiva(pathname: string): ClaveNavegacion {
   if (pathname.startsWith("/tickets/borradores")) return "borradores";
   if (pathname.startsWith("/tickets")) return "tickets";
   if (pathname.startsWith("/contratos")) return "contratos";
+  if (pathname.startsWith("/admin/auditoria")) return "auditoria";
   if (pathname.startsWith("/admin")) return "admin";
   return "dashboard";
 }

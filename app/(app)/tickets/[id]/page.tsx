@@ -18,6 +18,7 @@ import { AccionesTicket } from "@/components/acciones-ticket";
 import { BitacoraEnVivo } from "@/components/bitacora-en-vivo";
 import { BotonEnlaceConsulta } from "@/components/boton-enlace-consulta";
 import { ProveedorActuaciones } from "@/components/puente-actuaciones";
+import { RegistrarVistaTicket } from "@/components/registrar-vista-ticket";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
 import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
@@ -107,6 +108,7 @@ export default async function TicketDetallePage({
 
   return (
     <ProveedorActuaciones>
+      <RegistrarVistaTicket codigo={ticket.codigo} />
       <Link
         href="/tickets"
         className="mb-4 inline-flex items-center gap-1.5 text-xs font-medium text-ink-500 transition-colors hover:text-ink-800"
