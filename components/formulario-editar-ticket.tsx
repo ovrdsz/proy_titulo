@@ -9,14 +9,14 @@ import { Campo, CampoTexto, CampoTextoArea } from "@/components/ui/campo";
 import { Selector } from "@/components/ui/selector";
 import { etiquetaEmpresa, type EmpresaDTO } from "@/lib/contratos";
 import type { Contrato } from "@/lib/datos/tipos";
-import type { TicketConFotos } from "@/lib/tickets";
+import { formatearDiasHabiles, type TicketConFotos } from "@/lib/tickets";
 import {
   construirCuerpoEdicion,
   validarEdicionTicket,
   type DatosEditarTicket,
   type ErroresEditarTicket,
 } from "@/lib/editar-ticket";
-import { mapearErroresBackend } from "@/lib/nuevo-ticket";
+import { calcularVencimiento, mapearErroresBackend } from "@/lib/nuevo-ticket";
 
 interface PrioridadOpcion {
   codigo: string;
@@ -282,7 +282,17 @@ export function FormularioEditarTicket({
             </Campo>
           ) : null}
 
-          <Campo label="Prioridad" required error={errores.prioridad} nombre="prioridad">
+          <Campo
+            label="Prioridad"
+            required
+            error={errores.prioridad}
+            nombre="prioridad"
+            hint={
+              prioridadActual
+                ? `El vencimiento se recalcula con ${formatearDiasHabiles(prioridadActual.dias_habiles)}.`
+                : undefined
+            }
+          >
             <Selector
               name="prioridad"
               value={datos.prioridad}
@@ -290,7 +300,7 @@ export function FormularioEditarTicket({
             >
               {prioridades.map((prioridad) => (
                 <option key={prioridad.codigo} value={prioridad.codigo}>
-                  {prioridad.nombre} · {prioridad.dias_habiles} días hábiles
+                  {prioridad.nombre} · {formatearDiasHabiles(prioridad.dias_habiles)}
                 </option>
               ))}
             </Selector>
@@ -317,12 +327,22 @@ export function FormularioEditarTicket({
             />
           </Campo>
 
-          {prioridadActual ? (
-            <p className="self-end rounded-lg bg-ink-50 px-3 py-2 text-xs text-ink-500">
-              El vencimiento se recalcula con {prioridadActual.dias_habiles} días
-              hábiles.
-            </p>
-          ) : null}
+          <Campo
+            label="Vencimiento calculado"
+            hint="Se recalcula al cambiar la prioridad o la fecha de observación."
+          >
+            <CampoTexto
+              readOnly
+              value={
+                prioridadActual
+                  ? calcularVencimiento(
+                      `${datos.fechaObservacion.slice(0, 10)}T00:00`,
+                      prioridadActual.dias_habiles,
+                    )
+                  : "—"
+              }
+            />
+          </Campo>
         </div>
 
         <Campo

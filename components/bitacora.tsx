@@ -92,24 +92,23 @@ function ContenidoEvento({ texto }: { texto: string }) {
     return (
       <div className="mt-3">
         <p className="text-sm font-semibold text-ink-900">Se editó el ticket</p>
-        <dl className="mt-2 space-y-3">
+        <dl className="mt-2 space-y-4">
           {cambios.map((cambio) => (
-            <div
-              key={cambio.campo}
-              className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[minmax(8rem,11rem)_1fr]"
-            >
+            <div key={cambio.campo} className="text-sm">
               <dt className="font-medium text-ink-700">{cambio.campo}</dt>
-              <dd className="min-w-0">
-                <span className="block text-ink-500 wrap-break-word">
-                  {cambio.anterior}
-                </span>
-                <span className="block font-medium text-ink-900 wrap-break-word">
-                  <span aria-hidden="true" className="mr-1.5 text-ink-300">
-                    →
-                  </span>
-                  <span className="sr-only">Cambia a: </span>
-                  {cambio.nuevo}
-                </span>
+              <dd className="mt-1.5 grid gap-x-6 gap-y-2 sm:grid-cols-2">
+                <div>
+                  <p className="text-xs font-medium text-ink-400">Antes</p>
+                  <p className="mt-0.5 text-ink-500 wrap-break-word">
+                    {cambio.anterior}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-medium text-ink-400">Después</p>
+                  <p className="mt-0.5 font-medium text-ink-900 wrap-break-word">
+                    {cambio.nuevo}
+                  </p>
+                </div>
               </dd>
             </div>
           ))}

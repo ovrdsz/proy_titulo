@@ -13,7 +13,6 @@ import {
 } from "@/components/iconos";
 import { EtiquetaPrioridad } from "@/components/badges/etiqueta-prioridad";
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
-import { EquipoSupervisores } from "@/components/equipo-supervisores";
 import { AccionesTicket } from "@/components/acciones-ticket";
 import { BitacoraEnVivo } from "@/components/bitacora-en-vivo";
 import { BotonEnlaceConsulta } from "@/components/boton-enlace-consulta";
@@ -22,7 +21,6 @@ import { RegistrarVistaTicket } from "@/components/registrar-vista-ticket";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
 import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta, TarjetaBody, TarjetaHeader } from "@/components/ui/tarjeta";
-import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
 import {
   esAutorizado,
   rolInterfaz,
@@ -35,17 +33,6 @@ import {
   formatearDiasHabiles,
   type TicketConFotos,
 } from "@/lib/tickets";
-
-function DatoMeta({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
-        {label}
-      </p>
-      <p className="mt-0.5 text-sm font-medium text-ink-800">{value}</p>
-    </div>
-  );
-}
 
 function TarjetaVencimiento({
   ticket,
@@ -132,9 +119,9 @@ export default async function TicketDetallePage({
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <TarjetaVencimiento ticket={ticket} className="lg:hidden" />
         <div className="min-w-0 space-y-6">
-          <Tarjeta className="p-5">
+          <div className="rounded-xl border border-ink-200/70 bg-surface p-5 shadow-tarjeta">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-lg font-semibold tracking-tight text-ink-900">
                   {ticket.codigo}
                 </span>
@@ -169,60 +156,86 @@ export default async function TicketDetallePage({
                 </div>
               )}
             </div>
-            <div className="mt-3">
-              <EquipoSupervisores
-                supervisores={ticket.supervisoresEmpresa ?? []}
-                compacto
-              />
-            </div>
-            <p className="mt-3 text-sm leading-relaxed text-ink-700 wrap-break-word">
+            <p className="mt-3 text-[15px] leading-relaxed text-ink-700 wrap-break-word">
               {ticket.descripcion}
             </p>
-            <div className="mt-4 grid gap-x-6 gap-y-3 border-t border-ink-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
-              <DatoMeta label="Número" value={`N° ${ticket.numero}`} />
-              <DatoMeta label="Empresa" value={ticket.empresa} />
-              <DatoMeta label="Área responsable" value={ticket.area} />
-              <DatoMeta label="Responsable municipal" value={ticket.responsable ?? ticket.creador} />
-              <DatoMeta label="Respondieron por la empresa" value={(ticket.respondidoPor ?? []).map((s) => s.nombre).join(", ") || "Sin respuestas de empresa"} />
-              <DatoMeta label="Creado por" value={ticket.creador} />
-              <DatoMeta
-                label="Fecha de creación"
-                value={`${ticket.fechaCreacion} · ${ticket.horaCreacion}`}
-              />
-              <DatoMeta
-                label={ticket.fechaVencimientoOriginal ? "Plazo original" : "Plazo para subsanar"}
-                value={formatearDiasHabiles(ticket.plazoDias)}
-              />
-              <DatoMeta label="Fecha de vencimiento" value={ticket.fechaVencimiento} />
-              {ticket.fechaVencimientoOriginal ? (
-                <DatoMeta
-                  label="Vencimiento original"
-                  value={ticket.fechaVencimientoOriginal}
-                />
-              ) : null}
-              <DatoMeta label="Coordenadas" value={ticket.coordenadas} />
+            <div className="mt-4 grid grid-cols-1 gap-x-8 border-t border-ink-100 pt-2 md:grid-cols-2">
+              <dl className="divide-y divide-ink-100">
+                {[
+                  { label: "Número", value: `N° ${ticket.numero}` },
+                  { label: "Empresa", value: ticket.empresa },
+                  { label: "Área responsable", value: ticket.area },
+                  {
+                    label: "Supervisores",
+                    value: ticket.supervisoresEmpresa?.length
+                      ? ticket.supervisoresEmpresa
+                          .map((s) => s.nombre)
+                          .join(", ")
+                      : "Sin supervisores activos",
+                  },
+                  { label: "Coordenadas", value: ticket.coordenadas },
+                ].map((fila) => (
+                  <div
+                    key={fila.label}
+                    className="flex items-baseline justify-between gap-4 py-2.5"
+                  >
+                    <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-400">
+                      {fila.label}
+                    </dt>
+                    <dd className="min-w-0 text-right text-sm font-medium text-ink-800">
+                      {fila.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <dl className="divide-y divide-ink-100">
+                {[
+                  {
+                    label: "Responsable municipal",
+                    value: ticket.responsable ?? ticket.creador,
+                  },
+                  {
+                    label: "Respondieron por la empresa",
+                    value:
+                      (ticket.respondidoPor ?? [])
+                        .map((s) => s.nombre)
+                        .join(", ") || "Sin respuestas de empresa",
+                  },
+                  { label: "Creado por", value: ticket.creador },
+                  {
+                    label: "Fecha de creación",
+                    value: `${ticket.fechaCreacion} · ${ticket.horaCreacion}`,
+                  },
+                  {
+                    label: "Plazo",
+                    value: vencido
+                      ? `${ticket.fechaVencimiento} · vencido hace ${formatearDias(Math.abs(ticket.diasRestantes ?? 0))}`
+                      : `${ticket.fechaVencimiento} · ${formatearDiasHabiles(ticket.diasRestantes ?? 0)} por delante`,
+                  },
+                  ...(ticket.fechaVencimientoOriginal
+                    ? [
+                        {
+                          label: "Vencimiento original",
+                          value: ticket.fechaVencimientoOriginal,
+                        },
+                      ]
+                    : []),
+                ].map((fila) => (
+                  <div
+                    key={fila.label}
+                    className="flex items-baseline justify-between gap-4 py-2.5"
+                  >
+                    <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-ink-400">
+                      {fila.label}
+                    </dt>
+                    <dd className="min-w-0 text-right text-sm font-medium text-ink-800">
+                      {fila.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
-            <div className="mt-4 rounded-lg border border-ink-100 bg-ink-50/70 px-4 py-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
-                  Progreso del plazo
-                </p>
-                <ChipVencimiento dias={ticket.diasRestantes ?? 0} />
-              </div>
-              <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-ink-200/60">
-                <div
-                  className={
-                    vencido ? "bg-rojo dark:bg-rojo/70" : "bg-verde-600"
-                  }
-                  style={{ width: `${Math.max(0, Math.min(100, ((ticket.plazoDias - (ticket.diasRestantes ?? 0)) / ticket.plazoDias) * 100))}%` }}
-                />
-              </div>
-              <p className="mt-1.5 text-xs text-ink-400">
-                Registrada el {ticket.fechaCreacion} · vence el{" "}
-                {ticket.fechaVencimiento}
-              </p>
-            </div>
-          </Tarjeta>
+          </div>
 
           {ticket.constanciaCierre ? (
             <Tarjeta className="border-verde-100 p-5">

@@ -151,6 +151,9 @@ describe("Bitacora", () => {
     expect(screen.getByText("Constructora Los Andes SpA")).toBeDefined();
     expect(screen.getByText("Constructora Nueva SpA")).toBeDefined();
     expect(screen.getByText("Plazo (días hábiles)")).toBeDefined();
+    expect(screen.getAllByText("Antes")).toHaveLength(2);
+    expect(screen.getAllByText("Después")).toHaveLength(2);
+    expect(screen.queryByText("→")).toBeNull();
   });
 
   test("conserva el texto original cuando una edición no se puede separar", () => {
