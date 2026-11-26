@@ -106,21 +106,24 @@ function Navegacion({
   active,
   esSupervisor,
   esAdmin,
+  esDirector,
   onNavegar,
 }: {
   active: ClaveNavegacion;
   esSupervisor: boolean;
   esAdmin: boolean;
+  esDirector: boolean;
   onNavegar?: () => void;
 }) {
   return (
     <nav className="flex-1 overflow-y-auto px-3 py-4">
       {grupos.map((g, i) => {
-        const items = g.items.filter(
-          (item) =>
-            (!esSupervisor || CLAVES_SUPERVISOR.includes(item.key)) &&
-            (!["admin", "auditoria"].includes(item.key) || esAdmin),
-        );
+        const items = g.items.filter((item) => {
+          if (esSupervisor && !CLAVES_SUPERVISOR.includes(item.key)) return false;
+          if (item.key === "admin") return esAdmin || esDirector;
+          if (item.key === "auditoria") return esAdmin;
+          return true;
+        });
         if (items.length === 0) return null;
         return (
           <div key={g.titulo} className={i > 0 ? "mt-6" : ""}>
@@ -197,6 +200,7 @@ export function BarraLateral({
 }) {
   const esSupervisor = rol === "empresa";
   const esAdmin = rol === "municipal" && usuario.cargo === "ADMINISTRADOR";
+  const esDirector = rol === "municipal" && usuario.cargo === "DIRECTOR";
   const refCerrar = useRef<HTMLButtonElement>(null);
 
   // El fondo queda `inert` con el drawer abierto: el foco entra al panel para
@@ -216,6 +220,7 @@ export function BarraLateral({
           active={active}
           esSupervisor={esSupervisor}
           esAdmin={esAdmin}
+          esDirector={esDirector}
         />
         <BloqueUsuario usuario={usuario} esSupervisor={esSupervisor} />
       </aside>
@@ -258,6 +263,7 @@ export function BarraLateral({
             active={active}
             esSupervisor={esSupervisor}
             esAdmin={esAdmin}
+            esDirector={esDirector}
             onNavegar={onCerrar}
           />
           <BloqueUsuario usuario={usuario} esSupervisor={esSupervisor} />

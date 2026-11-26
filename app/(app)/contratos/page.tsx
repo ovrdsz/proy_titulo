@@ -46,7 +46,7 @@ export default async function ContratosPage({
         }
       />
 
-      <Tarjeta className="tabla-admin overflow-hidden">
+      <Tarjeta className="overflow-hidden fichas-lista">
         <TarjetaHeader
           title="Listado de contratos"
           description={`${contratos.length} contratos registrados`}
@@ -79,7 +79,7 @@ export default async function ContratosPage({
             ) : (
               contratos.map((c) => (
                 <TablaFila key={c.codigo}>
-                  <TablaCelda>
+                  <TablaCelda dataLabel="Código" className="ficha-completa">
                     <Link
                       href={`/contratos/${encodeURIComponent(c.codigo)}`}
                       className="font-mono text-sm font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
@@ -91,16 +91,15 @@ export default async function ContratosPage({
                     <EtiquetaVigencia contrato={c} />
                   </TablaCelda>
                   <TablaCelda
-                    dataLabel="Nombre del contrato"
                     title={c.nombre}
-                    className="truncate text-sm font-medium text-ink-800"
+                    className="ficha-titulo truncate text-sm font-medium text-ink-800"
                   >
                     {c.nombre}
                   </TablaCelda>
                   <TablaCelda
                     dataLabel="Empresa"
                     title={`${c.empresa} (${c.rutEmpresa})`}
-                    className="text-sm"
+                    className="ficha-completa text-sm"
                   >
                     <div className="flex w-full min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
                       <span className="min-w-0 font-medium text-ink-800 sm:truncate">
@@ -123,7 +122,7 @@ export default async function ContratosPage({
                   >
                     {c.fechaTermino}
                   </TablaCelda>
-                  <TablaCelda>
+                  <TablaCelda className="ficha-acciones">
                     <Link
                       href={`/contratos/${encodeURIComponent(c.codigo)}`}
                       aria-label={`Ver contrato ${c.codigo}`}

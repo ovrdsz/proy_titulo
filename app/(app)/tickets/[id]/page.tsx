@@ -274,7 +274,6 @@ export default async function TicketDetallePage({
                 estado={ticket.estado}
                 nombre={usuario.nombre}
                 puedeRegistrar={esSupervisor || puedeParticipar}
-                puedeRevisarEvidencia={!esSupervisor}
                 accionesPermitidas={ticket.accionesPermitidas ?? []}
                 puedeParticipar={puedeParticipar}
                 vencido={vencido}

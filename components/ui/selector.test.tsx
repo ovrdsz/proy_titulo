@@ -58,6 +58,20 @@ test("envía el valor al formulario mediante un input oculto", () => {
   expect(input.value).toBe("obras");
 });
 
+test("muestra el menú dentro del diálogo que contiene al selector", () => {
+  render(
+    <dialog open>
+      <Selector aria-label="Empresa" defaultValue="">
+        {opciones()}
+      </Selector>
+    </dialog>,
+  );
+
+  fireEvent.click(screen.getByRole("combobox", { name: "Empresa" }));
+
+  expect(screen.getByRole("listbox").closest("dialog")).not.toBeNull();
+});
+
 test("permite elegir con teclado", () => {
   const onChange = vi.fn();
   render(

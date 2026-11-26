@@ -95,7 +95,7 @@ const ACCIONES: Accion[] = [
       titulo: "Cerrar ticket",
       descripcion: "Puedes agregar un comentario final de cierre.",
       requiereTexto: false,
-      variant: "secondary",
+      variant: "primary",
       icono: <IconoCheckCircular className="h-3.5 w-3.5" />,
       exito: {
         titulo: "Ticket cerrado",
@@ -109,7 +109,7 @@ const ACCIONES: Accion[] = [
       descripcion:
         "El historial se conserva. Indica el motivo de la reapertura.",
       requiereTexto: false,
-      variant: "ghost",
+      variant: "primary",
       icono: <IconoRepetir className="h-3.5 w-3.5" />,
       exito: {
         titulo: "Ticket reabierto",
@@ -144,7 +144,9 @@ export function AccionesTicket({
   const router = useRouter();
   const puente = usePuenteActuaciones();
   const [accion, setAccion] = useState<Accion | null>(null);
-  const [vista, setVista] = useState<"formulario" | "exito">("formulario");
+  const [vista, setVista] = useState<
+    "formulario" | "exito" | "preguntarCierre"
+  >("formulario");
   const [saliendo, setSaliendo] = useState(false);
   const [exito, setExito] = useState<Exito | null>(null);
   const [texto, setTexto] = useState("");
@@ -171,6 +173,7 @@ export function AccionesTicket({
     limpiar: limpiarAntecedentes,
   } = useAdjuntos();
   const [enviando, setEnviando] = useState(false);
+  const [cerrando, setCerrando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refTemporizadores = useRef<number[]>([]);
   const refCompletada = useRef(false);
@@ -192,6 +195,11 @@ export function AccionesTicket({
   // una subsanación); si el componente se desmontara, desaparecería también la
   // confirmación visual antes de mostrarse.
   if (acciones.length === 0 && !accion) return null;
+
+  // Si el estado no ofrece ninguna acción marcada como primaria (por ejemplo,
+  // solo solicitar nueva subsanación), la primera disponible toma el verde
+  // para que el panel nunca quede sin una acción destacada.
+  const hayPrimaria = acciones.some((item) => item.variant === "primary");
 
   const esSolicitud = accion?.tipo === "SOLICITUD_SUBSANACION";
   const agregaPlazo = esSolicitud && (vencido || postergar);
@@ -224,6 +232,8 @@ export function AccionesTicket({
     setDiasPostergacion("");
     setErrorPlazo(null);
     setError(null);
+    setEnviando(false);
+    setCerrando(false);
     limpiar();
     limpiarAntecedentes();
     onPanelAbierto?.(false);
@@ -252,13 +262,14 @@ export function AccionesTicket({
     setDiasPostergacion("");
     setErrorPlazo(null);
     setError(null);
+    setCerrando(false);
     limpiar();
     limpiarAntecedentes();
     onPanelAbierto?.(true);
   }
 
   function cerrar() {
-    if (enviando || saliendo) return;
+    if (enviando || cerrando || saliendo) return;
     cerrarConAnimacion();
   }
 
@@ -311,6 +322,11 @@ export function AccionesTicket({
         }
         router.refresh();
         refCompletada.current = true;
+        // Tras la conformidad se ofrece cerrar el ticket, sin obligar a hacerlo.
+        if (accion.tipo === "CONFORMIDAD") {
+          setVista("preguntarCierre");
+          return;
+        }
         setExito(accion.exito);
         setVista("exito");
         const id = window.setTimeout(() => cerrarConAnimacion(), 2_200);
@@ -355,13 +371,63 @@ export function AccionesTicket({
     }
   }
 
+  function dejarParaDespues() {
+    if (cerrando || saliendo) return;
+    cerrarConAnimacion();
+  }
+
+  async function cerrarAhora() {
+    if (!accion || cerrando || enviando) return;
+
+    setCerrando(true);
+    setError(null);
+
+    try {
+      const cuerpo = new FormData();
+      cuerpo.set("tipo", "CIERRE");
+      cuerpo.set("texto", "Ticket cerrado al otorgar la conformidad.");
+
+      const respuesta = await fetch(
+        `/api/tickets/${encodeURIComponent(codigo)}/actuaciones`,
+        { method: "POST", body: cuerpo },
+      );
+
+      if (respuesta.status === 201) {
+        const creada = (await respuesta.json().catch(() => null)) as
+          | ActuacionDTO
+          | null;
+        if (creada && typeof creada.id === "number") {
+          puente?.notificar(mapearActuacion(creada), { desplazar: false });
+        }
+        router.refresh();
+        setExito({
+          titulo: "Ticket cerrado",
+          detalle: "El cierre quedó registrado en la bitácora.",
+        });
+        setVista("exito");
+        const id = window.setTimeout(() => cerrarConAnimacion(), 2_200);
+        refTemporizadores.current.push(id);
+        return;
+      }
+
+      const cuerpoRespuesta = await respuesta.json().catch(() => null);
+      setError(
+        mensajeParaEstado(respuesta.status, cuerpoRespuesta, CONTEXTO_ACTUACION),
+      );
+    } catch {
+      setError("No se pudo conectar con el servidor. Revisa tu conexión.");
+    } finally {
+      setCerrando(false);
+    }
+  }
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        {acciones.map((item) => (
+        {acciones.map((item, indice) => (
           <Boton
             key={item.tipo}
-            variant={item.variant}
+            variant={!hayPrimaria && indice === 0 ? "primary" : item.variant}
             size="sm"
             icon={item.icono}
             onClick={() => abrir(item)}
@@ -399,6 +465,59 @@ export function AccionesTicket({
                 >
                   {exito.detalle}
                 </p>
+              </div>
+            ) : vista === "preguntarCierre" ? (
+              <div className="flex flex-col items-center py-3 text-center">
+                <InsigniaExito tamano="lg" />
+                <h3
+                  className="exito-aparece mt-3 text-sm font-semibold text-ink-900"
+                  style={{ animationDelay: "80ms" }}
+                >
+                  {accion.exito.titulo}
+                </h3>
+                <p
+                  className="exito-aparece mt-1 text-sm text-ink-500"
+                  style={{ animationDelay: "140ms" }}
+                >
+                  {accion.exito.detalle}
+                </p>
+                {error ? (
+                  <p
+                    role="alert"
+                    className="mt-3 text-xs font-medium text-red-600"
+                  >
+                    {error}
+                  </p>
+                ) : null}
+                <div className="mt-4 w-full rounded-lg border border-ink-200/80 bg-ink-50/60 p-3 text-left">
+                  <p className="text-sm font-semibold text-ink-900">
+                    ¿Quieres cerrar el ticket ahora?
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-500">
+                    Puedes cerrarlo ahora o dejarlo como subsanado conforme y
+                    cerrarlo más adelante. Si luego lo necesitas, un usuario
+                    autorizado podrá reabrirlo.
+                  </p>
+                </div>
+                <div className="mt-4 flex w-full flex-wrap justify-end gap-2">
+                  <Boton
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={dejarParaDespues}
+                    disabled={cerrando}
+                  >
+                    Ahora no
+                  </Boton>
+                  <Boton
+                    type="button"
+                    size="sm"
+                    onClick={cerrarAhora}
+                    disabled={cerrando}
+                  >
+                    {cerrando ? "Cerrando…" : "Cerrar ticket ahora"}
+                  </Boton>
+                </div>
               </div>
             ) : (
               <>

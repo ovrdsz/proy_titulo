@@ -323,7 +323,7 @@ export default async function TicketsPage({
         </form>
       </Tarjeta>
 
-      <Tarjeta className="tabla-admin overflow-hidden">
+      <Tarjeta className="overflow-hidden fichas-lista">
         <TarjetaHeader
           title="Listado de tickets"
           description={`Mostrando ${pagina.tickets.length} de ${pagina.total} resultados${
@@ -361,7 +361,7 @@ export default async function TicketsPage({
             ) : (
               pagina.tickets.map((t) => (
                 <TablaFila key={t.codigo}>
-                  <TablaCelda>
+                  <TablaCelda className="ficha-titulo">
                     <Link
                       href={`/tickets/${t.codigo}`}
                       className="font-mono text-sm font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
@@ -372,14 +372,14 @@ export default async function TicketsPage({
                   <TablaCelda
                     dataLabel="Empresa"
                     title={t.empresa}
-                    className="max-w-72 truncate text-sm"
+                    className="ficha-completa max-w-72 truncate text-sm"
                   >
                     {t.empresa}
                   </TablaCelda>
                   <TablaCelda
                     dataLabel="Área"
                     title={t.area}
-                    className="truncate text-sm text-ink-500"
+                    className="ficha-completa truncate text-sm text-ink-500"
                   >
                     {t.area}
                   </TablaCelda>

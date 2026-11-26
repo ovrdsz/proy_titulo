@@ -10,6 +10,7 @@ import {
   type OpcionesRegistro,
 } from "./puente-actuaciones";
 import { RegistroActuacion } from "./registro-actuacion";
+import { RevisionConformidad } from "./revision-conformidad";
 import { RevisionEvidencia } from "./revision-evidencia";
 
 const INTERVALO_SONDEO_MS = 5_000;
@@ -21,7 +22,6 @@ interface BitacoraEnVivoProps {
   estado: TicketEstado;
   nombre: string;
   puedeRegistrar?: boolean;
-  puedeRevisarEvidencia?: boolean;
   accionesPermitidas?: string[];
   puedeParticipar?: boolean;
   vencido?: boolean;
@@ -36,7 +36,6 @@ export function BitacoraEnVivo({
   estado,
   nombre,
   puedeRegistrar = true,
-  puedeRevisarEvidencia = false,
   accionesPermitidas = [],
   puedeParticipar = false,
   vencido = false,
@@ -45,6 +44,7 @@ export function BitacoraEnVivo({
 }: BitacoraEnVivoProps) {
   const [eventos, setEventos] = useState<EventoBitacora[]>(eventosIniciales);
   const [evidencia, setEvidencia] = useState<EventoBitacora | null>(null);
+  const [conformidad, setConformidad] = useState<EventoBitacora | null>(null);
   const [animados, setAnimados] = useState<ReadonlySet<number>>(new Set());
   const [destacados, setDestacados] = useState<ReadonlySet<number>>(new Set());
   const router = useRouter();
@@ -204,9 +204,8 @@ export function BitacoraEnVivo({
         eventos={eventos}
         nuevos={animados}
         destacados={destacados}
-        onRevisarEvidencia={
-          puedeRevisarEvidencia ? setEvidencia : undefined
-        }
+        onRevisarEvidencia={setEvidencia}
+        onRevisarConformidad={setConformidad}
         codigo={codigo}
         accionesPermitidas={accionesPermitidas}
         puedeParticipar={puedeParticipar}
@@ -221,6 +220,18 @@ export function BitacoraEnVivo({
           diasMaximosPostergacion={diasMaximosPostergacion}
           fechaVencimiento={fechaVencimiento}
           onCerrar={() => setEvidencia(null)}
+        />
+      ) : null}
+      {conformidad ? (
+        <RevisionConformidad
+          codigo={codigo}
+          evento={conformidad}
+          accionesPermitidas={accionesPermitidas}
+          puedeParticipar={puedeParticipar}
+          vencido={vencido}
+          diasMaximosPostergacion={diasMaximosPostergacion}
+          fechaVencimiento={fechaVencimiento}
+          onCerrar={() => setConformidad(null)}
         />
       ) : null}
       <RegistroActuacion

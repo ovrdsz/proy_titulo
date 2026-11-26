@@ -92,6 +92,45 @@ describe("AccionesTicket", () => {
     ).toContain("bg-surface");
   });
 
+  test("cerrar y reabrir se destacan en verde", () => {
+    const { unmount } = render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["CIERRE"]}
+        puedeParticipar
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /cerrar ticket/i }).className,
+    ).toContain("bg-verde-600");
+    unmount();
+
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["REAPERTURA"]}
+        puedeParticipar
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /reabrir ticket/i }).className,
+    ).toContain("bg-verde-600");
+  });
+
+  test("la única acción disponible se destaca en verde", () => {
+    render(
+      <AccionesTicket
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["SOLICITUD_SUBSANACION"]}
+        puedeParticipar
+      />,
+    );
+    expect(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i })
+        .className,
+    ).toContain("bg-verde-600");
+  });
+
   test("en CERRADO solo reabrir", () => {
     render(
       <AccionesTicket codigo="FIS-2026-0147" accionesPermitidas={["REAPERTURA"]} puedeParticipar />,
@@ -198,7 +237,7 @@ describe("AccionesTicket", () => {
     expect((cuerpo.getAll("fotos")[0] as File).name).toBe("evidencia.jpg");
   });
 
-  test("muestra la confirmación visual y cierra el modal solo", async () => {
+  test("pregunta si cerrar el ticket y permite dejarlo para después", async () => {
     vi.useFakeTimers();
     try {
       fetchMock.mockResolvedValue({
@@ -225,13 +264,71 @@ describe("AccionesTicket", () => {
       });
 
       expect(screen.getByText("Conformidad registrada")).toBeDefined();
+      expect(
+        screen.getByText("¿Quieres cerrar el ticket ahora?"),
+      ).toBeDefined();
       expect(screen.queryByRole("textbox")).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: /ahora no/i }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(800);
+      });
+
+      expect(screen.queryByText("Conformidad registrada")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("cierra el ticket de inmediato tras la conformidad", async () => {
+    vi.useFakeTimers();
+    try {
+      fetchMock
+        .mockResolvedValueOnce({
+          status: 201,
+          ok: true,
+          json: async () => actuacion(7),
+        })
+        .mockResolvedValueOnce({
+          status: 201,
+          ok: true,
+          json: async () => ({ ...actuacion(8), tipo: "CIERRE" }),
+        });
+      render(
+        <AccionesTicket
+          codigo="FIS-2026-0147"
+          accionesPermitidas={["SOLICITUD_SUBSANACION", "CONFORMIDAD"]}
+          puedeParticipar
+        />,
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /dar conformidad/i }));
+      fireEvent.change(screen.getByRole("textbox"), {
+        target: { value: "Verificado en terreno." },
+      });
+      fireEvent.click(screen.getByRole("button", { name: /confirmar/i }));
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: /cerrar ticket ahora/i }),
+      );
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+
+      expect((fetchMock.mock.calls[1][1].body as FormData).get("tipo")).toBe(
+        "CIERRE",
+      );
+      expect(screen.getByText("Ticket cerrado")).toBeDefined();
+      expect(refresh).toHaveBeenCalledTimes(2);
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3_000);
       });
-
-      expect(screen.queryByText("Conformidad registrada")).toBeNull();
+      expect(screen.queryByText("Ticket cerrado")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -353,6 +450,7 @@ describe("AccionesTicket", () => {
       expect(screen.getByText("Conformidad registrada")).toBeDefined();
       expect(onAccionCompletada).not.toHaveBeenCalled();
 
+      fireEvent.click(screen.getByRole("button", { name: /ahora no/i }));
       await act(async () => {
         await vi.advanceTimersByTimeAsync(3_100);
       });
@@ -392,11 +490,17 @@ describe("AccionesTicket", () => {
   test("mantiene la confirmación durante la animación de cierre", async () => {
     vi.useFakeTimers();
     try {
-      fetchMock.mockResolvedValue({
-        status: 201,
-        ok: true,
-        json: async () => actuacion(7),
-      });
+      fetchMock
+        .mockResolvedValueOnce({
+          status: 201,
+          ok: true,
+          json: async () => actuacion(7),
+        })
+        .mockResolvedValueOnce({
+          status: 201,
+          ok: true,
+          json: async () => ({ ...actuacion(8), tipo: "CIERRE" }),
+        });
       render(
         <AccionesTicket
           codigo="FIS-2026-0147"
@@ -414,20 +518,26 @@ describe("AccionesTicket", () => {
       await act(async () => {
         await vi.advanceTimersByTimeAsync(0);
       });
-      expect(screen.getByText("Conformidad registrada")).toBeDefined();
+      fireEvent.click(
+        screen.getByRole("button", { name: /cerrar ticket ahora/i }),
+      );
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(screen.getByText("Ticket cerrado")).toBeDefined();
 
       // A los 2,2 s arranca la salida: debe seguir viéndose la confirmación,
       // no el formulario anterior.
       await act(async () => {
         await vi.advanceTimersByTimeAsync(2_300);
       });
-      expect(screen.getByText("Conformidad registrada")).toBeDefined();
+      expect(screen.getByText("Ticket cerrado")).toBeDefined();
       expect(screen.queryByRole("textbox")).toBeNull();
 
       await act(async () => {
         await vi.advanceTimersByTimeAsync(800);
       });
-      expect(screen.queryByText("Conformidad registrada")).toBeNull();
+      expect(screen.queryByText("Ticket cerrado")).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -460,10 +570,11 @@ describe("AccionesTicket", () => {
       });
       expect(screen.getByText("Conformidad registrada")).toBeDefined();
 
+      fireEvent.click(screen.getByRole("button", { name: /ahora no/i }));
       // En un navegador el modal cierra al terminar la animación; aquí, sin
       // animaciones reales, lo cierra el temporizador de respaldo.
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(3_000);
+        await vi.advanceTimersByTimeAsync(800);
       });
 
       expect(screen.queryByText("Conformidad registrada")).toBeNull();

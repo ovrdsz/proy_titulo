@@ -21,6 +21,7 @@ import {
 } from "@/components/iconos";
 import { Boton } from "@/components/ui/boton";
 import { Campo, CampoTexto } from "@/components/ui/campo";
+import { Dialogo } from "@/components/ui/dialogo";
 import { Selector } from "@/components/ui/selector";
 import { Chip } from "@/components/ui/chip";
 import {
@@ -69,7 +70,7 @@ interface CampoFormulario {
   tipo?: TipoCampo;
   requerido?: boolean;
   requeridoSi?: (valores: Fila) => boolean;
-  visibleSi?: (valores: Fila) => boolean;
+  visibleSi?: (valores: Fila, fila?: Fila | null) => boolean;
   soloCreacion?: boolean;
   soloAlta?: boolean;
   opciones?: { valor: string; label: string; deshabilitada?: boolean }[];
@@ -84,6 +85,10 @@ interface Columna {
   label: string;
   valor: (fila: Fila) => ReactNode;
   className?: string;
+  /* En la ficha móvil: columna que encabeza el registro. */
+  principal?: boolean;
+  /* En la ficha móvil: ocupa las dos columnas de metadatos. */
+  completa?: boolean;
 }
 
 interface SeccionProps {
@@ -150,11 +155,12 @@ function construirCuerpo(
   valores: Fila,
   esCreacion: boolean,
   fijos?: Record<string, unknown>,
+  fila?: Fila | null,
 ): Fila {
   const cuerpo: Fila = { ...fijos };
   for (const campo of campos) {
     if (campo.soloAlta && !esCreacion) continue;
-    if (campo.visibleSi && !campo.visibleSi(valores)) continue;
+    if (campo.visibleSi && !campo.visibleSi(valores, fila)) continue;
     const bruto = valores[campo.nombre];
     if (Array.isArray(bruto)) {
       cuerpo[campo.nombre] = bruto.map(String);
@@ -207,7 +213,6 @@ function SeccionCatalogo({
   const [ocultando, setOcultando] = useState(false);
   const refCierre = useRef<number | null>(null);
   const refOcultar = useRef<number | null>(null);
-  const refFormulario = useRef<HTMLDivElement>(null);
 
   useEffect(
     () => () => {
@@ -216,22 +221,6 @@ function SeccionCatalogo({
     },
     [],
   );
-
-  useEffect(() => {
-    if (!abierta) return;
-    // Espera a que termine la animación de despliegue; si no, el navegador
-    // calcula el destino con la altura inicial del formulario.
-    const temporizador = window.setTimeout(() => {
-      refFormulario.current?.scrollIntoView({
-        block: "start",
-        behavior:
-          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-            ? "auto"
-            : "smooth",
-      });
-    }, 260);
-    return () => window.clearTimeout(temporizador);
-  }, [abierta]);
 
   const esCreacion = filaEditada === null;
   const lista = filas as Fila[];
@@ -307,7 +296,7 @@ function SeccionCatalogo({
       for (const campo of campos) {
         const siguientesValores = { ...valores, [nombre]: valor };
         if (
-          (campo.visibleSi && !campo.visibleSi(siguientesValores)) ||
+          (campo.visibleSi && !campo.visibleSi(siguientesValores, filaEditada)) ||
           (campo.requeridoSi && !campo.requeridoSi(siguientesValores))
         ) {
           delete siguientes[campo.nombre];
@@ -323,7 +312,7 @@ function SeccionCatalogo({
 
     const erroresCampo: Record<string, string> = {};
     for (const campo of campos) {
-      if (campo.visibleSi && !campo.visibleSi(valores)) continue;
+      if (campo.visibleSi && !campo.visibleSi(valores, filaEditada)) continue;
       const bruto = valores[campo.nombre];
       const vacio = Array.isArray(bruto)
         ? bruto.length === 0
@@ -364,7 +353,7 @@ function SeccionCatalogo({
         method: filaEditada ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          construirCuerpo(campos, valores, esCreacion, fijos),
+          construirCuerpo(campos, valores, esCreacion, fijos, filaEditada),
         ),
       });
       const cuerpo = await respuesta.json().catch(() => null);
@@ -394,17 +383,22 @@ function SeccionCatalogo({
   function filaDe(fila: Fila) {
     return (
       <TablaFila key={String(idDe(fila))}>
-        {columnas.map((columna, indice) => (
+        {columnas.map((columna) => (
           <TablaCelda
             key={columna.label}
-            className={columna.className}
-            // La primera columna es el título de la ficha en móvil.
-            dataLabel={indice === 0 ? undefined : columna.label}
+            className={[
+              columna.className,
+              columna.principal ? "ficha-titulo" : "",
+              columna.completa ? "ficha-completa" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            dataLabel={columna.principal ? undefined : columna.label}
           >
             {columna.valor(fila)}
           </TablaCelda>
         ))}
-        <TablaCelda>
+        <TablaCelda className="ficha-acciones">
           <div className="flex items-center justify-end gap-1">
             <button
               type="button"
@@ -452,6 +446,7 @@ function SeccionCatalogo({
           type="button"
           variant="secondary"
           size="sm"
+          className="max-sm:min-h-10 max-sm:w-full"
           onClick={abrirNuevo}
           icon={<IconoMas className="h-3.5 w-3.5" />}
         >
@@ -459,7 +454,7 @@ function SeccionCatalogo({
         </Boton>
       </div>
 
-      <Tarjeta className="overflow-hidden tabla-admin">
+      <Tarjeta className="overflow-hidden fichas-lista">
         {lista.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-ink-400">
             Sin registros
@@ -568,19 +563,21 @@ function SeccionCatalogo({
       ) : null}
 
       {abierta ? (
-        <div
-          ref={refFormulario}
-          className={`form-admin mt-3 scroll-mt-20 ${
-            saliendo ? "form-admin-salida" : "form-admin-entrada"
-          }`}
-          onAnimationEnd={(evento) => {
-            if (saliendo && evento.target === evento.currentTarget) {
-              finalizarCierre();
-            }
-          }}
+        <Dialogo
+          etiqueta={
+            esCreacion ? etiquetaNuevo : `Editar ${titulo.toLowerCase()}`
+          }
+          saliendo={saliendo}
+          onCerrar={cerrar}
+          onSalida={finalizarCierre}
+          className="items-center justify-center bg-black/40 p-4"
         >
-          <Tarjeta className="min-h-0 overflow-hidden p-4">
-            <div className="mb-3 flex items-start justify-between gap-3">
+          <div
+            className={`${
+              saliendo ? "modal-panel-salida" : "modal-panel"
+            } flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-xl`}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-ink-100 px-4 py-3 sm:px-5">
               <p className="text-sm font-semibold text-ink-900">
                 {esCreacion ? etiquetaNuevo : `Editar ${titulo.toLowerCase()}`}
               </p>
@@ -588,130 +585,149 @@ function SeccionCatalogo({
                 type="button"
                 aria-label="Cerrar formulario"
                 onClick={cerrar}
-                className="flex h-8 w-8 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
+                className="-mr-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-ink-100 hover:text-ink-700"
               >
-                <IconoCerrar className="h-3.5 w-3.5" />
+                <IconoCerrar className="h-4 w-4" />
               </button>
             </div>
-            {errorGeneral ? (
-              <p
-                role="alert"
-                className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
-              >
-                {errorGeneral}
-              </p>
-            ) : null}
-            <form onSubmit={enviar} noValidate>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {campos
-                  .filter(
-                    (campo) =>
-                      (!campo.soloAlta || esCreacion) &&
-                      (!campo.visibleSi || campo.visibleSi(valores)),
-                  )
-                  .map((campo) => (
-                  <Campo
-                    key={campo.nombre}
-                    label={campo.label}
-                    required={
-                      campo.requerido ||
-                      campo.requeridoSi?.(valores) ||
-                      (campo.soloCreacion && esCreacion)
-                    }
-                    hint={campo.ayuda}
-                    error={errores[campo.nombre]}
+            <form
+              onSubmit={enviar}
+              noValidate
+              className="flex min-h-0 flex-1 flex-col"
+            >
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+                {errorGeneral ? (
+                  <p
+                    role="alert"
+                    className="mb-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700"
                   >
-                    {campo.tipo === "select" ? (
-                      <Selector
-                        value={String(valores[campo.nombre] ?? "")}
-                        onChange={(evento) =>
-                          actualizar(campo.nombre, evento.target.value)
-                        }
-                      >
-                        <option value="">Seleccionar…</option>
-                        {(campo.opciones ?? []).map((opcion) => (
-                          <option
-                            key={opcion.valor}
-                            value={opcion.valor}
-                            disabled={opcion.deshabilitada}
-                          >
-                            {opcion.label}
-                          </option>
-                        ))}
-                      </Selector>
-                    ) : campo.tipo === "checkbox" ? (
-                      <span className="flex h-9 items-center">
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 rounded border-ink-300"
-                          checked={Boolean(valores[campo.nombre])}
-                          onChange={(evento) =>
-                            actualizar(campo.nombre, evento.target.checked)
+                    {errorGeneral}
+                  </p>
+                ) : null}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {campos
+                    .filter(
+                      (campo) =>
+                        (!campo.soloAlta || esCreacion) &&
+                        (!campo.visibleSi ||
+                          campo.visibleSi(valores, filaEditada)),
+                    )
+                    .map((campo) =>
+                      campo.tipo === "checkbox" ? (
+                        <label
+                          key={campo.nombre}
+                          className="flex items-start gap-2 text-sm text-ink-700"
+                        >
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 h-4 w-4 rounded border-ink-300"
+                            checked={Boolean(valores[campo.nombre])}
+                            onChange={(evento) =>
+                              actualizar(campo.nombre, evento.target.checked)
+                            }
+                          />
+                          {campo.label}
+                        </label>
+                      ) : (
+                        <Campo
+                          key={campo.nombre}
+                          label={campo.label}
+                          grupo={campo.tipo === "areas"}
+                          required={
+                            campo.requerido ||
+                            campo.requeridoSi?.(valores) ||
+                            (campo.soloCreacion && esCreacion)
                           }
-                        />
-                      </span>
-                    ) : campo.tipo === "areas" ? (
-                      <div className="grid gap-1.5 py-1">
-                        {(campo.opciones ?? []).map((opcion) => {
-                          const actuales = Array.isArray(valores[campo.nombre])
-                            ? (valores[campo.nombre] as string[])
-                            : [];
-                          return (
-                            <span
-                              key={opcion.valor}
-                              className="flex items-center gap-2 text-sm text-ink-700"
+                          hint={campo.ayuda}
+                          error={errores[campo.nombre]}
+                        >
+                          {campo.tipo === "select" ? (
+                            <Selector
+                              value={String(valores[campo.nombre] ?? "")}
+                              onChange={(evento) =>
+                                actualizar(campo.nombre, evento.target.value)
+                              }
                             >
-                              <input
-                                type="checkbox"
-                                aria-label={opcion.label}
-                                className="h-4 w-4 rounded border-ink-300"
-                                checked={actuales.includes(opcion.valor)}
-                                disabled={opcion.deshabilitada}
-                                onChange={(evento) =>
-                                  actualizar(
-                                    campo.nombre,
-                                    evento.target.checked
-                                      ? [...actuales, opcion.valor]
-                                      : actuales.filter(
-                                          (valor) => valor !== opcion.valor,
-                                        ),
-                                  )
-                                }
-                              />
-                              {opcion.label}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <CampoTexto
-                        type={
-                          campo.tipo === "rut" ? "text" : (campo.tipo ?? "text")
-                        }
-                        maxLength={campo.maxLength}
-                        min={campo.tipo === "number" ? campo.min : undefined}
-                        value={String(valores[campo.nombre] ?? "")}
-                        placeholder={
-                          campo.tipo === "password" && !esCreacion
-                            ? "Sin cambios"
-                            : campo.tipo === "rut"
-                              ? "12.345.678-9"
-                              : undefined
-                        }
-                        onChange={(evento) =>
-                          actualizar(
-                            campo.nombre,
-                            campo.tipo === "rut"
-                              ? formatearRut(evento.target.value)
-                              : evento.target.value,
-                          )
-                        }
-                      />
+                              <option value="">Seleccionar…</option>
+                              {(campo.opciones ?? []).map((opcion) => (
+                                <option
+                                  key={opcion.valor}
+                                  value={opcion.valor}
+                                  disabled={opcion.deshabilitada}
+                                >
+                                  {opcion.label}
+                                </option>
+                              ))}
+                            </Selector>
+                          ) : campo.tipo === "areas" ? (
+                            <div className="grid gap-1.5 py-1">
+                              {(campo.opciones ?? []).map((opcion) => {
+                                const actuales = Array.isArray(
+                                  valores[campo.nombre],
+                                )
+                                  ? (valores[campo.nombre] as string[])
+                                  : [];
+                                return (
+                                  <label
+                                    key={opcion.valor}
+                                    className="flex items-center gap-2 text-sm text-ink-700"
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      className="h-4 w-4 rounded border-ink-300"
+                                      checked={actuales.includes(opcion.valor)}
+                                      disabled={opcion.deshabilitada}
+                                      onChange={(evento) =>
+                                        actualizar(
+                                          campo.nombre,
+                                          evento.target.checked
+                                            ? [...actuales, opcion.valor]
+                                            : actuales.filter(
+                                                (valor) => valor !== opcion.valor,
+                                              ),
+                                        )
+                                      }
+                                    />
+                                    {opcion.label}
+                                  </label>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <CampoTexto
+                              type={
+                                campo.tipo === "rut"
+                                  ? "text"
+                                  : (campo.tipo ?? "text")
+                              }
+                              maxLength={campo.maxLength}
+                              min={
+                                campo.tipo === "number" ? campo.min : undefined
+                              }
+                              value={String(valores[campo.nombre] ?? "")}
+                              placeholder={
+                                campo.tipo === "password" && !esCreacion
+                                  ? "Sin cambios"
+                                  : campo.tipo === "rut"
+                                    ? "12.345.678-9"
+                                    : undefined
+                              }
+                              onChange={(evento) =>
+                                actualizar(
+                                  campo.nombre,
+                                  campo.tipo === "rut"
+                                    ? formatearRut(evento.target.value)
+                                    : evento.target.value,
+                                )
+                              }
+                            />
+                          )}
+                        </Campo>
+                      ),
                     )}
-                  </Campo>
-                ))}
+                </div>
               </div>
-              <div className="mt-4 flex justify-end gap-2">
+              <div className="flex justify-end gap-2 border-t border-ink-100 px-4 py-3 sm:px-5">
                 <Boton type="button" variant="ghost" size="sm" onClick={cerrar}>
                   Cancelar
                 </Boton>
@@ -720,8 +736,8 @@ function SeccionCatalogo({
                 </Boton>
               </div>
             </form>
-          </Tarjeta>
-        </div>
+          </div>
+        </Dialogo>
       ) : null}
     </section>
   );
@@ -748,6 +764,7 @@ const texto = (clave: string, max = "") => ({
 
 const nombreFila = (clave: string): Columna => ({
   label: "Nombre",
+  principal: true,
   valor: (fila) => {
     const valor = String(fila[clave] ?? "");
     return (
@@ -758,18 +775,39 @@ const nombreFila = (clave: string): Columna => ({
   },
 });
 
-export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
-  const [activa, setActiva] = useState<IdSeccion>("usuarios");
+export function PanelAdmin({
+  datos,
+  esDirector = false,
+  usuarioId,
+}: {
+  datos: DatosAdmin;
+  esDirector?: boolean;
+  usuarioId?: number;
+}) {
+  const [activa, setActiva] = useState<IdSeccion>(
+    esDirector ? "empresas" : "usuarios",
+  );
+  const permitidas = esDirector ? SECCIONES_DIRECTOR : null;
+  const grupos = permitidas
+    ? GRUPOS.map((grupo) => ({
+        ...grupo,
+        secciones: grupo.secciones.filter((seccion) =>
+          permitidas.includes(seccion.id),
+        ),
+      })).filter((grupo) => grupo.secciones.length > 0)
+    : GRUPOS;
 
   useEffect(() => {
     const aplicarHash = () => {
       const id = window.location.hash.slice(1);
-      if (esIdSeccion(id)) setActiva(id);
+      if (!esIdSeccion(id)) return;
+      if (permitidas && !permitidas.includes(id)) return;
+      setActiva(id);
     };
     aplicarHash();
     window.addEventListener("hashchange", aplicarHash);
     return () => window.removeEventListener("hashchange", aplicarHash);
-  }, []);
+  }, [permitidas]);
 
   const usuarios = datos.usuarios.filter((u) => u.rol === "MUNICIPAL");
   const supervisores = datos.usuarios.filter((u) => u.rol === "EMPRESA");
@@ -841,6 +879,9 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
       tipo: "select",
       requerido: true,
       opciones: CARGOS_MUNICIPALES,
+      // No se puede cambiar el cargo propio; ocultarlo evita confusión.
+      visibleSi: (_valores, fila) =>
+        !fila || String(fila.id) !== String(usuarioId),
     },
     {
       nombre: "areas_ids",
@@ -864,6 +905,12 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
       soloCreacion: true,
       maxLength: MAX_PASSWORD,
       ayuda: "Entre 8 y 128 caracteres",
+    },
+    {
+      nombre: "puede_reabrir",
+      label: "Puede reabrir tickets cerrados",
+      tipo: "checkbox",
+      visibleSi: (valores) => valores.cargo === "INSPECTOR",
     },
     { nombre: "is_active", label: "Activo", tipo: "checkbox" },
   ];
@@ -924,7 +971,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
               window.location.hash = id;
             }}
           >
-            {GRUPOS.map((grupo) => (
+            {grupos.map((grupo) => (
               <optgroup key={grupo.titulo} label={grupo.titulo}>
                 {grupo.secciones.map((seccion) => (
                   <option key={seccion.id} value={seccion.id}>
@@ -941,7 +988,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
         aria-label="Secciones de administración"
         className="hidden 2xl:sticky 2xl:top-20 2xl:block 2xl:max-h-[calc(100dvh-6rem)] 2xl:overflow-y-auto 2xl:pb-6"
       >
-        {GRUPOS.map((grupo, indice) => {
+        {grupos.map((grupo, indice) => {
           const Icono = grupo.icono;
           const grupoActivo = grupo.secciones.some(
             (seccion) => seccion.id === activa,
@@ -1019,6 +1066,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             cargo: "INSPECTOR",
             areas_ids: [],
             password: "",
+            puede_reabrir: false,
             is_active: true,
           }}
           columnas={[
@@ -1026,6 +1074,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             { label: "RUT", ...texto("rut") },
             {
               label: "Áreas",
+              completa: true,
               valor: (fila) => {
                 const areas = [
                   ...((fila.areas as AreaAdmin[] | undefined) ?? []),
@@ -1066,7 +1115,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
                 );
               },
             },
-            { label: "Correo", ...texto("correo", "max-w-56") },
+            { label: "Correo", completa: true, ...texto("correo", "max-w-56") },
             estado("is_active"),
           ]}
           campos={camposUsuario}
@@ -1097,6 +1146,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             { label: "RUT", ...texto("rut") },
             {
               label: "Empresa",
+              completa: true,
               valor: (fila) => {
                 const nombre = (fila.empresa as EmpresaAdmin | null)?.nombre ?? "";
                 return (
@@ -1109,7 +1159,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
                 );
               },
             },
-            { label: "Correo", ...texto("correo", "max-w-48") },
+            { label: "Correo", completa: true, ...texto("correo", "max-w-48") },
             estado("is_active"),
           ]}
           campos={camposSupervisor}
@@ -1231,7 +1281,7 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           iniciales={{ nombre: "", correo: "", activo: true }}
           columnas={[
             nombreFila("nombre"),
-            { label: "Correo", ...texto("correo", "max-w-56") },
+            { label: "Correo", completa: true, ...texto("correo", "max-w-56") },
             estado("activo"),
           ]}
           campos={[
@@ -1251,28 +1301,30 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
           ]}
         />
 
-        <section
-          id="parametros"
-          hidden={activa !== "parametros"}
-          className="scroll-mt-20"
-        >
-          <h2 className="text-sm font-semibold tracking-tight text-ink-900">
-            Parámetros generales
-          </h2>
-          <p className="mb-3 mt-0.5 max-w-2xl text-sm text-ink-500">
-            Configuración global de fechas y avisos de contratos y tickets.
-          </p>
-          <InterruptorFechaHora />
-          <ConfiguracionEdicionTicket />
-          <ConfiguracionPostergacion maximoPrioridad={plazoMayor} />
-          <ConfiguracionAvisosContrato />
-          <ConfiguracionAvisosTicket />
-          <p className="text-sm text-ink-500">
-            Los plazos se configuran por prioridad. La postergación de una
-            subsanación tiene un tope global definido arriba. El envío de correo
-            se configurará junto con las notificaciones.
-          </p>
-        </section>
+        {esDirector ? null : (
+          <section
+            id="parametros"
+            hidden={activa !== "parametros"}
+            className="scroll-mt-20"
+          >
+            <h2 className="text-sm font-semibold tracking-tight text-ink-900">
+              Parámetros generales
+            </h2>
+            <p className="mb-3 mt-0.5 max-w-2xl text-sm text-ink-500">
+              Configuración global de fechas y avisos de contratos y tickets.
+            </p>
+            <InterruptorFechaHora />
+            <ConfiguracionEdicionTicket />
+            <ConfiguracionPostergacion maximoPrioridad={plazoMayor} />
+            <ConfiguracionAvisosContrato />
+            <ConfiguracionAvisosTicket />
+            <p className="text-sm text-ink-500">
+              Los plazos se configuran por prioridad. La postergación de una
+              subsanación tiene un tope global definido arriba. El envío de correo
+              se configurará junto con las notificaciones.
+            </p>
+          </section>
+        )}
       </div>
     </div>
   );
@@ -1286,6 +1338,12 @@ type IdSeccion =
   | "prioridades"
   | "destinatarios"
   | "parametros";
+
+const SECCIONES_DIRECTOR: IdSeccion[] = [
+  "supervisores",
+  "empresas",
+  "areas",
+];
 
 const GRUPOS: {
   titulo: string;

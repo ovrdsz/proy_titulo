@@ -6,12 +6,27 @@ import {
   screen,
   within,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh }),
 }));
+
+vi.mock("next/link", async () => {
+  const { createElement } = await import("react");
+  return {
+    default: ({
+      children,
+      ...props
+    }: {
+      children?: ReactNode;
+      href?: string;
+      className?: string;
+    }) => createElement("a", props, children),
+  };
+});
 
 import { PanelAdmin } from "./panel-admin";
 import type { DatosAdmin } from "@/lib/admin";
@@ -44,6 +59,7 @@ const DATOS: DatosAdmin = {
       area: { id: 1, nombre: "Obras Municipales", activa: true },
       areas: [{ id: 1, nombre: "Obras Municipales", activa: true }],
       is_active: true,
+      puede_reabrir: false,
     },
     {
       id: 2,
@@ -57,6 +73,7 @@ const DATOS: DatosAdmin = {
       area: null,
       areas: [],
       is_active: true,
+      puede_reabrir: false,
     },
   ],
 };
@@ -75,6 +92,18 @@ function respuestaBackend(status: number, cuerpo: unknown) {
 
 function renderPanel() {
   return render(<PanelAdmin datos={DATOS} />);
+}
+
+function renderPanelDirector() {
+  return render(
+    <PanelAdmin
+      datos={{
+        ...DATOS,
+        usuarios: DATOS.usuarios.filter((usuario) => usuario.rol === "EMPRESA"),
+      }}
+      esDirector
+    />,
+  );
 }
 
 function irASeccion(nombre: string) {
@@ -139,6 +168,35 @@ describe("PanelAdmin", () => {
     expect(areas.hidden).toBe(false);
     const enlace = within(navegacion).getByRole("link", { name: "Áreas" });
     expect(enlace.getAttribute("aria-current")).toBe("location");
+  });
+
+  test("el director solo ve empresas, áreas y supervisores", () => {
+    renderPanelDirector();
+
+    const navegacion = screen.getByRole("navigation", {
+      name: "Secciones de administración",
+    });
+    for (const nombre of ["Empresas", "Áreas", "Supervisores"]) {
+      expect(within(navegacion).getByRole("link", { name: nombre })).toBeDefined();
+    }
+    for (const nombre of [
+      "Usuarios internos",
+      "Prioridades y plazos",
+      "Destinatarios",
+      "Parámetros generales",
+    ]) {
+      expect(within(navegacion).queryByRole("link", { name: nombre })).toBeNull();
+    }
+    expect(document.getElementById("empresas")?.hidden).toBe(false);
+    expect(document.getElementById("supervisores")?.hidden).toBe(true);
+  });
+
+  test("el director no abre secciones fuera de su alcance desde la URL", () => {
+    window.history.replaceState(null, "", "/admin#usuarios");
+    renderPanelDirector();
+
+    expect(document.getElementById("empresas")?.hidden).toBe(false);
+    expect(document.getElementById("usuarios")?.hidden).toBe(true);
   });
 
   test("muestra la configuración de avisos de tickets y contratos", async () => {
@@ -431,6 +489,32 @@ describe("PanelAdmin", () => {
     });
   });
 
+  test("el clic en el texto de un área marca solo esa área", () => {
+    render(
+      <PanelAdmin
+        datos={{
+          ...DATOS,
+          areas: [...DATOS.areas, { id: 2, nombre: "Tránsito", activa: true }],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+    const dialogo = screen.getByRole("dialog", { name: "Nuevo usuario" });
+
+    fireEvent.click(within(dialogo).getByText("Tránsito"));
+
+    expect(
+      (within(dialogo).getByRole("checkbox", {
+        name: "Tránsito",
+      }) as HTMLInputElement).checked,
+    ).toBe(true);
+    expect(
+      (within(dialogo).getByRole("checkbox", {
+        name: "Obras Municipales",
+      }) as HTMLInputElement).checked,
+    ).toBe(false);
+  });
+
   test("exige RUT al crear un usuario municipal", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
@@ -450,6 +534,23 @@ describe("PanelAdmin", () => {
 
     expect(screen.getByText("Este campo es obligatorio.")).toBeDefined();
     expect(llamada("/api/admin/usuarios", "POST")).toBeUndefined();
+  });
+
+  test("oculta el cargo al editar la propia cuenta y no lo envía", async () => {
+    render(<PanelAdmin datos={DATOS} usuarioId={1} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Editar Usuarios internos" }),
+    );
+
+    expect(screen.queryByLabelText(/^Cargo/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() =>
+      expect(llamada("/api/admin/usuarios/1", "PATCH")).toBeTruthy(),
+    );
+    const [, init] = llamada("/api/admin/usuarios/1", "PATCH")!;
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("cargo");
   });
 
   test("exige RUT al editar un usuario municipal antiguo sin uno", async () => {
@@ -493,6 +594,41 @@ describe("PanelAdmin", () => {
 
     expect(screen.getByText("Este campo es obligatorio.")).toBeDefined();
     expect(llamada("/api/admin/usuarios", "POST")).toBeUndefined();
+  });
+
+  test("permite habilitar la reapertura de un inspector", async () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Inspector Reabre" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo/), {
+      target: { value: "reabre@muni.cl" },
+    });
+    fireEvent.change(screen.getByLabelText(/^RUT/), {
+      target: { value: "12.345.678-5" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", { name: "Obras Municipales" }),
+    );
+    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
+      target: { value: "password123" },
+    });
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: "Puede reabrir tickets cerrados",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() =>
+      expect(llamada("/api/admin/usuarios", "POST")).toBeTruthy(),
+    );
+    const [, init] = llamada("/api/admin/usuarios", "POST")!;
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      cargo: "INSPECTOR",
+      puede_reabrir: true,
+    });
   });
 
   test("permite crear un director sin área", async () => {
@@ -603,14 +739,38 @@ describe("PanelAdmin", () => {
     ).toBeDefined();
   });
 
-  test("anima el cierre y desmonta el formulario al terminar", () => {
+  test("marca cada fila con la estructura de ficha móvil", () => {
+    renderPanel();
+    const usuarios = document.getElementById("usuarios") as HTMLElement;
+    const fila = within(usuarios).getByText("Carolina Vega").closest("tr")!;
+    expect(fila.querySelector(".ficha-titulo")?.textContent).toContain(
+      "Carolina Vega",
+    );
+    expect(fila.querySelector("td[data-label='RUT']")).not.toBeNull();
+    expect(fila.querySelector("td[data-label='Estado']")).not.toBeNull();
+    expect(fila.querySelector(".ficha-acciones")).not.toBeNull();
+
+    irASeccion("Empresas");
+    const empresas = document.getElementById("empresas") as HTMLElement;
+    const empresa = within(empresas).getByText(EMPRESA.nombre).closest("tr")!;
+    expect(empresa.querySelector(".ficha-titulo")?.textContent).toContain(
+      EMPRESA.nombre,
+    );
+  });
+
+  test("abre el formulario en un modal y lo desmonta al animar la salida", () => {
     vi.useFakeTimers();
     const { container } = renderPanel();
 
     fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
+
+    const dialogo = screen.getByRole("dialog", { name: "Nuevo usuario" });
+    expect(within(dialogo).getByLabelText(/^Nombre/)).toBeDefined();
+    expect(container.querySelector(".modal-panel")).not.toBeNull();
+
     fireEvent.click(screen.getByRole("button", { name: /cerrar formulario/i }));
 
-    expect(container.querySelector(".form-admin-salida")).not.toBeNull();
+    expect(container.querySelector(".modal-panel-salida")).not.toBeNull();
     expect(screen.getByLabelText(/^Nombre/)).toBeDefined();
 
     act(() => {
@@ -618,21 +778,6 @@ describe("PanelAdmin", () => {
     });
 
     expect(screen.queryByLabelText(/^Nombre/)).toBeNull();
-  });
-
-  test("desplaza el formulario a la vista al abrirlo", async () => {
-    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
-    try {
-      renderPanel();
-      fireEvent.click(screen.getByRole("button", { name: /nuevo usuario/i }));
-
-      await vi.waitFor(() => expect(scroll).toHaveBeenCalled());
-      expect((scroll.mock.contexts[0] as HTMLElement).className).toContain(
-        "form-admin",
-      );
-    } finally {
-      scroll.mockRestore();
-    }
   });
 
   test("formatea el RUT mientras se escribe", () => {

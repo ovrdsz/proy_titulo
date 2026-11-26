@@ -13,6 +13,7 @@ export function Campo({
   hint,
   error,
   nombre,
+  grupo,
   children,
 }: {
   label: string;
@@ -20,10 +21,11 @@ export function Campo({
   hint?: string;
   error?: string;
   nombre?: string;
+  grupo?: boolean;
   children: ReactNode;
 }) {
-  return (
-    <label className="block" data-campo={nombre}>
+  const contenido = (
+    <>
       <span className="mb-1.5 flex items-center gap-1 text-xs font-medium uppercase tracking-[0.08em] text-ink-500">
         {label}
         {required ? (
@@ -46,6 +48,22 @@ export function Campo({
       ) : hint ? (
         <span className="mt-1 block text-xs text-ink-400">{hint}</span>
       ) : null}
+    </>
+  );
+
+  // Un <label> solo puede etiquetar un control: con varios checkboxes, cada
+  // clic dentro del label activaría el primero. Para grupos se usa aria-label.
+  if (grupo) {
+    return (
+      <div role="group" aria-label={label} className="block" data-campo={nombre}>
+        {contenido}
+      </div>
+    );
+  }
+
+  return (
+    <label className="block" data-campo={nombre}>
+      {contenido}
     </label>
   );
 }

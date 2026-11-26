@@ -474,6 +474,39 @@ describe("BitacoraEnVivo", () => {
     }
   });
 
+  test("el supervisor abre la evidencia en modo solo lectura", () => {
+    const respuesta: EventoBitacora = {
+      id: 4,
+      tipo: "RESPUESTA",
+      autor: "Patricia Muñoz",
+      rol: "Supervisor · Constructora Los Andes SpA",
+      fecha: "16 mar 2026",
+      hora: "10:05",
+      texto: "Trabajos ejecutados.",
+    };
+    render(
+      <BitacoraEnVivo
+        codigo="FIS-2026-0147"
+        eventosIniciales={[respuesta]}
+        rol="empresa"
+        estado="RESPONDIDO"
+        nombre="Patricia Muñoz"
+        puedeParticipar
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /revisar evidencia de patricia muñoz/i,
+      }),
+    );
+
+    expect(
+      screen.getByRole("button", { name: /cerrar evidencia/i }),
+    ).toBeDefined();
+    expect(screen.queryByText("Resolver subsanación")).toBeNull();
+  });
+
   test("el evento del panel aparece animado y resaltado sin desplazar", () => {
     const { container } = renderConPanel(evento(9, "Desde el panel."), true);
 
@@ -498,5 +531,48 @@ describe("BitacoraEnVivo", () => {
     expect(
       container.querySelector('[data-evento-id="9"]')?.className,
     ).toContain("evento-destacado");
+  });
+
+  test("abre el detalle de la conformidad con las acciones disponibles", () => {
+    const conformidad: EventoBitacora = {
+      id: 30,
+      tipo: "CONFORMIDAD",
+      autor: "Carolina Vega",
+      rol: "Usuario municipal",
+      fecha: "17 mar 2026",
+      hora: "09:20",
+      texto: "Verificado en terreno.",
+      estadoDesde: "RESPONDIDO",
+      estadoHasta: "SUBSANADO_CONFORME",
+    };
+    render(
+      <BitacoraEnVivo
+        codigo="FIS-2026-0147"
+        eventosIniciales={[conformidad]}
+        rol="municipal"
+        estado="SUBSANADO_CONFORME"
+        nombre="Carolina Vega"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CIERRE"]}
+        puedeParticipar
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i }),
+    ).toBeDefined();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /ver conformidad de carolina vega/i,
+      }),
+    );
+
+    expect(screen.getByText("Resolver conformidad")).toBeDefined();
+    expect(
+      screen.getAllByRole("button", { name: /solicitar nueva subsanación/i }),
+    ).toHaveLength(2);
+    expect(
+      screen.getAllByRole("button", { name: /cerrar ticket/i }),
+    ).toHaveLength(2);
   });
 });

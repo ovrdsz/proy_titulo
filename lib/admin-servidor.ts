@@ -63,15 +63,29 @@ export async function listarSupervisoresRespuesta(): Promise<{ id: number; nombr
   return listar("/api/supervisores-respuesta/");
 }
 
-export async function cargarAdmin(): Promise<DatosAdmin> {
-  const [areas, prioridades, destinatarios, empresas, usuarios] =
-    await Promise.all([
-      listarAreas(),
-      listarPrioridades(),
-      listarDestinatarios(),
-      listarEmpresasAdmin(),
-      listarUsuariosAdmin(),
-    ]);
+export async function cargarAdmin(
+  soloCatalogosBasicos = false,
+): Promise<DatosAdmin> {
+  const [areas, empresas, usuarios] = await Promise.all([
+    listarAreas(),
+    listarEmpresasAdmin(),
+    listarUsuariosAdmin(),
+  ]);
+
+  if (soloCatalogosBasicos) {
+    return {
+      areas,
+      prioridades: [],
+      destinatarios: [],
+      empresas,
+      usuarios,
+    };
+  }
+
+  const [prioridades, destinatarios] = await Promise.all([
+    listarPrioridades(),
+    listarDestinatarios(),
+  ]);
 
   return {
     areas,

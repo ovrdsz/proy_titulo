@@ -142,6 +142,9 @@ export function Selector({
   const [indiceActivo, setIndiceActivo] = useState(-1);
   const [posicion, setPosicion] = useState<PosicionMenu | null>(null);
   const [formDestino, setFormDestino] = useState<HTMLFormElement | null>(null);
+  const [dialogoDestino, setDialogoDestino] = useState<HTMLDialogElement | null>(
+    null,
+  );
   const refBoton = useRef<HTMLButtonElement>(null);
   const refContenedor = useRef<HTMLDivElement>(null);
   const refMenu = useRef<HTMLDivElement>(null);
@@ -161,8 +164,11 @@ export function Selector({
 
   // El input oculto se porta al formulario para que no quede dentro del
   // <label> que envuelve al selector y no genere una segunda etiqueta.
+  // El menú se porta al <dialog> contenedor (capa superior); en el body
+  // quedaría detrás de un modal nativo abierto.
   useEffect(() => {
     setFormDestino(refContenedor.current?.closest("form") ?? null);
+    setDialogoDestino(refContenedor.current?.closest("dialog") ?? null);
   }, []);
 
   const medir = useCallback(() => {
@@ -424,7 +430,7 @@ export function Selector({
                 </div>
               ))}
             </div>,
-            document.body,
+            dialogoDestino ?? document.body,
           )
         : null}
     </div>

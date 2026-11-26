@@ -13,6 +13,45 @@ import type { FotoTicket } from "@/lib/tickets";
 
 const UMBRAL_DESLIZAMIENTO = 50;
 
+function Miniatura({
+  foto,
+  onAbrir,
+}: {
+  foto: FotoTicket;
+  onAbrir: () => void;
+}) {
+  const [noDisponible, setNoDisponible] = useState(false);
+
+  if (noDisponible) {
+    return (
+      <div className="flex h-20 items-center justify-center rounded-lg border border-dashed border-ink-200 bg-ink-50 px-3 text-center text-xs text-ink-400">
+        Archivo no disponible
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onAbrir}
+      aria-label={`Ampliar ${foto.nombre}`}
+      className="group relative overflow-hidden rounded-lg border border-ink-200/70 transition-colors hover:border-verde-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      <Image
+        src={foto.url}
+        alt={foto.nombre}
+        width={320}
+        height={160}
+        unoptimized
+        loading="lazy"
+        decoding="async"
+        onError={() => setNoDisponible(true)}
+        className="h-20 w-full object-cover transition-transform duration-300 group-hover:scale-105"
+      />
+    </button>
+  );
+}
+
 export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
   const [activa, setActiva] = useState<number | null>(null);
   const inicioX = useRef<number | null>(null);
@@ -77,24 +116,11 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
     <>
       <div className="grid grid-cols-2 gap-2">
         {fotos.map((foto, indice) => (
-          <button
+          <Miniatura
             key={foto.id}
-            type="button"
-            onClick={() => setActiva(indice)}
-            aria-label={`Ampliar ${foto.nombre}`}
-            className="group relative overflow-hidden rounded-lg border border-ink-200/70 transition-colors hover:border-verde-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
-            <Image
-              src={foto.url}
-              alt={foto.nombre}
-              width={320}
-              height={160}
-              unoptimized
-              loading="lazy"
-              decoding="async"
-              className="h-20 w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          </button>
+            foto={foto}
+            onAbrir={() => setActiva(indice)}
+          />
         ))}
       </div>
 
@@ -130,7 +156,7 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
                 cerrar();
               }
             }}
-            className="relative flex flex-1 items-center justify-center overflow-hidden px-12 sm:px-16"
+            className="relative flex flex-1 select-none items-center justify-center overflow-hidden px-12 sm:px-16"
           >
             <Image
               src={fotoActiva.url}
@@ -140,6 +166,7 @@ export function GaleriaFotos({ fotos }: { fotos: FotoTicket[] }) {
               unoptimized
               loading="lazy"
               decoding="async"
+              draggable={false}
               className="h-auto w-auto max-h-full max-w-full rounded-lg object-contain shadow-2xl"
             />
 

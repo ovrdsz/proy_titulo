@@ -37,6 +37,7 @@ export interface UsuarioAdmin {
   area: AreaAdmin | null;
   areas: AreaAdmin[];
   is_active: boolean;
+  puede_reabrir: boolean;
 }
 
 export interface DatosAdmin {

@@ -129,37 +129,38 @@ export function ConfiguracionAvisosTicket() {
             />
           </Campo>
 
-          <Campo
-            label="Repetir cada (días)"
-            nombre="frecuencia_avisos_ticket_dias"
-            hint={
-              repetir
-                ? "Frecuencia de los recordatorios repetidos."
-                : "Activa la repetición para usar este valor."
-            }
-          >
-            <CampoTexto
-              id="frecuencia_avisos_ticket_dias"
-              type="number"
-              min={1}
-              max={365}
-              required
-              disabled={!repetir}
-              value={frecuencia}
-              onChange={(evento) => setFrecuencia(Number(evento.target.value))}
-            />
-          </Campo>
+          <div>
+            <Campo
+              label="Repetir cada (días)"
+              nombre="frecuencia_avisos_ticket_dias"
+              hint={
+                repetir
+                  ? "Frecuencia de los recordatorios repetidos."
+                  : "Activa la repetición para usar este valor."
+              }
+            >
+              <CampoTexto
+                id="frecuencia_avisos_ticket_dias"
+                type="number"
+                min={1}
+                max={365}
+                required
+                disabled={!repetir}
+                value={frecuencia}
+                onChange={(evento) => setFrecuencia(Number(evento.target.value))}
+              />
+            </Campo>
+            <label className="mt-2 flex items-center gap-2 text-sm font-medium text-ink-700">
+              <input
+                type="checkbox"
+                checked={repetir}
+                onChange={(evento) => setRepetir(evento.target.checked)}
+                className="h-4 w-4 rounded border-ink-300 text-verde-600 focus:ring-verde-600"
+              />
+              Repetir los avisos mientras el ticket siga pendiente
+            </label>
+          </div>
         </div>
-
-        <label className="mt-3 flex items-center gap-2 text-sm font-medium text-ink-700">
-          <input
-            type="checkbox"
-            checked={repetir}
-            onChange={(evento) => setRepetir(evento.target.checked)}
-            className="h-4 w-4 rounded border-ink-300 text-verde-600 focus:ring-verde-600"
-          />
-          Repetir los avisos mientras el ticket siga pendiente
-        </label>
 
         {error ? (
           <p role="alert" className="mt-2 text-xs font-medium text-red-600">

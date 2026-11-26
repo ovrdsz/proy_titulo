@@ -80,7 +80,7 @@ describe("Bitacora", () => {
   });
 
   test("muestra la transición de estados", () => {
-    render(
+    const { container } = render(
       <Bitacora
         eventos={[
           {
@@ -98,6 +98,82 @@ describe("Bitacora", () => {
     expect(screen.getByText("RESPONDIDO")).toBeDefined();
     expect(screen.getByText("REQUIERE NUEVA SUBSANACIÓN")).toBeDefined();
     expect(screen.getByText("→")).toBeDefined();
+    expect(
+      container.querySelector('[data-evento-id="2"] .tarjeta-evento')?.className,
+    ).toContain("border-2");
+  });
+
+  test("separa el plazo extendido en campos legibles", () => {
+    render(
+      <Bitacora
+        eventos={[
+          {
+            ...eventoRespuesta,
+            id: 5,
+            tipo: "SOLICITUD_SUBSANACION",
+            galeria: undefined,
+            estadoDesde: "RESPONDIDO",
+            estadoHasta: "REQUIERE_NUEVA_SUBSANACION",
+            texto:
+              "Falta acreditar el espesor de la carpeta asfáltica.\n\nPlazo extendido: 4 días hábiles desde la fecha de la solicitud. Vencimiento anterior: 30-11-2026. Nuevo vencimiento: 01-12-2026.",
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText("Falta acreditar el espesor de la carpeta asfáltica."),
+    ).toBeDefined();
+    expect(screen.getByText("Plazo extendido")).toBeDefined();
+    expect(screen.getByText("4 días hábiles")).toBeDefined();
+    expect(screen.getByText("30-11-2026")).toBeDefined();
+    expect(screen.getByText("01-12-2026")).toBeDefined();
+  });
+
+  test("muestra cada cambio de una edición en su propia fila", () => {
+    render(
+      <Bitacora
+        eventos={[
+          {
+            ...eventoRespuesta,
+            id: 6,
+            tipo: "EDICION",
+            galeria: undefined,
+            texto:
+              "Se editó el ticket:\n- Empresa: Constructora Los Andes SpA → Constructora Nueva SpA\n- Plazo (días hábiles): 5 → 8",
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText("Se editó el ticket")).toBeDefined();
+    expect(screen.getByText("Empresa")).toBeDefined();
+    expect(screen.getByText("Constructora Los Andes SpA")).toBeDefined();
+    expect(screen.getByText("Constructora Nueva SpA")).toBeDefined();
+    expect(screen.getByText("Plazo (días hábiles)")).toBeDefined();
+  });
+
+  test("conserva el texto original cuando una edición no se puede separar", () => {
+    const texto =
+      "Se editó el ticket:\n- Descripción: Primera línea\nsegunda línea → Texto nuevo";
+    render(
+      <Bitacora
+        eventos={[
+          {
+            ...eventoRespuesta,
+            id: 7,
+            tipo: "EDICION",
+            galeria: undefined,
+            texto,
+          },
+        ]}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Primera línea segunda línea → Texto nuevo/),
+    ).toBeDefined();
+    expect(screen.queryByText("Se editó el ticket")).toBeNull();
   });
 
   test("no muestra una transición cuando el estado no cambió", () => {
@@ -243,6 +319,7 @@ describe("Bitacora", () => {
       }),
     );
 
+    expect(screen.getByText("Revisar evidencia")).toBeDefined();
     expect(onRevisar).toHaveBeenCalledWith(eventoRespuesta);
   });
 
@@ -250,6 +327,7 @@ describe("Bitacora", () => {
     render(<Bitacora eventos={[eventoRespuesta]} />);
 
     expect(screen.getByText("Evidencia de subsanación")).toBeDefined();
+    expect(screen.queryByText("Revisar evidencia")).toBeNull();
     expect(
       screen.queryByRole("button", { name: /revisar evidencia/i }),
     ).toBeNull();
@@ -295,6 +373,46 @@ describe("Bitacora", () => {
     expect(
       screen.queryByRole("button", { name: /cerrar ticket/i }),
     ).toBeNull();
+  });
+
+  test("ofrece retirar la conformidad y cerrar desde la última conformidad", () => {
+    render(
+      <Bitacora
+        eventos={[eventoConformidad]}
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CIERRE"]}
+        puedeParticipar
+      />,
+    );
+
+    expect(
+      screen.getByRole("button", { name: /solicitar nueva subsanación/i }),
+    ).toBeDefined();
+    expect(
+      screen.getByRole("button", { name: /cerrar ticket/i }),
+    ).toBeDefined();
+  });
+
+  test("abre el detalle de la conformidad al hacer clic", () => {
+    const onRevisar = vi.fn();
+    render(
+      <Bitacora
+        eventos={[eventoConformidad]}
+        codigo="FIS-2026-0147"
+        accionesPermitidas={["SOLICITUD_SUBSANACION", "CIERRE"]}
+        puedeParticipar
+        onRevisarConformidad={onRevisar}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /ver conformidad de carolina vega/i,
+      }),
+    );
+
+    expect(screen.getByText("Ver conformidad")).toBeDefined();
+    expect(onRevisar).toHaveBeenCalledWith(eventoConformidad);
   });
 
   test("solo la conformidad más reciente ofrece cerrar", () => {

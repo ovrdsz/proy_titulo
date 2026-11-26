@@ -85,6 +85,14 @@ beforeEach(() => {
 });
 
 describe("BarraSuperior", () => {
+  test("la barra fija queda por encima de los adjuntos de la bitácora", () => {
+    const { container } = renderBarra();
+
+    const barra = container.querySelector("header");
+    expect(barra?.className).toContain("sticky");
+    expect(barra?.className).toContain("z-20");
+  });
+
   test("muestra el contador inicial sin pedir datos al montar", () => {
     renderBarra();
 

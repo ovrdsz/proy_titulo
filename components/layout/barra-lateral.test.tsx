@@ -125,4 +125,13 @@ describe("BarraLateral", () => {
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: "Auditoría" })).toBeTruthy();
   });
+
+  test("muestra administración al director sin auditoría", () => {
+    renderBarra(false, undefined, { ...usuario, cargo: "DIRECTOR" });
+
+    expect(
+      screen.getByRole("link", { name: "Administración" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Auditoría" })).toBeNull();
+  });
 });

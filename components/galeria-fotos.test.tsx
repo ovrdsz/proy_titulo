@@ -6,8 +6,17 @@ import { GaleriaFotos } from "./galeria-fotos";
 vi.mock("next/image", async () => {
   const { createElement } = await import("react");
   return {
-    default: ({ src, alt }: { src: string; alt: string }) =>
-      createElement("img", { src, alt }),
+    default: ({
+      src,
+      alt,
+      draggable,
+      onError,
+    }: {
+      src: string;
+      alt: string;
+      draggable?: boolean;
+      onError?: () => void;
+    }) => createElement("img", { src, alt, draggable, onError }),
   };
 });
 
@@ -122,6 +131,29 @@ describe("GaleriaFotos", () => {
     fireEvent.touchStart(area, { touches: [{ clientX: 80 }] });
     fireEvent.touchEnd(area, { changedTouches: [{ clientX: 220 }] });
     expect(screen.getByText("1 / 3")).toBeDefined();
+  });
+
+  test("la imagen ampliada no se puede arrastrar ni seleccionar", () => {
+    render(<GaleriaFotos fotos={fotos} />);
+    abrir(0);
+
+    const imagen = within(screen.getByRole("dialog")).getByRole("img", {
+      name: "IMG_1034.jpg",
+    });
+    expect(imagen.getAttribute("draggable")).toBe("false");
+    expect(screen.getByTestId("area-visor").className).toContain("select-none");
+  });
+
+  test("reemplaza una fotografía ilegible por un aviso sin abrir el visor", () => {
+    render(<GaleriaFotos fotos={fotos} />);
+
+    fireEvent.error(
+      screen.getByRole("img", { name: "IMG_1035.jpg" }),
+    );
+
+    expect(screen.getByText("Archivo no disponible")).toBeDefined();
+    expect(screen.queryByRole("button", { name: /ampliar img_1035/i })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   test("no cambia si el deslizamiento es corto", () => {

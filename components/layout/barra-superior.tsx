@@ -217,7 +217,7 @@ export function BarraSuperior({
   };
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b border-ink-200/70 bg-surface px-4 sm:gap-4 sm:px-6">
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-ink-200/70 bg-surface px-4 sm:gap-4 sm:px-6">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"

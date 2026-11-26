@@ -7,10 +7,12 @@ import { verificarSesion } from "@/lib/sesion";
 
 export default async function AdminPage() {
   const usuario = await verificarSesion();
-  const sinAcceso =
-    usuario.rol !== "MUNICIPAL" || usuario.cargo !== "ADMINISTRADOR";
+  const esAdministrador =
+    usuario.rol === "MUNICIPAL" && usuario.cargo === "ADMINISTRADOR";
+  const esDirector =
+    usuario.rol === "MUNICIPAL" && usuario.cargo === "DIRECTOR";
 
-  if (sinAcceso) redirect("/dashboard");
+  if (!esAdministrador && !esDirector) redirect("/dashboard");
 
   return (
     <>
@@ -18,7 +20,11 @@ export default async function AdminPage() {
         titulo="Administración"
         descripcion="Configuración y mantenedores del sistema"
       />
-      <PanelAdmin datos={await cargarAdmin()} />
+      <PanelAdmin
+        datos={await cargarAdmin(!esAdministrador)}
+        esDirector={esDirector}
+        usuarioId={usuario.id}
+      />
     </>
   );
 }

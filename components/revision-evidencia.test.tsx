@@ -73,6 +73,18 @@ describe("RevisionEvidencia", () => {
     expect(screen.queryByText("Resolver subsanación")).toBeNull();
   });
 
+  test("el supervisor revisa la evidencia sin acciones de resolución", () => {
+    // El backend entrega acciones vacías al supervisor, aunque participe.
+    renderPanel([], true);
+
+    expect(screen.queryByText("Resolver subsanación")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /dar conformidad|solicitar nueva subsanación/i,
+      }),
+    ).toBeNull();
+  });
+
   test("no ofrece cerrar el ticket desde la evidencia", () => {
     renderPanel(["CIERRE", "REAPERTURA"], true);
 
