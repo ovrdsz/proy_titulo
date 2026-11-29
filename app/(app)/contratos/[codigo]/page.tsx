@@ -42,7 +42,7 @@ function DatoMeta({ label, value }: { label: string; value: ReactNode }) {
       <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
         {label}
       </p>
-      <div className="mt-0.5 text-sm font-medium text-ink-800">{value}</div>
+      <div className="mt-0.5 text-sm font-bold text-ink-800">{value}</div>
     </div>
   );
 }
@@ -95,12 +95,12 @@ export default async function ContratoDetallePage({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-mono text-sm font-semibold tracking-tight text-verde-700">
+              <span className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-xs font-bold text-verde-700">
                 {contrato.codigo}
-              </p>
+              </span>
               <EtiquetaVigencia contrato={contrato} />
             </div>
-            <h2 className="mt-1 text-lg font-semibold tracking-tight text-ink-900">
+            <h2 className="mt-1 text-lg font-bold tracking-tight text-ink-900">
               {contrato.nombre}
             </h2>
             <p className="mt-1 text-sm text-ink-500">
@@ -214,7 +214,7 @@ export default async function ContratoDetallePage({
                   {contrato.ordenesCompra.map((oc) => (
                     <TablaFila key={oc.codigo}>
                       <TablaCelda>
-                        <span className="font-mono text-sm font-medium text-ink-700">
+                        <span className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-xs font-bold text-ink-700">
                           {oc.codigo}
                         </span>
                       </TablaCelda>
@@ -276,7 +276,7 @@ export default async function ContratoDetallePage({
                       <TablaCelda>
                         <Link
                           href={`/tickets/${ticket.codigo}`}
-                          className="font-mono text-sm font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
+                          className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-xs font-bold text-verde-700 transition-colors hover:text-verde-800 hover:underline"
                         >
                           {ticket.codigo}
                         </Link>

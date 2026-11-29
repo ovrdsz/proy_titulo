@@ -3,7 +3,6 @@ import { FiltrosDashboard } from "@/components/filtros-dashboard";
 import { GraficoBarras, BarraDistribucion } from "@/components/graficos";
 import {
   IconoCalendarioReloj,
-  IconoFlechaDerecha,
   IconoMensajePunto,
   IconoRelojAlerta,
   IconoTicket,
@@ -204,12 +203,15 @@ export default async function DashboardPage({
         <TarjetaBody>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-4 xl:grid-cols-7">
             {secundarios.map((item) => (
-              <div key={item.label} className="flex min-w-0 flex-col">
+              <div
+                key={item.label}
+                className="flex min-w-0 flex-col border-l-2 border-ink-100 pl-3"
+              >
                 <dt className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400 break-words">
                   {item.label}
                 </dt>
                 <dd
-                  className="mt-auto pt-1 text-lg font-semibold tabular-nums text-ink-900"
+                  className="mt-auto pt-1 text-xl font-bold tabular-nums text-ink-900"
                   title={item.detalle}
                 >
                   {item.value}
@@ -244,22 +246,19 @@ export default async function DashboardPage({
               <Link
                 key={t.codigo}
                 href={`/tickets/${t.codigo}`}
-                className="flex items-center justify-between gap-3 rounded-lg border border-ink-100 px-3 py-2.5 transition-colors hover:border-verde-200 hover:bg-verde-50/40"
+                className="flex flex-col gap-1.5 rounded-lg border-2 border-ink-200/80 px-3 py-2.5 transition-all hover:-translate-y-0.5 hover:border-verde-300 hover:bg-verde-50/40 hover:shadow-panel"
               >
-                <div className="min-w-0">
-                  <p className="font-mono text-sm font-medium text-verde-700">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+                  <p className="whitespace-nowrap font-mono text-sm font-bold text-verde-700">
                     {t.codigo}
                   </p>
-                  <p className="truncate text-xs text-ink-400">
-                    {t.empresa}
-                  </p>
+                  <div className="ml-auto shrink-0">
+                    {t.diasRestantes != null ? (
+                      <ChipVencimiento dias={t.diasRestantes} />
+                    ) : null}
+                  </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  {t.diasRestantes != null ? (
-                    <ChipVencimiento dias={t.diasRestantes} />
-                  ) : null}
-                  <IconoFlechaDerecha className="h-3.5 w-3.5 text-ink-300" />
-                </div>
+                <p className="truncate text-xs text-ink-400">{t.empresa}</p>
               </Link>
             ))}
             {proximosVencer.length === 0 ? (
@@ -286,22 +285,22 @@ export default async function DashboardPage({
             title="Actividad reciente"
             description="Últimos movimientos de la bitácora de tus tickets"
           />
-          <TarjetaBody className="space-y-3">
+          <TarjetaBody className="space-y-2 p-3">
             {actividad.map((a) => (
               <Link
                 key={a.id}
                 href={`/tickets/${a.codigo}`}
-                className="flex flex-wrap items-center gap-3 rounded-lg border border-ink-100 px-3 py-2.5 transition-colors hover:border-ink-200 hover:bg-ink-50/60 sm:flex-nowrap"
+                className="flex flex-wrap items-center gap-3 rounded-lg border-2 border-ink-200/80 px-3 py-2.5 transition-all hover:-translate-y-0.5 hover:border-ink-300 hover:bg-ink-50/60 sm:flex-nowrap"
               >
                 <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
-                  <span className="whitespace-nowrap font-mono text-sm font-medium text-ink-700">
+                  <span className="whitespace-nowrap rounded bg-ink-100 px-1.5 py-0.5 font-mono text-xs font-semibold text-ink-700">
                     {a.codigo}
                   </span>
-                  <p className="truncate text-sm text-ink-500">{a.texto}</p>
+                  <p className="truncate text-sm text-ink-600">{a.texto}</p>
                 </div>
-                <div className="ml-auto flex shrink-0 items-center gap-3">
+                <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
                   <EtiquetaEstado estado={a.estado} />
-                  <span className="w-[6.5rem] text-right text-xs tabular-nums text-ink-400">
+                  <span className="whitespace-nowrap text-xs tabular-nums text-ink-400 sm:w-[6.5rem] sm:text-right">
                     {a.cuando}
                   </span>
                 </div>

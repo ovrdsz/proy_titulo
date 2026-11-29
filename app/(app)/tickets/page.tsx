@@ -22,6 +22,7 @@ import {
   TablaCabecera,
   TablaFila,
 } from "@/components/ui/tabla";
+import { FilaCliqueable } from "@/components/ui/fila-cliqueable";
 import { ChipVencimiento } from "@/components/badges/chip-vencimiento";
 import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { SelectorTamanoPagina } from "@/components/selector-tamano-pagina";
@@ -360,14 +361,15 @@ export default async function TicketsPage({
               </TablaFila>
             ) : (
               pagina.tickets.map((t) => (
-                <TablaFila key={t.codigo}>
+                <FilaCliqueable
+                  key={t.codigo}
+                  href={`/tickets/${t.codigo}`}
+                  label={`Abrir ticket ${t.codigo}`}
+                >
                   <TablaCelda className="ficha-titulo">
-                    <Link
-                      href={`/tickets/${t.codigo}`}
-                      className="font-mono text-sm font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
-                    >
+                    <span className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-xs font-bold text-verde-700">
                       {t.codigo}
-                    </Link>
+                    </span>
                   </TablaCelda>
                   <TablaCelda
                     dataLabel="Empresa"
@@ -405,7 +407,7 @@ export default async function TicketsPage({
                       <span className="text-sm text-ink-300">—</span>
                     )}
                   </TablaCelda>
-                </TablaFila>
+                </FilaCliqueable>
               ))
             )}
           </TablaCuerpo>

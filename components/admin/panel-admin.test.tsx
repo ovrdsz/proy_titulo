@@ -382,7 +382,7 @@ describe("PanelAdmin", () => {
     ).toBeDefined();
   });
 
-  test("crea un supervisor con empresa y contraseña inicial", async () => {
+  test("crea un supervisor con empresa y sin contraseña inicial", async () => {
     renderPanel();
     irASeccion("Supervisores");
 
@@ -390,6 +390,7 @@ describe("PanelAdmin", () => {
       screen.getByRole("button", { name: /nuevo supervisor/i }),
     );
     expect(screen.queryByLabelText(/^Áreas municipales/)).toBeNull();
+    expect(screen.queryByLabelText(/^Contraseña inicial/)).toBeNull();
     fireEvent.change(screen.getByLabelText(/^Nombre/), {
       target: { value: "Carlos Herrera" },
     });
@@ -400,9 +401,6 @@ describe("PanelAdmin", () => {
       target: { value: "9.123.456-4" },
     });
     elegirOpcion(/^Empresa/, `${EMPRESA.rut} · ${EMPRESA.nombre}`);
-    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
-      target: { value: "password123" },
-    });
     fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
 
     await vi.waitFor(() =>
@@ -410,16 +408,51 @@ describe("PanelAdmin", () => {
     );
     const [, init] = llamada("/api/admin/usuarios", "POST")!;
     expect(JSON.parse(String(init?.body))).not.toHaveProperty("area_id");
+    expect(JSON.parse(String(init?.body))).not.toHaveProperty("password");
     expect(JSON.parse(String(init?.body))).toMatchObject({
       nombre: "Carlos Herrera",
       correo: "carlos@empresa.cl",
       rut: "9.123.456-4",
       empresa_rut: EMPRESA.rut,
-      password: "password123",
       rol: "EMPRESA",
       is_active: true,
     });
-    expect(await screen.findByText("Registro creado")).toBeDefined();
+    expect(
+      await screen.findByText(
+        "El supervisor recibirá un correo para crear su contraseña.",
+      ),
+    ).toBeDefined();
+  });
+
+  test("muestra la invitación pendiente y permite reenviarla", async () => {
+    render(
+      <PanelAdmin
+        datos={{
+          ...DATOS,
+          usuarios: DATOS.usuarios.map((usuario) =>
+            usuario.rol === "EMPRESA"
+              ? { ...usuario, invitacion_pendiente: true }
+              : usuario,
+          ),
+        }}
+      />,
+    );
+    irASeccion("Supervisores");
+    const seccion = document.getElementById("supervisores") as HTMLElement;
+
+    expect(within(seccion).getByText("PENDIENTE")).toBeDefined();
+    fireEvent.click(
+      within(seccion).getByRole("button", {
+        name: /reenviar invitación a Patricia/i,
+      }),
+    );
+
+    await vi.waitFor(() =>
+      expect(
+        llamada("/api/admin/usuarios/2/invitacion", "POST"),
+      ).toBeTruthy(),
+    );
+    expect(await screen.findByText("Invitación enviada")).toBeDefined();
   });
 
   test("crea un usuario municipal con su área", async () => {
@@ -806,9 +839,6 @@ describe("PanelAdmin", () => {
       target: { value: "91234567" },
     });
     elegirOpcion(/^Empresa/, `${EMPRESA.rut} · ${EMPRESA.nombre}`);
-    fireEvent.change(screen.getByLabelText(/^Contraseña inicial/), {
-      target: { value: "password123" },
-    });
     fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
 
     expect(await screen.findByText("RUT inválido.")).toBeDefined();

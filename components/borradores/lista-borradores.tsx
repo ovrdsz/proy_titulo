@@ -267,7 +267,7 @@ export function ListaBorradores() {
 
       {borradores.length === 0 ? (
         <Tarjeta className="p-6">
-          <p className="text-sm font-semibold text-ink-900">
+          <p className="text-sm font-bold text-ink-900">
             No hay borradores guardados
           </p>
           <p className="mt-1 text-sm text-ink-500">
@@ -285,10 +285,10 @@ export function ListaBorradores() {
         <ul className="space-y-3">
           {borradores.map((borrador) => (
             <li key={borrador.id} className="group relative">
-              <Tarjeta className="p-4 transition-colors group-hover:border-verde-200 sm:p-5">
+              <Tarjeta className="p-4 transition-all group-hover:-translate-y-0.5 group-hover:border-verde-300 group-hover:shadow-panel sm:p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-ink-900">
+                    <p className="truncate text-sm font-bold text-ink-900">
                       <Link
                         href={`/tickets/nuevo?borrador=${encodeURIComponent(borrador.id)}`}
                         className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-verde-600 focus-visible:ring-offset-2 after:absolute after:inset-0 after:rounded-xl"

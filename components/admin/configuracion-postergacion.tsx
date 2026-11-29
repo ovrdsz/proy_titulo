@@ -87,15 +87,15 @@ export function ConfiguracionPostergacion({
     <>
       <form
         onSubmit={guardar}
-        className="mb-3 rounded-lg border border-ink-200/80 bg-ink-50/50 p-4"
+        className="mb-3 rounded-xl border-2 border-ink-200/90 bg-surface p-4 shadow-tarjeta"
       >
-        <p className="text-sm font-semibold text-ink-900">
+        <p className="text-sm font-bold text-ink-900">
           Postergación del plazo de tickets
         </p>
         <p className="mt-1 max-w-2xl text-sm text-ink-500">
           Cantidad máxima de días hábiles que se puede ampliar una subsanación.
           No puede superar el plazo más largo configurado en las prioridades:{" "}
-          <span className="font-medium text-ink-700">
+          <span className="font-bold text-ink-700">
             {maximoPrioridad}{" "}
             {maximoPrioridad === 1 ? "día hábil" : "días hábiles"}
           </span>

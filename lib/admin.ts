@@ -38,6 +38,7 @@ export interface UsuarioAdmin {
   areas: AreaAdmin[];
   is_active: boolean;
   puede_reabrir: boolean;
+  invitacion_pendiente?: boolean;
 }
 
 export interface DatosAdmin {

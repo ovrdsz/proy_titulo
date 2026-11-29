@@ -9,7 +9,7 @@ export function Tarjeta({
 }) {
   return (
     <div
-      className={`min-w-0 rounded-xl border border-ink-200/70 bg-surface shadow-tarjeta ${className}`}
+      className={`min-w-0 rounded-xl border-2 border-ink-200/90 bg-surface shadow-tarjeta ${className}`}
     >
       {children}
     </div>
@@ -28,7 +28,7 @@ export function TarjetaHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-ink-100 px-4 py-4 sm:px-5">
       <div className="min-w-0">
-        <h2 className="text-sm font-semibold tracking-tight text-ink-900">
+        <h2 className="text-sm font-bold tracking-tight text-ink-900">
           {title}
         </h2>
         {description ? (

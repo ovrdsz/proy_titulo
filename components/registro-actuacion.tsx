@@ -218,7 +218,7 @@ export function RegistroActuacion({
         </p>
 
         {permiteElegirTipo ? (
-          <div className="mt-2 rounded-lg border border-ink-200/80 bg-surface p-3">
+          <div className="mt-2 rounded-lg border-2 border-ink-200/80 bg-surface p-3">
             <label className="flex cursor-pointer items-start gap-2 text-sm font-medium text-ink-800">
               <input
                 type="checkbox"
@@ -294,8 +294,8 @@ export function RegistroActuacion({
           onCerrar={() => setConfirmando(false)}
           className="items-center justify-center bg-black/40 p-4"
         >
-          <div className="modal-panel w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl">
-            <h3 className="text-sm font-semibold text-ink-900">
+          <div className="modal-panel w-full max-w-md rounded-xl border-2 border-ink-200/90 bg-surface p-5 shadow-xl">
+            <h3 className="text-sm font-bold text-ink-900">
               Enviar respuesta de subsanación
             </h3>
             <p className="mt-1 text-sm text-ink-500">
@@ -330,11 +330,11 @@ export function RegistroActuacion({
           onCerrar={() => setExitoRespuesta(false)}
           className="items-center justify-center bg-black/40 p-4"
         >
-          <div className="modal-panel w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl">
+          <div className="modal-panel w-full max-w-md rounded-xl border-2 border-ink-200/90 bg-surface p-5 shadow-xl">
             <div className="flex flex-col items-center py-3 text-center">
               <InsigniaExito tamano="lg" />
               <h3
-                className="exito-aparece mt-3 text-sm font-semibold text-ink-900"
+                className="exito-aparece mt-3 text-sm font-bold text-ink-900"
                 style={{ animationDelay: "80ms" }}
               >
                 Respuesta enviada

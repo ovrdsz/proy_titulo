@@ -134,7 +134,7 @@ function DetalleEvento({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-ink-900">
+        <p className="text-sm font-bold text-ink-900">
           {evento.autor}
           <span className="ml-2 font-normal text-ink-400">{evento.rol}</span>
         </p>
@@ -146,9 +146,15 @@ function DetalleEvento({
       </div>
       {cambioDeEstado(evento) && evento.estadoDesde && evento.estadoHasta ? (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <EtiquetaEstado estado={evento.estadoDesde} />
+          <EtiquetaEstado
+            estado={evento.estadoDesde}
+            className="whitespace-normal"
+          />
           <span className="text-ink-300">→</span>
-          <EtiquetaEstado estado={evento.estadoHasta} />
+          <EtiquetaEstado
+            estado={evento.estadoHasta}
+            className="whitespace-normal"
+          />
         </div>
       ) : null}
       {evento.texto ? <ContenidoEvento texto={evento.texto} /> : null}
@@ -220,7 +226,7 @@ function TarjetaEvento({
       <div className="flex flex-col items-center">
         <span
           aria-hidden="true"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-100 text-[10px] font-semibold tracking-wide text-ink-600 ring-1 ring-ink-200/70"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink-100 text-[10px] font-bold tracking-wide text-ink-600 ring-2 ring-ink-200/80"
         >
           {iniciales(evento.autor)}
         </span>
@@ -308,12 +314,12 @@ function TarjetaEvento({
           </div>
         ) : (
           <div
-            className={`tarjeta-evento rounded-xl border p-4 shadow-tarjeta ${
+            className={`tarjeta-evento rounded-xl border-2 p-4 shadow-tarjeta ${
               esCambio
-                ? "border-2 border-azul-100/80 bg-azul-50/25"
+                ? "border-azul-100/80 bg-azul-50/25"
                 : esComentario
-                  ? "border-ink-200/70 bg-ink-50/40"
-                  : "border-ink-200/70 bg-surface"
+                  ? "border-ink-200/80 bg-ink-50/40"
+                  : "border-ink-200/80 bg-surface"
             }`}
           >
             <DetalleEvento evento={evento} />

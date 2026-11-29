@@ -159,7 +159,7 @@ export default async function AuditoriaPage({
                     {formatearFechaHoraAuditoria(registro.created_at)}
                   </TablaCelda>
                   <TablaCelda dataLabel="Usuario" className="text-sm">
-                    <p className="font-medium text-ink-800">
+                    <p className="font-bold text-ink-800">
                       {etiquetaUsuarioAuditoria(registro)}
                     </p>
                     {registro.usuario_rol_label ? (
@@ -175,7 +175,7 @@ export default async function AuditoriaPage({
                     {registro.accion_label}
                   </TablaCelda>
                   <TablaCelda dataLabel="Registro" className="text-sm">
-                    <span className="font-medium text-ink-700">
+                    <span className="font-bold text-ink-700">
                       {registro.entidad || "—"}
                     </span>
                     {registro.entidad_id ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState, type FormEvent } from "react";
 import { Boton } from "@/components/ui/boton";
 import { Campo } from "@/components/ui/campo";
@@ -32,7 +33,7 @@ function validarPassword(valor: string) {
   if (!valor) return "Ingresa tu contraseña.";
 }
 
-export function FormularioLogin() {
+export function FormularioLogin({ mensaje }: { mensaje?: string }) {
   const [estado, accion, pendiente] = useActionState(login, estadoInicial);
   const [ver, setVer] = useState(false);
   const [errores, setErrores] = useState<ErroresCampos>({});
@@ -70,6 +71,14 @@ export function FormularioLogin() {
       aria-busy={pendiente}
       className="space-y-4"
     >
+      {mensaje ? (
+        <p
+          role="status"
+          className="rounded-lg border border-verde-200 bg-verde-50 px-3 py-2 text-xs text-verde-800"
+        >
+          {mensaje}
+        </p>
+      ) : null}
       <Campo label="Correo" required error={errores.correo}>
         <div className="group relative">
           <IconoCorreo className={clasesIcono} />
@@ -136,6 +145,14 @@ export function FormularioLogin() {
       >
         {pendiente ? "Ingresando…" : "Ingresar al sistema"}
       </Boton>
+      <p className="text-center text-xs">
+        <Link
+          href="/recuperar-contrasena"
+          className="font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
+        >
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </p>
     </form>
   );
 }

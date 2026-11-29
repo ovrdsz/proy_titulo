@@ -64,9 +64,9 @@ export function InterruptorFechaHora() {
   const deshabilitado = estado !== "listo";
 
   return (
-    <div className="mb-3 flex flex-wrap items-start justify-between gap-4 rounded-lg border border-ink-200/80 bg-ink-50/50 p-4">
+    <div className="mb-3 flex flex-wrap items-start justify-between gap-4 rounded-xl border-2 border-ink-200/90 bg-surface p-4 shadow-tarjeta">
       <div className="min-w-0">
-        <p className="text-sm font-semibold text-ink-900">
+        <p className="text-sm font-bold text-ink-900">
           Modificar fecha y hora en Nuevo ticket
         </p>
         <p className="mt-1 max-w-xl text-sm text-ink-500">

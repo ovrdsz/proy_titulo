@@ -55,7 +55,7 @@ function TarjetaVencimiento({
         {vencido ? "Vencido hace" : "Vence en"}
       </p>
       <p
-        className={`mt-1 text-5xl font-semibold tracking-tight tabular-nums ${
+        className={`mt-1 text-5xl font-bold tracking-tight tabular-nums ${
           vencido ? "text-red-600" : "text-verde-700"
         }`}
       >
@@ -119,10 +119,10 @@ export default async function TicketDetallePage({
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <TarjetaVencimiento ticket={ticket} className="lg:hidden" />
         <div className="min-w-0 space-y-6">
-          <div className="rounded-xl border border-ink-200/70 bg-surface p-5 shadow-tarjeta">
+          <div className="rounded-xl border-2 border-ink-200/90 bg-surface p-5 shadow-tarjeta">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-lg font-semibold tracking-tight text-ink-900">
+                <span className="rounded bg-ink-100 px-2 py-0.5 font-mono text-lg font-bold tracking-tight text-ink-900">
                   {ticket.codigo}
                 </span>
                 <EtiquetaEstado estado={ticket.estado} />
@@ -317,7 +317,7 @@ export default async function TicketDetallePage({
               />
               <TarjetaBody className="space-y-3">
                 <div>
-                  <p className="font-mono text-xs font-medium text-verde-700">
+                  <p className="inline-block rounded bg-ink-100 px-1.5 py-0.5 font-mono text-xs font-bold text-verde-700">
                     {contrato.codigo}
                   </p>
                   <p className="mt-0.5 text-sm font-medium leading-snug text-ink-800">
@@ -349,7 +349,7 @@ export default async function TicketDetallePage({
                   <p className="mb-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
                     Órdenes de compra asociadas
                   </p>
-                  <ul className="divide-y divide-ink-100 rounded-lg border border-ink-100">
+                  <ul className="divide-y divide-ink-100 rounded-lg border-2 border-ink-200/80">
                     {ordenesCompra.map((oc) => (
                       <li
                         key={oc.codigo}
@@ -393,7 +393,7 @@ export default async function TicketDetallePage({
               {ticket.fotos && ticket.fotos.length > 0 ? (
                 <GaleriaFotos fotos={ticket.fotos} />
               ) : (
-                <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-ink-200 bg-ink-50/40 px-4 py-6 text-center">
+                <div className="flex flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-ink-200 bg-ink-50/40 px-4 py-6 text-center">
                   <span className="flex h-9 w-9 items-center justify-center rounded-full bg-ink-100 text-ink-400">
                     <IconoCamara className="h-4 w-4" />
                   </span>

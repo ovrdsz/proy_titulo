@@ -448,13 +448,13 @@ export function AccionesTicket({
           <div
             className={`${
               saliendo ? "modal-panel-salida" : "modal-panel"
-            } w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl border border-ink-200 bg-surface p-5 shadow-xl`}
+            } w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain rounded-xl border-2 border-ink-200/90 bg-surface p-5 shadow-xl`}
           >
             {vista === "exito" && exito ? (
               <div className="flex flex-col items-center py-3 text-center">
                 <InsigniaExito tamano="lg" />
                 <h3
-                  className="exito-aparece mt-3 text-sm font-semibold text-ink-900"
+                  className="exito-aparece mt-3 text-sm font-bold text-ink-900"
                   style={{ animationDelay: "80ms" }}
                 >
                   {exito.titulo}
@@ -470,7 +470,7 @@ export function AccionesTicket({
               <div className="flex flex-col items-center py-3 text-center">
                 <InsigniaExito tamano="lg" />
                 <h3
-                  className="exito-aparece mt-3 text-sm font-semibold text-ink-900"
+                  className="exito-aparece mt-3 text-sm font-bold text-ink-900"
                   style={{ animationDelay: "80ms" }}
                 >
                   {accion.exito.titulo}
@@ -489,8 +489,8 @@ export function AccionesTicket({
                     {error}
                   </p>
                 ) : null}
-                <div className="mt-4 w-full rounded-lg border border-ink-200/80 bg-ink-50/60 p-3 text-left">
-                  <p className="text-sm font-semibold text-ink-900">
+                <div className="mt-4 w-full rounded-lg border-2 border-ink-200/80 bg-ink-50/60 p-3 text-left">
+                  <p className="text-sm font-bold text-ink-900">
                     ¿Quieres cerrar el ticket ahora?
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-500">
@@ -521,7 +521,7 @@ export function AccionesTicket({
               </div>
             ) : (
               <>
-                <h3 className="text-sm font-semibold text-ink-900">
+                <h3 className="text-sm font-bold text-ink-900">
                   {accion.titulo}
                 </h3>
                 <p className="mt-1 text-sm text-ink-500">
@@ -543,7 +543,7 @@ export function AccionesTicket({
                 </p>
 
                 {esSolicitud ? (
-                  <div className="mt-3 rounded-lg border border-ink-200/80 bg-ink-50/60 p-3">
+                  <div className="mt-3 rounded-lg border-2 border-ink-200/80 bg-ink-50/60 p-3">
                     <label className="flex cursor-pointer items-start gap-2 text-sm font-medium text-ink-800">
                       <input
                         type="checkbox"

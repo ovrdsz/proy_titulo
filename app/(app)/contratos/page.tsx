@@ -1,7 +1,6 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { EtiquetaVigencia } from "@/components/contratos/etiqueta-vigencia";
-import { IconoFlechaDerecha, IconoMas } from "@/components/iconos";
+import { IconoMas } from "@/components/iconos";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
 import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta, TarjetaHeader } from "@/components/ui/tarjeta";
@@ -13,6 +12,7 @@ import {
   TablaCabecera,
   TablaFila,
 } from "@/components/ui/tabla";
+import { FilaCliqueable } from "@/components/ui/fila-cliqueable";
 import { verificarSesion } from "@/lib/sesion";
 import { listarContratos } from "@/lib/contratos-servidor";
 
@@ -60,16 +60,13 @@ export default async function ContratosPage({
               <TablaEncabezado className="w-72">Empresa</TablaEncabezado>
               <TablaEncabezado className="w-28">Inicio</TablaEncabezado>
               <TablaEncabezado className="w-28">Término</TablaEncabezado>
-              <TablaEncabezado className="w-10">
-                <span className="sr-only">Acciones</span>
-              </TablaEncabezado>
             </TablaFila>
           </TablaCabecera>
           <TablaCuerpo>
             {contratos.length === 0 ? (
               <TablaFila>
                 <TablaCelda
-                  colSpan={7}
+                  colSpan={6}
                   className="py-8 text-center text-sm text-ink-400"
                 >
                   No hay contratos registrados. Crea el primer contrato para
@@ -78,21 +75,22 @@ export default async function ContratosPage({
               </TablaFila>
             ) : (
               contratos.map((c) => (
-                <TablaFila key={c.codigo}>
+                <FilaCliqueable
+                  key={c.codigo}
+                  href={`/contratos/${encodeURIComponent(c.codigo)}`}
+                  label={`Abrir contrato ${c.codigo}`}
+                >
                   <TablaCelda dataLabel="Código" className="ficha-completa">
-                    <Link
-                      href={`/contratos/${encodeURIComponent(c.codigo)}`}
-                      className="font-mono text-sm font-medium text-verde-700 transition-colors hover:text-verde-800 hover:underline"
-                    >
+                    <span className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-xs font-bold text-verde-700">
                       {c.codigo}
-                    </Link>
+                    </span>
                   </TablaCelda>
                   <TablaCelda dataLabel="Estado">
                     <EtiquetaVigencia contrato={c} />
                   </TablaCelda>
                   <TablaCelda
                     title={c.nombre}
-                    className="ficha-titulo truncate text-sm font-medium text-ink-800"
+                    className="ficha-titulo truncate text-sm font-bold text-ink-800"
                   >
                     {c.nombre}
                   </TablaCelda>
@@ -102,7 +100,7 @@ export default async function ContratosPage({
                     className="ficha-completa text-sm"
                   >
                     <div className="flex w-full min-w-0 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-2">
-                      <span className="min-w-0 font-medium text-ink-800 sm:truncate">
+                      <span className="min-w-0 font-bold text-ink-800 sm:truncate">
                         {c.empresa}
                       </span>
                       <span className="shrink-0 font-mono text-xs text-ink-400">
@@ -122,16 +120,7 @@ export default async function ContratosPage({
                   >
                     {c.fechaTermino}
                   </TablaCelda>
-                  <TablaCelda className="ficha-acciones">
-                    <Link
-                      href={`/contratos/${encodeURIComponent(c.codigo)}`}
-                      aria-label={`Ver contrato ${c.codigo}`}
-                      className="inline-flex text-ink-300 transition-colors hover:text-verde-700"
-                    >
-                      <IconoFlechaDerecha className="h-4 w-4" />
-                    </Link>
-                  </TablaCelda>
-                </TablaFila>
+                </FilaCliqueable>
               ))
             )}
           </TablaCuerpo>

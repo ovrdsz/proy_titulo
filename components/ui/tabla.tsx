@@ -76,7 +76,7 @@ export function TablaEncabezado({
   return (
     <th
       scope="col"
-      className={`whitespace-nowrap px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-[0.08em] text-ink-500 ${className}`}
+      className={`whitespace-nowrap px-3 py-2.5 text-left text-xs font-bold uppercase tracking-[0.08em] text-ink-500 ${className}`}
     >
       {children}
     </th>
@@ -100,12 +100,13 @@ export function TablaCuerpo({
 export function TablaFila({
   children,
   className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+  ...props
+}: React.ComponentProps<"tr">) {
   return (
-    <tr className={`transition-colors hover:bg-ink-50/50 ${className}`}>
+    <tr
+      className={`transition-colors hover:bg-ink-50 ${className}`}
+      {...props}
+    >
       {children}
     </tr>
   );

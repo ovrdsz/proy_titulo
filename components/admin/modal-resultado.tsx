@@ -67,12 +67,12 @@ export function ModalResultado({
       <div
         className={`${
           saliendo ? "modal-panel-salida" : "modal-panel"
-        } w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl`}
+        } w-full max-w-md rounded-xl border-2 border-ink-200/90 bg-surface p-5 shadow-xl`}
       >
         <div className="flex flex-col items-center py-3 text-center">
           <InsigniaExito tamano="lg" variante={variante} />
           <h3
-            className="exito-aparece mt-3 text-sm font-semibold text-ink-900"
+            className="exito-aparece mt-3 text-sm font-bold text-ink-900"
             style={{ animationDelay: "80ms" }}
           >
             {titulo}

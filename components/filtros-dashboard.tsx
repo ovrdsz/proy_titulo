@@ -151,7 +151,7 @@ export function FiltrosDashboard({
 
   return (
     <>
-      <Tarjeta className="mb-4">
+      <Tarjeta className="mb-4 shadow-panel">
         <FiltrosDesplegables
           activos={filtrosActivos}
           abiertoInicial={hayFiltrosActivos}

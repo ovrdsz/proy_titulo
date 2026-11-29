@@ -13,6 +13,7 @@ import {
   IconoAjustes,
   IconoBasura,
   IconoCerrar,
+  IconoCorreo,
   IconoEdificio,
   IconoLapiz,
   IconoMas,
@@ -108,6 +109,8 @@ interface SeccionProps {
   eliminable?: boolean;
   anchos?: string[];
   oculto?: boolean;
+  accionExtra?: (fila: Fila) => ReactNode;
+  mensajeCreado?: string;
 }
 
 const CONTEXTO = {
@@ -198,6 +201,8 @@ function SeccionCatalogo({
   eliminable = false,
   anchos,
   oculto = false,
+  accionExtra,
+  mensajeCreado,
 }: SeccionProps) {
   const router = useRouter();
   const [abierta, setAbierta] = useState(false);
@@ -400,6 +405,7 @@ function SeccionCatalogo({
         ))}
         <TablaCelda className="ficha-acciones">
           <div className="flex items-center justify-end gap-1">
+            {accionExtra?.(fila)}
             <button
               type="button"
               aria-label={`Editar ${titulo}`}
@@ -429,7 +435,7 @@ function SeccionCatalogo({
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="text-sm font-semibold tracking-tight text-ink-900">
+            <h2 className="text-sm font-bold tracking-tight text-ink-900">
               {titulo}
             </h2>
             <Chip className="border-ink-200 bg-ink-50 text-ink-500">
@@ -554,7 +560,7 @@ function SeccionCatalogo({
           titulo={guardado === "creado" ? "Registro creado" : "Cambios guardados"}
           detalle={
             guardado === "creado"
-              ? "El registro se creó correctamente."
+              ? (mensajeCreado ?? "El registro se creó correctamente.")
               : "Los cambios se guardaron correctamente."
           }
           autoCerrar={2_200}
@@ -578,7 +584,7 @@ function SeccionCatalogo({
             } flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-xl border border-ink-200 bg-surface shadow-xl`}
           >
             <div className="flex items-start justify-between gap-3 border-b border-ink-100 px-4 py-3 sm:px-5">
-              <p className="text-sm font-semibold text-ink-900">
+              <p className="text-sm font-bold text-ink-900">
                 {esCreacion ? etiquetaNuevo : `Editar ${titulo.toLowerCase()}`}
               </p>
               <button
@@ -748,6 +754,85 @@ const estado = (clave: string): Columna => ({
   valor: (fila) => <EstadoChip activo={fila[clave] === true} />,
 });
 
+const estadoSupervisor: Columna = {
+  label: "Estado",
+  valor: (fila) =>
+    fila.invitacion_pendiente && fila.is_active ? (
+      <Chip className="border-amber-200 bg-amber-50 text-amber-800">
+        PENDIENTE
+      </Chip>
+    ) : (
+      <EstadoChip activo={fila.is_active === true} />
+    ),
+};
+
+function ReenviarInvitacion({ id, nombre }: { id: number; nombre: string }) {
+  const [enviando, setEnviando] = useState(false);
+  const [resultado, setResultado] = useState<{
+    variante: "exito" | "error";
+    detalle: string;
+  } | null>(null);
+
+  async function reenviar() {
+    setEnviando(true);
+    try {
+      const respuesta = await fetch(`/api/admin/usuarios/${id}/invitacion`, {
+        method: "POST",
+      });
+      const cuerpo = await respuesta.json().catch(() => null);
+      if (!respuesta.ok) {
+        setResultado({
+          variante: "error",
+          detalle:
+            typeof cuerpo?.detail === "string"
+              ? cuerpo.detail
+              : "No se pudo reenviar la invitación. Intenta nuevamente.",
+        });
+        return;
+      }
+      setResultado({
+        variante: "exito",
+        detalle: "El supervisor recibirá un nuevo correo con el enlace.",
+      });
+    } catch {
+      setResultado({
+        variante: "error",
+        detalle: "No se pudo conectar con el servidor. Revisa tu conexión.",
+      });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={`Reenviar invitación a ${nombre}`}
+        title="Reenviar invitación"
+        disabled={enviando}
+        onClick={reenviar}
+        className="flex h-8 w-8 items-center justify-center rounded-md text-ink-400 transition-colors hover:bg-verde-50 hover:text-verde-700 disabled:opacity-50"
+      >
+        <IconoCorreo className="h-3.5 w-3.5" />
+      </button>
+      {resultado ? (
+        <ModalResultado
+          variante={resultado.variante}
+          titulo={
+            resultado.variante === "exito"
+              ? "Invitación enviada"
+              : "No se pudo reenviar"
+          }
+          detalle={resultado.detalle}
+          autoCerrar={resultado.variante === "exito" ? 2_200 : 0}
+          onCerrar={() => setResultado(null)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 const texto = (clave: string, max = "") => ({
   valor: (fila: Fila) => {
     const valor = String(fila[clave] ?? "");
@@ -768,7 +853,7 @@ const nombreFila = (clave: string): Columna => ({
   valor: (fila) => {
     const valor = String(fila[clave] ?? "");
     return (
-      <span className="block truncate text-sm font-medium text-ink-800" title={valor}>
+      <span className="block truncate text-sm font-bold text-ink-800" title={valor}>
         {valor}
       </span>
     );
@@ -944,14 +1029,6 @@ export function PanelAdmin({
       requerido: true,
       opciones: opcionesEmpresas,
       extraer: (fila) => (fila.empresa as EmpresaAdmin | null)?.rut ?? "",
-    },
-    {
-      nombre: "password",
-      label: "Contraseña inicial",
-      tipo: "password",
-      soloCreacion: true,
-      maxLength: MAX_PASSWORD,
-      ayuda: "Entre 8 y 128 caracteres",
     },
     { nombre: "is_active", label: "Activo", tipo: "checkbox" },
   ];
@@ -1133,12 +1210,20 @@ export function PanelAdmin({
           idDe={(fila) => fila.id as number}
           anchos={["24%", "11%", "22%", "23%", "10%"]}
           fijos={{ rol: "EMPRESA", cargo: "" }}
+          mensajeCreado="El supervisor recibirá un correo para crear su contraseña."
+          accionExtra={(fila) =>
+            fila.invitacion_pendiente && fila.is_active ? (
+              <ReenviarInvitacion
+                id={Number(fila.id)}
+                nombre={String(fila.nombre)}
+              />
+            ) : null
+          }
           iniciales={{
             nombre: "",
             correo: "",
             rut: "",
             empresa_rut: "",
-            password: "",
             is_active: true,
           }}
           columnas={[
@@ -1160,7 +1245,7 @@ export function PanelAdmin({
               },
             },
             { label: "Correo", completa: true, ...texto("correo", "max-w-48") },
-            estado("is_active"),
+            estadoSupervisor,
           ]}
           campos={camposSupervisor}
         />
@@ -1175,11 +1260,11 @@ export function PanelAdmin({
           eliminable
           filas={datos.empresas}
           idDe={(fila) => fila.rut as string}
-          anchos={["20%", "60%", "10%"]}
+          anchos={["60%", "20%", "10%"]}
           iniciales={{ rut: "", nombre: "", activo: true }}
           columnas={[
-            { label: "RUT", ...texto("rut") },
             nombreFila("nombre"),
+            { label: "RUT", ...texto("rut") },
             estado("activo"),
           ]}
           campos={[
@@ -1307,7 +1392,7 @@ export function PanelAdmin({
             hidden={activa !== "parametros"}
             className="scroll-mt-20"
           >
-            <h2 className="text-sm font-semibold tracking-tight text-ink-900">
+            <h2 className="text-sm font-bold tracking-tight text-ink-900">
               Parámetros generales
             </h2>
             <p className="mb-3 mt-0.5 max-w-2xl text-sm text-ink-500">

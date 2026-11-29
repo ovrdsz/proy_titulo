@@ -108,9 +108,9 @@ export function ConfirmarEliminacion({
       <div
         className={`${
           saliendo ? "modal-panel-salida" : "modal-panel"
-        } w-full max-w-md rounded-xl border border-ink-200 bg-surface p-5 shadow-xl`}
+        } w-full max-w-md rounded-xl border-2 border-ink-200/90 bg-surface p-5 shadow-xl`}
       >
-        <h3 className="text-sm font-semibold text-ink-900">
+        <h3 className="text-sm font-bold text-ink-900">
           Eliminar {titulo.toLowerCase()}
         </h3>
         <p className="mt-1 text-sm text-ink-500">

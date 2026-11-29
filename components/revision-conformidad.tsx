@@ -47,12 +47,12 @@ export function RevisionConformidad({
       onCerrar={onCerrar}
       className="items-end justify-center bg-black/40 sm:items-center sm:p-4"
     >
-      <div className="modal-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-ink-200 bg-surface shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-xl">
+      <div className="modal-panel flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border-2 border-ink-200/90 bg-surface shadow-xl sm:max-h-[calc(100dvh-2rem)] sm:rounded-xl">
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-verde-100/70 bg-verde-50/60 px-4 py-3 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <span
               aria-hidden="true"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-verde text-[11px] font-semibold tracking-wide text-white"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-verde-600 text-[11px] font-bold tracking-wide text-white"
             >
               {iniciales(evento.autor)}
             </span>
@@ -60,7 +60,7 @@ export function RevisionConformidad({
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-verde">
                 Conformidad otorgada
               </p>
-              <h2 className="mt-0.5 text-sm font-semibold text-ink-900 wrap-break-word">
+              <h2 className="mt-0.5 text-sm font-bold text-ink-900 wrap-break-word">
                 {evento.autor}
               </h2>
               <p className="text-xs leading-snug text-ink-500 wrap-break-word">
@@ -134,7 +134,7 @@ export function RevisionConformidad({
 
           {permiteResolver ? (
             <section className="mt-5 border-t border-ink-100 pt-4">
-              <h3 className="text-sm font-semibold text-ink-900">
+              <h3 className="text-sm font-bold text-ink-900">
                 Resolver conformidad
               </h3>
               <p className="mt-0.5 text-xs leading-relaxed text-ink-500">

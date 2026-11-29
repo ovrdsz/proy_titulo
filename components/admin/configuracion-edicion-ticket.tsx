@@ -83,9 +83,9 @@ export function ConfiguracionEdicionTicket() {
     <>
       <form
         onSubmit={guardar}
-        className="mb-3 rounded-lg border border-ink-200/80 bg-ink-50/50 p-4"
+        className="mb-3 rounded-xl border-2 border-ink-200/90 bg-surface p-4 shadow-tarjeta"
       >
-        <p className="text-sm font-semibold text-ink-900">
+        <p className="text-sm font-bold text-ink-900">
           Plazo para editar tickets
         </p>
         <p className="mt-1 max-w-2xl text-sm text-ink-500">

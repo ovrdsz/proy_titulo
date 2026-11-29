@@ -19,7 +19,7 @@ export function EquipoSupervisores({
       className={
         compacto
           ? "flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-lg border border-ink-100 bg-ink-50/50 px-3 py-2"
-          : "rounded-lg border border-ink-200 p-3"
+          : "rounded-lg border-2 border-ink-200/80 p-3"
       }
       aria-live="polite"
     >

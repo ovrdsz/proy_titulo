@@ -48,7 +48,7 @@ export default async function ConsultaPage({
       </h1>
       <Tarjeta className="mt-2 p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-mono text-lg font-semibold tracking-tight text-ink-900">
+          <span className="rounded bg-ink-100 px-2 py-0.5 font-mono text-lg font-bold tracking-tight text-ink-900">
             {ticket.codigo}
           </span>
           <EtiquetaEstado estado={ticket.estado} />
@@ -62,7 +62,7 @@ export default async function ConsultaPage({
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
               Número de ticket
             </p>
-            <p className="mt-0.5 text-sm font-medium text-ink-800">
+            <p className="mt-0.5 text-sm font-bold text-ink-800">
               N° {ticket.numero}
             </p>
           </div>
@@ -70,7 +70,7 @@ export default async function ConsultaPage({
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
               Empresa
             </p>
-            <p className="mt-0.5 text-sm font-medium text-ink-800">
+            <p className="mt-0.5 text-sm font-bold text-ink-800">
               {ticket.empresa}
             </p>
           </div>
@@ -78,7 +78,7 @@ export default async function ConsultaPage({
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
               Área responsable
             </p>
-            <p className="mt-0.5 text-sm font-medium text-ink-800">
+            <p className="mt-0.5 text-sm font-bold text-ink-800">
               {ticket.area}
             </p>
           </div>
@@ -86,7 +86,7 @@ export default async function ConsultaPage({
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
               Fecha de creación
             </p>
-            <p className="mt-0.5 text-sm font-medium tabular-nums text-ink-800">
+            <p className="mt-0.5 text-sm font-bold tabular-nums text-ink-800">
               {ticket.fechaCreacion} · {ticket.horaCreacion}
             </p>
           </div>
@@ -94,14 +94,14 @@ export default async function ConsultaPage({
             <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-400">
               Plazo
             </p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-ink-800">
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm font-bold text-ink-800">
               <IconoReloj className="h-3.5 w-3.5 text-ink-400" />
               {formatearDiasHabiles(ticket.plazoDias)}
             </p>
           </div>
         </div>
         {ticket.diasRestantes != null ? (
-          <div className="mt-4 flex items-center justify-between rounded-lg border border-ink-100 bg-ink-50/70 px-4 py-2.5">
+          <div className="mt-4 flex items-center justify-between rounded-lg border-2 border-ink-200/80 bg-ink-50/70 px-4 py-2.5">
             <span className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-500">
               Vencimiento
             </span>
@@ -110,7 +110,7 @@ export default async function ConsultaPage({
         ) : null}
       </Tarjeta>
 
-      <h2 className="mb-4 mt-8 text-sm font-semibold tracking-tight text-ink-900">
+      <h2 className="mb-4 mt-8 text-sm font-bold tracking-tight text-ink-900">
         Historial del ticket
       </h2>
       <Bitacora eventos={ticket.actuaciones ?? []} />

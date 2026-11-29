@@ -15,7 +15,7 @@ const valueTones: Record<Tono, string> = {
 };
 
 const iconTones: Record<Tono, string> = {
-  default: "bg-ink-50 text-ink-500",
+  default: "bg-ink-100 text-ink-600",
   verde: "bg-verde-50 text-verde",
   rojo: "bg-rojo-50 text-rojo",
   amarillo: "bg-amarillo-50 text-amarillo",
@@ -43,38 +43,42 @@ export function TarjetaIndicador({
 }) {
   const tarjeta = (
     <Tarjeta
-      className={`flex h-full flex-col p-5 transition-colors ${
-        href ? "group-hover:border-verde-200" : ""
+      className={`flex h-full flex-col p-5 shadow-tarjeta transition-all ${
+        href
+          ? "group-hover:-translate-y-1 group-hover:border-verde-300 group-hover:shadow-panel"
+          : ""
       }`}
     >
-      <div className="flex flex-1 items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-1 flex-col self-stretch">
-          {/* Dos líneas reservadas: el número queda a la misma altura en todas
-              las tarjetas aunque una etiqueta ocupe un solo renglón. */}
-          <p className="min-h-10 text-xs font-semibold uppercase leading-5 tracking-[0.08em] text-ink-400 break-words">
-            {label}
-          </p>
+      <div className="flex flex-1 flex-col">
+        {/* Dos líneas reservadas: el número queda a la misma altura en todas
+            las tarjetas aunque una etiqueta ocupe un solo renglón. */}
+        <p className="min-h-10 text-[11px] font-semibold uppercase leading-4 tracking-[0.04em] text-ink-400 break-words sm:text-xs sm:leading-5 sm:tracking-[0.08em]">
+          {label}
+        </p>
+        {/* El ícono va junto al número para dejar todo el ancho a la etiqueta
+            en la grilla de dos columnas del teléfono. */}
+        <div className="flex items-end justify-between gap-3">
           <p
-            className={`pt-2 font-semibold leading-none tracking-tight tabular-nums ${valueTones[tone]} ${
-              size === "lg" ? "text-3xl" : "text-2xl"
+            className={`pt-2 font-extrabold leading-none tracking-tight tabular-nums ${valueTones[tone]} ${
+              size === "lg" ? "text-4xl" : "text-2xl"
             }`}
           >
             {value}
           </p>
-          {detail ? (
-            <div className="mt-2.5 text-xs text-ink-500">{detail}</div>
+          {icon ? (
+            <div
+              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconTones[tone]}`}
+            >
+              {icon}
+            </div>
           ) : null}
         </div>
-        {icon ? (
-          <div
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconTones[tone]}`}
-          >
-            {icon}
-          </div>
+        {detail ? (
+          <div className="mt-2.5 text-xs text-ink-500">{detail}</div>
         ) : null}
       </div>
       {href ? (
-        <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-verde-700">
+        <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-verde-700">
           Ver tickets
           <IconoFlechaDerecha className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
         </span>
