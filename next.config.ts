@@ -18,6 +18,28 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [patronBackend()],
   },
+  async headers() {
+    const sinCacheNiReferencia = {
+      key: "Referrer-Policy",
+      value: "no-referrer",
+    };
+    return [
+      {
+        source: "/restablecer-contrasena",
+        headers: [
+          sinCacheNiReferencia,
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+        ],
+      },
+      {
+        source: "/activar-cuenta",
+        headers: [
+          sinCacheNiReferencia,
+          { key: "Cache-Control", value: "no-store, max-age=0" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

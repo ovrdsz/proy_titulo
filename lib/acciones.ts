@@ -41,6 +41,12 @@ export async function login(
   }
 
   if (!respuesta.ok) {
+    if (respuesta.status === 429) {
+      return {
+        error:
+          "Demasiados intentos fallidos. Espera unos minutos e intenta nuevamente.",
+      };
+    }
     if (respuesta.status === 401) {
       return { error: "Correo o contraseña incorrectos." };
     }
