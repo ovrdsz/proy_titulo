@@ -19,6 +19,12 @@ import { iniciales } from "./iniciales";
 
 const INTERVALO_SONDEO_MS = 5_000;
 
+function sesionExpirada(respuesta: Response) {
+  if (respuesta.status !== 401) return false;
+  void logout();
+  return true;
+}
+
 export function BarraSuperior({
   usuario,
   notificacionesIniciales,
@@ -51,7 +57,7 @@ export function BarraSuperior({
   const cargarPrimeraPagina = useCallback(async () => {
     try {
       const respuesta = await fetch("/api/notificaciones");
-      if (!respuesta.ok) return;
+      if (sesionExpirada(respuesta) || !respuesta.ok) return;
       const datos = (await respuesta.json()) as ResumenNotificaciones;
       setNoLeidas(datos.noLeidas);
       setTotal(datos.total);
@@ -72,7 +78,7 @@ export function BarraSuperior({
       const respuesta = await fetch(
         `/api/notificaciones?page=${siguientePagina}`,
       );
-      if (!respuesta.ok) return;
+      if (sesionExpirada(respuesta) || !respuesta.ok) return;
       const datos = (await respuesta.json()) as ResumenNotificaciones;
       paginaRef.current = siguientePagina;
       setNoLeidas(datos.noLeidas);

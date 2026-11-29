@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+import { logout } from "@/lib/acciones";
 import type { ResumenNotificaciones } from "@/lib/notificaciones";
 import type { UsuarioSesion } from "@/lib/sesion";
 import { BarraSuperior } from "./barra-superior";
@@ -82,6 +83,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   fetchMock.mockReset();
   fetchMock.mockResolvedValue(respuestaJson(PAGINA));
+  vi.mocked(logout).mockClear();
 });
 
 describe("BarraSuperior", () => {
@@ -226,6 +228,26 @@ describe("BarraSuperior", () => {
       expect(
         screen.getByRole("button", { name: "Notificaciones, 1 sin leer" }),
       ).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("cierra la sesión cuando el backend responde 401", async () => {
+    vi.useFakeTimers();
+    try {
+      renderBarra();
+      fetchMock.mockResolvedValue({
+        ok: false,
+        status: 401,
+        json: async () => ({}),
+      } as Response);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5_000);
+      });
+
+      expect(logout).toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }

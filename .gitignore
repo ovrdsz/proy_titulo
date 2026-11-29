@@ -32,5 +32,8 @@ testsprite_tests/tmp/
 # TestSprite-generated scripts may contain local test credentials
 testsprite_tests/*.py
 
+# Capturas locales generadas con Stitch
+capturas-stitch/
+
 # Docker 
 .dockerignore
