@@ -1,21 +1,106 @@
-import { parsearCoordenadas } from "@/lib/ubicacion";
+"use client";
+
+import Script from "next/script";
+import { useEffect, useRef, useState } from "react";
+import {
+  formatearCoordenadas,
+  parsearCoordenadas,
+  type Punto,
+} from "@/lib/ubicacion";
 import { IconoCamara, IconoUbicacion } from "./iconos";
 
-export function MapaReferencial({ coords }: { coords?: string }) {
-  const punto = parsearCoordenadas(coords);
-  const clave = process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY;
+interface Props {
+  coords?: string;
+  onCoordsChange?: (coords: string) => void;
+}
 
-  if (clave && punto) {
-    const q = `${punto.latitud},${punto.longitud}`;
+function posicionDe(punto: Punto): google.maps.LatLngLiteral {
+  return { lat: punto.latitud, lng: punto.longitud };
+}
+
+export function MapaReferencial({ coords, onCoordsChange }: Props) {
+  const clave = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const punto = parsearCoordenadas(coords);
+  const contenedorRef = useRef<HTMLDivElement>(null);
+  const mapaRef = useRef<google.maps.Map | null>(null);
+  const marcadorRef = useRef<google.maps.Marker | null>(null);
+  const alCambiarRef = useRef(onCoordsChange);
+  const coordsRef = useRef(coords);
+  const [errorCarga, setErrorCarga] = useState(false);
+
+  useEffect(() => {
+    alCambiarRef.current = onCoordsChange;
+    coordsRef.current = coords;
+  }, [onCoordsChange, coords]);
+
+  function inicializarMapa() {
+    const inicial = parsearCoordenadas(coordsRef.current);
+    if (!contenedorRef.current || !inicial) return;
+
+    const mapa = new google.maps.Map(contenedorRef.current, {
+      center: posicionDe(inicial),
+      zoom: 17,
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: false,
+    });
+
+    // shortcut: google.maps.Marker está deprecado; migrar a AdvancedMarkerElement
+    // cuando se configure un Map ID de producción.
+    const marcador = new google.maps.Marker({
+      map: mapa,
+      position: posicionDe(inicial),
+      title: "Ubicación del ticket",
+      draggable: Boolean(alCambiarRef.current),
+    });
+
+    marcador.addListener("dragend", () => {
+      const posicion = marcador.getPosition();
+      if (!posicion) return;
+      alCambiarRef.current?.(
+        formatearCoordenadas(posicion.lat(), posicion.lng()),
+      );
+    });
+
+    mapaRef.current = mapa;
+    marcadorRef.current = marcador;
+  }
+
+  useEffect(() => {
+    const mapa = mapaRef.current;
+    const marcador = marcadorRef.current;
+    const siguiente = parsearCoordenadas(coords);
+    if (!mapa || !marcador || !siguiente) return;
+
+    const actual = marcador.getPosition();
+    if (
+      actual &&
+      Math.abs(actual.lat() - siguiente.latitud) < 1e-6 &&
+      Math.abs(actual.lng() - siguiente.longitud) < 1e-6
+    ) {
+      return;
+    }
+
+    const posicion = posicionDe(siguiente);
+    marcador.setPosition(posicion);
+    mapa.panTo(posicion);
+  }, [coords]);
+
+  if (clave && punto && !errorCarga) {
     return (
       <div className="relative overflow-hidden rounded-lg border border-ink-200/70">
-        <iframe
-          title="Mapa de la ubicación del ticket"
-          src={`https://www.google.com/maps/embed/v1/place?key=${clave}&q=${q}&zoom=17&language=es`}
-          className="h-44 w-full border-0"
-          loading="lazy"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
+        <div
+          ref={contenedorRef}
+          role="region"
+          aria-label="Mapa de la ubicación del ticket"
+          data-testid="mapa-google"
+          className="h-44 w-full"
+        />
+        <Script
+          src={`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(clave)}&v=weekly&libraries=marker&language=es`}
+          strategy="afterInteractive"
+          onReady={inicializarMapa}
+          onError={() => setErrorCarga(true)}
         />
       </div>
     );

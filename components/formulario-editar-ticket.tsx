@@ -1,15 +1,23 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ModalResultado } from "@/components/admin/modal-resultado";
 import { MapaReferencial } from "@/components/mapa-simulado";
+import { SugerenciasDireccion } from "@/components/sugerencias-direccion";
 import { Boton } from "@/components/ui/boton";
 import { Campo, CampoTexto, CampoTextoArea } from "@/components/ui/campo";
 import { Selector } from "@/components/ui/selector";
 import { etiquetaEmpresa, type EmpresaDTO } from "@/lib/contratos";
 import type { Contrato } from "@/lib/datos/tipos";
+import {
+  buscarDirecciones,
+  geocodificarInversa,
+  type SugerenciaBusqueda,
+} from "@/lib/geocodificacion";
+import { MAX_DIRECCION } from "@/lib/limites";
 import { formatearDiasHabiles, type TicketConFotos } from "@/lib/tickets";
+import { formatearCoordenadas, parsearCoordenadas } from "@/lib/ubicacion";
 import {
   construirCuerpoEdicion,
   validarEdicionTicket,
@@ -76,11 +84,47 @@ export function FormularioEditarTicket({
   const [errores, setErrores] = useState<ErroresEditarTicket>({});
   const [enviando, setEnviando] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const [conGeocodificacion, setConGeocodificacion] = useState(false);
+  const [sugerenciasDireccion, setSugerenciasDireccion] = useState<
+    SugerenciaBusqueda[]
+  >([]);
+  const [buscandoDireccion, setBuscandoDireccion] = useState(false);
+  const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
+  const solicitudGeocodificacion = useRef(0);
+  const solicitudBusqueda = useRef(0);
+  const contenedorDireccion = useRef<HTMLDivElement>(null);
+  const temporizadorBusqueda = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  useEffect(() => {
+    return () => {
+      if (temporizadorBusqueda.current) {
+        clearTimeout(temporizadorBusqueda.current);
+      }
+      solicitudBusqueda.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    function cerrarSiHaceClicFuera(evento: PointerEvent) {
+      if (!contenedorDireccion.current?.contains(evento.target as Node)) {
+        setMostrarSugerencias(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", cerrarSiHaceClicFuera);
+    return () =>
+      document.removeEventListener("pointerdown", cerrarSiHaceClicFuera);
+  }, []);
 
   function actualizar<C extends keyof DatosEditarTicket>(
     campo: C,
     valor: DatosEditarTicket[C],
   ) {
+    if (campo === "coordenadas" || campo === "direccion") {
+      solicitudGeocodificacion.current += 1;
+    }
     setDatos((previos) => ({ ...previos, [campo]: valor }));
     setErrores((previos) => {
       if (!previos[campo]) return previos;
@@ -88,6 +132,74 @@ export function FormularioEditarTicket({
       delete siguientes[campo];
       return siguientes;
     });
+  }
+
+  function cancelarBusquedaDireccion() {
+    if (temporizadorBusqueda.current) {
+      clearTimeout(temporizadorBusqueda.current);
+      temporizadorBusqueda.current = null;
+    }
+    solicitudBusqueda.current += 1;
+    setBuscandoDireccion(false);
+    setSugerenciasDireccion([]);
+    setMostrarSugerencias(false);
+  }
+
+  function cambiarDireccion(valor: string) {
+    actualizar("direccion", valor);
+    cancelarBusquedaDireccion();
+    if (valor.trim().length < 3) return;
+
+    setBuscandoDireccion(true);
+    setMostrarSugerencias(true);
+    temporizadorBusqueda.current = setTimeout(() => {
+      void buscarSugerencias(valor);
+    }, 500);
+  }
+
+  async function buscarSugerencias(valor: string) {
+    const consulta = valor.trim();
+    if (consulta.length < 3) return;
+
+    const solicitud = ++solicitudBusqueda.current;
+    const resultados = await buscarDirecciones(consulta);
+    if (solicitud !== solicitudBusqueda.current) return;
+
+    setSugerenciasDireccion(resultados);
+    setBuscandoDireccion(false);
+  }
+
+  function elegirSugerencia(sugerencia: SugerenciaBusqueda) {
+    cancelarBusquedaDireccion();
+    setConGeocodificacion(true);
+    actualizar("direccion", sugerencia.direccion.slice(0, MAX_DIRECCION));
+    actualizar(
+      "coordenadas",
+      formatearCoordenadas(sugerencia.latitud, sugerencia.longitud),
+    );
+  }
+
+  async function manejarCoordenadasDesdeMapa(coordenadas: string) {
+    cancelarBusquedaDireccion();
+    const punto = parsearCoordenadas(coordenadas);
+    actualizar("coordenadas", coordenadas);
+    if (!punto) return;
+
+    const solicitud = ++solicitudGeocodificacion.current;
+    setConGeocodificacion(false);
+    setDatos((previos) => ({ ...previos, direccion: "" }));
+
+    const sugerida = await geocodificarInversa(
+      punto.latitud,
+      punto.longitud,
+    );
+    if (solicitud !== solicitudGeocodificacion.current || !sugerida) return;
+
+    setDatos((previos) => ({
+      ...previos,
+      direccion: sugerida.direccion,
+    }));
+    setConGeocodificacion(true);
   }
 
   function cambiarEmpresa(empresaRut: string) {
@@ -358,18 +470,30 @@ export function FormularioEditarTicket({
         </Campo>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Campo label="Dirección" required error={errores.direccion} nombre="direccion">
-            <CampoTexto
-              value={datos.direccion}
-              onChange={(evento) => actualizar("direccion", evento.target.value)}
-            />
-          </Campo>
-          <Campo label="Sector" error={errores.sector} nombre="sector">
-            <CampoTexto
-              value={datos.sector}
-              onChange={(evento) => actualizar("sector", evento.target.value)}
-            />
-          </Campo>
+          <div ref={contenedorDireccion}>
+            <Campo
+              label="Dirección"
+              required
+              error={errores.direccion}
+              nombre="direccion"
+            >
+              <CampoTexto
+                maxLength={MAX_DIRECCION}
+                autoComplete="off"
+                value={datos.direccion}
+                onChange={(evento) => cambiarDireccion(evento.target.value)}
+              />
+            </Campo>
+            {mostrarSugerencias ? (
+              <div className="mt-2">
+                <SugerenciasDireccion
+                  sugerencias={sugerenciasDireccion}
+                  buscando={buscandoDireccion}
+                  onElegir={elegirSugerencia}
+                />
+              </div>
+            ) : null}
+          </div>
           <Campo
             label="Referencia de ubicación"
             error={errores.referencia}
@@ -393,7 +517,25 @@ export function FormularioEditarTicket({
           </Campo>
         </div>
 
-        <MapaReferencial coords={datos.coordenadas || undefined} />
+        <MapaReferencial
+          coords={datos.coordenadas || undefined}
+          onCoordsChange={manejarCoordenadasDesdeMapa}
+        />
+
+        {conGeocodificacion ? (
+          <p className="text-center text-xs text-ink-400">
+            Dirección sugerida por © Colaboradores de{" "}
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+              className="underline hover:text-ink-600"
+            >
+              OpenStreetMap
+            </a>
+            . Puedes editarlos libremente.
+          </p>
+        ) : null}
 
         {errores.general ? (
           <p role="alert" className="text-sm font-medium text-red-600">

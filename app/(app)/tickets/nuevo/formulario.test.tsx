@@ -4,6 +4,28 @@ import type { Contrato } from "@/lib/datos/tipos";
 import { MAX_FOTOS, MAX_TAMANO_FOTO_ORIGINAL } from "@/lib/nuevo-ticket";
 import { FormularioNuevoTicket } from "./formulario";
 
+vi.mock("@/components/mapa-simulado", () => ({
+  MapaReferencial: ({
+    coords,
+    onCoordsChange,
+  }: {
+    coords?: string;
+    onCoordsChange?: (coords: string) => void;
+  }) => (
+    <div>
+      <span>{coords ?? "Sin coordenadas registradas"}</span>
+      {onCoordsChange ? (
+        <button
+          type="button"
+          onClick={() => onCoordsChange("-33.500000, -70.700000")}
+        >
+          Mover pin
+        </button>
+      ) : null}
+    </div>
+  ),
+}));
+
 const CONTRATOS: Contrato[] = [
   {
     codigo: "CT-2024-018",
@@ -619,7 +641,6 @@ describe("FormularioNuevoTicket", () => {
         await screen.findByDisplayValue("-33.442140, -70.653400"),
       ).toBeDefined();
       expect(await screen.findByDisplayValue("Av. Principal 1220")).toBeDefined();
-      expect(screen.getByDisplayValue("Centro")).toBeDefined();
     });
 
     test("muestra la atribución del servicio de mapas tras sugerir dirección", async () => {
@@ -723,6 +744,121 @@ describe("FormularioNuevoTicket", () => {
       expect(
         await screen.findByDisplayValue("-33.442140, -70.653400"),
       ).toBeDefined();
+    });
+  });
+
+  describe("mover el pin en el mapa", () => {
+    test("actualiza la dirección con la nueva ubicación", async () => {
+      fetchMock.mockResolvedValueOnce(
+        respuestaBackend(200, {
+          direccion: "Calle Nueva 456",
+          sector: "Sector Poniente",
+        }),
+      );
+      renderFormulario();
+
+      fireEvent.click(screen.getByRole("button", { name: /mover pin/i }));
+
+      expect(await screen.findByDisplayValue("Calle Nueva 456")).toBeDefined();
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/geocodificacion?lat=-33.5&lon=-70.7",
+        { cache: "no-store" },
+      );
+      expect(
+        screen.getByText(/openstreetmap/i, { exact: false }),
+      ).toBeDefined();
+    });
+
+    test("vacía la dirección si no se encuentra la nueva ubicación", async () => {
+      renderFormulario();
+      fireEvent.change(screen.getByLabelText(/Dirección/), {
+        target: { value: "Dirección antigua" },
+      });
+      fetchMock.mockResolvedValueOnce(respuestaBackend(200, null));
+
+      fireEvent.click(screen.getByRole("button", { name: /mover pin/i }));
+
+      await waitFor(() => {
+        expect(fetchMock).toHaveBeenCalled();
+      });
+      expect(screen.getByLabelText(/Dirección/)).toHaveProperty("value", "");
+      expect(
+        screen.getByDisplayValue("-33.500000, -70.700000"),
+      ).toBeDefined();
+    });
+  });
+
+  describe("sugerencias de dirección", () => {
+    test("busca al escribir y mueve el mapa al elegir una sugerencia", async () => {
+      fetchMock.mockResolvedValueOnce(
+        respuestaBackend(200, [
+          {
+            id: "123",
+            direccion: "Av. Principal 1220",
+            sector: "Centro",
+            etiqueta: "Av. Principal 1220, Nacimiento",
+            latitud: -33.5,
+            longitud: -70.7,
+          },
+        ]),
+      );
+      renderFormulario();
+
+      fireEvent.change(screen.getByLabelText(/Dirección/), {
+        target: { value: "Av. Principal 1220" },
+      });
+
+      const sugerencia = await screen.findByRole(
+        "button",
+        { name: /Av\. Principal 1220, Nacimiento/i },
+        { timeout: 2000 },
+      );
+      fireEvent.click(sugerencia);
+
+      expect(screen.getByLabelText(/Dirección/)).toHaveProperty(
+        "value",
+        "Av. Principal 1220",
+      );
+      expect(
+        screen.getByDisplayValue("-33.500000, -70.700000"),
+      ).toBeDefined();
+    });
+
+    test("oculta las sugerencias al hacer clic fuera", async () => {
+      fetchMock.mockResolvedValueOnce(
+        respuestaBackend(200, [
+          {
+            id: "123",
+            direccion: "Av. Principal 1220",
+            sector: "Centro",
+            etiqueta: "Av. Principal 1220, Nacimiento",
+            latitud: -33.5,
+            longitud: -70.7,
+          },
+        ]),
+      );
+      renderFormulario();
+
+      fireEvent.change(screen.getByLabelText(/Dirección/), {
+        target: { value: "Av. Principal 1220" },
+      });
+
+      const sugerencia = await screen.findByRole(
+        "button",
+        { name: /Av\. Principal 1220, Nacimiento/i },
+        { timeout: 2000 },
+      );
+      expect(sugerencia).toBeDefined();
+
+      fireEvent.pointerDown(document.body);
+
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("button", {
+            name: /Av\. Principal 1220, Nacimiento/i,
+          }),
+        ).toBeNull();
+      });
     });
   });
 

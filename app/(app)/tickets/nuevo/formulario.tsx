@@ -23,6 +23,7 @@ import {
   useAdjuntos,
 } from "@/components/adjuntos";
 import { MapaReferencial } from "@/components/mapa-simulado";
+import { SugerenciasDireccion } from "@/components/sugerencias-direccion";
 import { Boton } from "@/components/ui/boton";
 import {
   Campo,
@@ -45,7 +46,6 @@ import type { Contrato } from "@/lib/datos/tipos";
 import {
   MAX_DIRECCION,
   MAX_REFERENCIA,
-  MAX_SECTOR,
   MAX_TEXTO_LARGO,
 } from "@/lib/limites";
 import {
@@ -76,8 +76,13 @@ import {
   formatearCoordenadas,
   mensajeErrorUbicacion,
   obtenerUbicacion,
+  parsearCoordenadas,
 } from "@/lib/ubicacion";
-import { geocodificarInversa } from "@/lib/geocodificacion";
+import {
+  buscarDirecciones,
+  geocodificarInversa,
+  type SugerenciaBusqueda,
+} from "@/lib/geocodificacion";
 
 interface EmpresaOpcion {
   rut: string;
@@ -189,8 +194,19 @@ export function FormularioNuevoTicket({
   const [obteniendoUbicacion, setObteniendoUbicacion] = useState(false);
   const [avisoUbicacion, setAvisoUbicacion] = useState<string | null>(null);
   const [conGeocodificacion, setConGeocodificacion] = useState(false);
+  const [sugerenciasDireccion, setSugerenciasDireccion] = useState<
+    SugerenciaBusqueda[]
+  >([]);
+  const [buscandoDireccion, setBuscandoDireccion] = useState(false);
+  const [mostrarSugerencias, setMostrarSugerencias] = useState(false);
   const contadorFotos = useRef(0);
   const formularioRef = useRef<HTMLFormElement>(null);
+  const contenedorDireccion = useRef<HTMLDivElement>(null);
+  const solicitudGeocodificacion = useRef(0);
+  const solicitudBusqueda = useRef(0);
+  const temporizadorBusqueda = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [datosIniciales] = useState(datos);
   const hayCambios =
     fotos.length > 0 ||
@@ -211,6 +227,7 @@ export function FormularioNuevoTicket({
     );
     setDatos({
       ...contenido.datos,
+      sector: "",
       responsableId: responsableValido
         ? (contenido.datos.responsableId ?? "")
         : "",
@@ -261,6 +278,27 @@ export function FormularioNuevoTicket({
     return () => clearTimeout(temporizador);
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (temporizadorBusqueda.current) {
+        clearTimeout(temporizadorBusqueda.current);
+      }
+      solicitudBusqueda.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    function cerrarSiHaceClicFuera(evento: PointerEvent) {
+      if (!contenedorDireccion.current?.contains(evento.target as Node)) {
+        setMostrarSugerencias(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", cerrarSiHaceClicFuera);
+    return () =>
+      document.removeEventListener("pointerdown", cerrarSiHaceClicFuera);
+  }, []);
+
   function limpiarError(campo: CampoNuevoTicket) {
     setErrores((previos) => {
       if (!previos[campo]) return previos;
@@ -274,8 +312,56 @@ export function FormularioNuevoTicket({
     campo: C,
     valor: DatosNuevoTicket[C],
   ) {
+    if (campo === "coordenadas" || campo === "direccion") {
+      solicitudGeocodificacion.current += 1;
+    }
     setDatos((previos) => ({ ...previos, [campo]: valor }));
     limpiarError(campo);
+  }
+
+  function cancelarBusquedaDireccion() {
+    if (temporizadorBusqueda.current) {
+      clearTimeout(temporizadorBusqueda.current);
+      temporizadorBusqueda.current = null;
+    }
+    solicitudBusqueda.current += 1;
+    setBuscandoDireccion(false);
+    setSugerenciasDireccion([]);
+    setMostrarSugerencias(false);
+  }
+
+  function cambiarDireccion(valor: string) {
+    actualizar("direccion", valor);
+    cancelarBusquedaDireccion();
+    if (valor.trim().length < 3) return;
+
+    setBuscandoDireccion(true);
+    setMostrarSugerencias(true);
+    temporizadorBusqueda.current = setTimeout(() => {
+      void buscarSugerencias(valor);
+    }, 500);
+  }
+
+  async function buscarSugerencias(valor: string) {
+    const consulta = valor.trim();
+    if (consulta.length < 3) return;
+
+    const solicitud = ++solicitudBusqueda.current;
+    const resultados = await buscarDirecciones(consulta);
+    if (solicitud !== solicitudBusqueda.current) return;
+
+    setSugerenciasDireccion(resultados);
+    setBuscandoDireccion(false);
+  }
+
+  function elegirSugerencia(sugerencia: SugerenciaBusqueda) {
+    cancelarBusquedaDireccion();
+    setConGeocodificacion(true);
+    actualizar("direccion", sugerencia.direccion.slice(0, MAX_DIRECCION));
+    actualizar(
+      "coordenadas",
+      formatearCoordenadas(sugerencia.latitud, sugerencia.longitud),
+    );
   }
 
   const contratosEmpresa = contratosDeRut(contratos, datos.empresaRut);
@@ -408,8 +494,10 @@ export function FormularioNuevoTicket({
 
   async function manejarUsarUbicacion() {
     if (obteniendoUbicacion) return;
+    cancelarBusquedaDireccion();
     setAvisoUbicacion(null);
     setObteniendoUbicacion(true);
+    const solicitud = ++solicitudGeocodificacion.current;
 
     try {
       const ubicacion = await obtenerUbicacion();
@@ -423,11 +511,11 @@ export function FormularioNuevoTicket({
         ubicacion.latitud,
         ubicacion.longitud,
       );
+      if (solicitud !== solicitudGeocodificacion.current) return;
       if (sugerida) {
         setDatos((previos) => ({
           ...previos,
           direccion: sugerida.direccion || previos.direccion,
-          sector: sugerida.sector || previos.sector,
         }));
         setConGeocodificacion(true);
       }
@@ -440,6 +528,29 @@ export function FormularioNuevoTicket({
     } finally {
       setObteniendoUbicacion(false);
     }
+  }
+
+  async function manejarCoordenadasDesdeMapa(coordenadas: string) {
+    cancelarBusquedaDireccion();
+    const punto = parsearCoordenadas(coordenadas);
+    actualizar("coordenadas", coordenadas);
+    if (!punto) return;
+
+    const solicitud = ++solicitudGeocodificacion.current;
+    setConGeocodificacion(false);
+    setDatos((previos) => ({ ...previos, direccion: "" }));
+
+    const sugerida = await geocodificarInversa(
+      punto.latitud,
+      punto.longitud,
+    );
+    if (solicitud !== solicitudGeocodificacion.current || !sugerida) return;
+
+    setDatos((previos) => ({
+      ...previos,
+      direccion: sugerida.direccion,
+    }));
+    setConGeocodificacion(true);
   }
 
   async function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
@@ -908,27 +1019,29 @@ export function FormularioNuevoTicket({
                 {avisoUbicacion}
               </p>
             ) : null}
-            <Campo
-              label="Dirección"
-              nombre="direccion"
-              required
-              error={errores.direccion}
-            >
-              <CampoTexto
-                placeholder="Av. Principal 1220"
-                maxLength={MAX_DIRECCION}
-                value={datos.direccion}
-                onChange={(evento) => actualizar("direccion", evento.target.value)}
-              />
-            </Campo>
-            <Campo label="Sector o lugar" nombre="sector" error={errores.sector}>
-              <CampoTexto
-                placeholder="Centro"
-                maxLength={MAX_SECTOR}
-                value={datos.sector}
-                onChange={(evento) => actualizar("sector", evento.target.value)}
-              />
-            </Campo>
+            <div ref={contenedorDireccion} className="space-y-2">
+              <Campo
+                label="Dirección"
+                nombre="direccion"
+                required
+                error={errores.direccion}
+              >
+                <CampoTexto
+                  placeholder="Av. Principal 1220"
+                  maxLength={MAX_DIRECCION}
+                  autoComplete="off"
+                  value={datos.direccion}
+                  onChange={(evento) => cambiarDireccion(evento.target.value)}
+                />
+              </Campo>
+              {mostrarSugerencias ? (
+                <SugerenciasDireccion
+                  sugerencias={sugerenciasDireccion}
+                  buscando={buscandoDireccion}
+                  onElegir={elegirSugerencia}
+                />
+              ) : null}
+            </div>
             <Campo
               label="Referencia"
               nombre="referencia"
@@ -957,10 +1070,13 @@ export function FormularioNuevoTicket({
                 }
               />
             </Campo>
-            <MapaReferencial coords={datos.coordenadas || undefined} />
+            <MapaReferencial
+              coords={datos.coordenadas || undefined}
+              onCoordsChange={manejarCoordenadasDesdeMapa}
+            />
             {conGeocodificacion ? (
               <p className="text-center text-xs text-ink-400">
-                Dirección y sector sugeridos por © Colaboradores de{" "}
+                Dirección sugerida por © Colaboradores de{" "}
                 <a
                   href="https://www.openstreetmap.org/copyright"
                   target="_blank"

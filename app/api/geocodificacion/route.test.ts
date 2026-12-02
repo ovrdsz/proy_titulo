@@ -87,4 +87,47 @@ describe("GET /api/geocodificacion", () => {
 
     expect(respuesta.status).toBe(502);
   });
+
+  test("busca direcciones cuando recibe q", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    fetchMock.mockResolvedValueOnce(
+      respuestaOk([
+        {
+          place_id: 123,
+          lat: "-33.44214",
+          lon: "-70.6534",
+          display_name: "Av. Principal 1220, Nacimiento, Chile",
+          address: {
+            road: "Av. Principal",
+            house_number: "1220",
+            suburb: "Centro",
+          },
+        },
+      ]),
+    );
+
+    const url = new URL(
+      "http://localhost/api/geocodificacion?q=Av.%20Principal%201220",
+    );
+    const respuesta = await GET(new Request(url));
+    const cuerpo = (await respuesta.json()) as unknown;
+
+    expect(cuerpo).toEqual([
+      {
+        id: "123",
+        direccion: "Av. Principal 1220",
+        sector: "Centro",
+        etiqueta: "Av. Principal 1220, Nacimiento, Chile",
+        latitud: -33.44214,
+        longitud: -70.6534,
+      },
+    ]);
+
+    const [urlNominatim] = fetchMock.mock.calls[0];
+    const parametros = new URL(urlNominatim as string);
+    expect(parametros.pathname).toBe("/search");
+    expect(parametros.searchParams.get("q")).toBe("Av. Principal 1220");
+    expect(parametros.searchParams.get("limit")).toBe("5");
+    expect(parametros.searchParams.get("countrycodes")).toBe("cl");
+  });
 });

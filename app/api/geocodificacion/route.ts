@@ -1,15 +1,24 @@
 import "server-only";
 
-import { mapearResultadoNominatim } from "@/lib/geocodificacion";
+import {
+  mapearResultadoNominatim,
+  mapearResultadosBusqueda,
+  type SugerenciaBusqueda,
+} from "@/lib/geocodificacion";
 
 const NOMINATIM_URL =
   process.env.NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/reverse";
 
+const NOMINATIM_BUSQUEDA_URL =
+  process.env.NOMINATIM_SEARCH_URL ??
+  "https://nominatim.openstreetmap.org/search";
+
 const USER_AGENT =
-  "proyecto-muni-fiscalizacion/0.1 (proxy geocodificación inversa)";
+  "proyecto-muni-fiscalizacion/0.1 (proxy geocodificación)";
 
 const MAX_CACHE = 500;
 const CACHE = new Map<string, { direccion: string; sector: string } | null>();
+const CACHE_BUSQUEDA = new Map<string, SugerenciaBusqueda[]>();
 
 let ultimaSalida = 0;
 const MINIMO_ENTRE_CONSULTAS_MS = 1100;
@@ -24,8 +33,8 @@ async function esperarEspacio(): Promise<void> {
 }
 
 function limpiarCache(): void {
-  if (CACHE.size <= MAX_CACHE) return;
-  CACHE.clear();
+  if (CACHE.size > MAX_CACHE) CACHE.clear();
+  if (CACHE_BUSQUEDA.size > MAX_CACHE) CACHE_BUSQUEDA.clear();
 }
 
 function parsearCoordenada(valor: string | null): number | null {
@@ -35,8 +44,65 @@ function parsearCoordenada(valor: string | null): number | null {
   return numero;
 }
 
+async function buscarEnNominatim(consulta: string): Promise<Response> {
+  const termino = consulta.trim().slice(0, 200);
+  if (termino.length < 3) return Response.json([]);
+
+  if (CACHE_BUSQUEDA.has(termino)) {
+    return Response.json(CACHE_BUSQUEDA.get(termino) ?? []);
+  }
+
+  const url = new URL(NOMINATIM_BUSQUEDA_URL);
+  url.searchParams.set("q", termino);
+  url.searchParams.set("format", "jsonv2");
+  url.searchParams.set("addressdetails", "1");
+  url.searchParams.set("limit", "5");
+  url.searchParams.set("countrycodes", "cl");
+  url.searchParams.set("accept-language", "es");
+  url.searchParams.set("email", "fiscalizacion@muni.cl");
+
+  let respuesta: Response;
+  try {
+    await esperarEspacio();
+    respuesta = await fetch(url, {
+      headers: {
+        "User-Agent": USER_AGENT,
+        "Accept-Language": "es",
+      },
+      signal: AbortSignal.timeout(10000),
+      cache: "no-store",
+    });
+  } catch {
+    return Response.json({ error: "nominatim-no-disponible" }, { status: 502 });
+  }
+
+  if (!respuesta.ok) {
+    return Response.json({ error: "nominatim-error" }, { status: 502 });
+  }
+
+  let cuerpo: unknown;
+  try {
+    cuerpo = await respuesta.json();
+  } catch {
+    return Response.json({ error: "nominatim-error" }, { status: 502 });
+  }
+
+  const resultados = mapearResultadosBusqueda(
+    Array.isArray(cuerpo)
+      ? (cuerpo as Parameters<typeof mapearResultadosBusqueda>[0])
+      : [],
+  );
+  CACHE_BUSQUEDA.set(termino, resultados);
+  limpiarCache();
+  return Response.json(resultados);
+}
+
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
+  if (params.has("q")) {
+    return buscarEnNominatim(params.get("q") ?? "");
+  }
+
   const latitud = parsearCoordenada(params.get("lat"));
   const longitud = parsearCoordenada(params.get("lon"));
 

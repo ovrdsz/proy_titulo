@@ -718,6 +718,7 @@ body {
   }
 
   .tabla-admin tbody td[data-label] > * {
+    grid-column: 2;
     justify-self: start;
     text-align: left;
   }
@@ -790,6 +791,14 @@ body {
   /* En táctil el hover se queda pegado; la ficha mantiene su fondo. */
   .fichas-lista tbody tr:hover {
     background: var(--color-surface);
+  }
+
+  /* Sin el borde de la tarjeta, sus separadores internos quedan como líneas
+     sueltas entre fichas. */
+  .fichas-lista > .border-t,
+  .fichas-lista > .border-b,
+  .fichas-lista tbody.border-t {
+    border-color: transparent;
   }
 
   .fichas-lista tbody td {

@@ -427,7 +427,8 @@ export default async function TicketDetallePage({
                 {ticket.direccion}
               </p>
               <p className="text-sm text-ink-500">
-                {ticket.sector} · {ticket.referencia}
+                {[ticket.sector, ticket.referencia].filter(Boolean).join(" · ") ||
+                  "—"}
               </p>
               <MapaReferencial coords={ticket.coordenadas} />
             </TarjetaBody>

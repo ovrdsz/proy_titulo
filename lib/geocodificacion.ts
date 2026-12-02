@@ -3,17 +3,19 @@ export interface DireccionSugerida {
   sector: string;
 }
 
+export interface SugerenciaBusqueda extends DireccionSugerida {
+  id: string;
+  etiqueta: string;
+  latitud: number;
+  longitud: number;
+}
+
 const CAMPOS_SECTOR = [
   "suburb",
   "neighbourhood",
   "city_district",
   "quarter",
   "borough",
-  "town",
-  "village",
-  "hamlet",
-  "municipality",
-  "city",
 ] as const;
 
 interface DireccionNominatim {
@@ -23,6 +25,15 @@ interface DireccionNominatim {
 }
 
 interface ResultadoNominatim {
+  address?: DireccionNominatim;
+}
+
+interface ResultadoBusquedaNominatim {
+  place_id?: number | string;
+  lat?: string;
+  lon?: string;
+  display_name?: string;
+  name?: string;
   address?: DireccionNominatim;
 }
 
@@ -54,6 +65,48 @@ export function mapearResultadoNominatim(
   return { direccion, sector };
 }
 
+function primeraParte(valor?: string): string {
+  return valor?.split(",")[0]?.trim() ?? "";
+}
+
+export function mapearResultadosBusqueda(
+  cuerpo: ResultadoBusquedaNominatim[],
+): SugerenciaBusqueda[] {
+  if (!Array.isArray(cuerpo)) return [];
+
+  return cuerpo.flatMap((resultado) => {
+    const latitud = Number(resultado.lat);
+    const longitud = Number(resultado.lon);
+    if (
+      !Number.isFinite(latitud) ||
+      !Number.isFinite(longitud) ||
+      Math.abs(latitud) > 90 ||
+      Math.abs(longitud) > 180
+    ) {
+      return [];
+    }
+
+    const address = resultado.address ?? {};
+    const direccion =
+      armarDireccion(address) ||
+      resultado.name?.trim() ||
+      primeraParte(resultado.display_name);
+    if (!direccion) return [];
+
+    const sector = armarSector(address);
+    return [
+      {
+        id: String(resultado.place_id ?? `${latitud},${longitud}`),
+        direccion,
+        sector,
+        etiqueta: resultado.display_name?.trim() || direccion,
+        latitud,
+        longitud,
+      },
+    ];
+  });
+}
+
 export async function geocodificarInversa(
   latitud: number,
   longitud: number,
@@ -76,5 +129,31 @@ export async function geocodificarInversa(
     return cuerpo;
   } catch {
     return null;
+  }
+}
+
+export async function buscarDirecciones(
+  consulta: string,
+): Promise<SugerenciaBusqueda[]> {
+  const termino = consulta.trim();
+  if (termino.length < 3) return [];
+
+  let respuesta: Response;
+  try {
+    respuesta = await fetch(
+      `/api/geocodificacion?q=${encodeURIComponent(termino)}`,
+      { cache: "no-store" },
+    );
+  } catch {
+    return [];
+  }
+
+  if (!respuesta.ok) return [];
+
+  try {
+    const cuerpo = (await respuesta.json()) as SugerenciaBusqueda[];
+    return Array.isArray(cuerpo) ? cuerpo : [];
+  } catch {
+    return [];
   }
 }

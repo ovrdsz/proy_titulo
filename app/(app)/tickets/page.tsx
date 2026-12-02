@@ -366,15 +366,14 @@ export default async function TicketsPage({
                   href={`/tickets/${t.codigo}`}
                   label={`Abrir ticket ${t.codigo}`}
                 >
-                  <TablaCelda className="ficha-titulo">
+                  <TablaCelda dataLabel="Código" className="ficha-completa">
                     <span className="rounded bg-ink-100 px-1.5 py-0.5 font-mono text-xs font-bold text-verde-700">
                       {t.codigo}
                     </span>
                   </TablaCelda>
                   <TablaCelda
-                    dataLabel="Empresa"
                     title={t.empresa}
-                    className="ficha-completa max-w-72 truncate text-sm"
+                    className="ficha-titulo truncate text-sm"
                   >
                     {t.empresa}
                   </TablaCelda>

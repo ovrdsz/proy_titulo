@@ -105,7 +105,13 @@ export default async function ImprimirTicketPage({
           {ticket.fechaCierre ? (
             <Dato label="Fecha de cierre" value={ticket.fechaCierre} />
           ) : null}
-          <Dato label="Dirección" value={`${ticket.direccion} · ${ticket.sector}`} />
+          <Dato
+            label="Dirección"
+            value={
+              [ticket.direccion, ticket.sector].filter(Boolean).join(" · ") ||
+              "—"
+            }
+          />
           <Dato label="Referencia" value={ticket.referencia} />
           <Dato label="Coordenadas" value={ticket.coordenadas} />
         </div>
