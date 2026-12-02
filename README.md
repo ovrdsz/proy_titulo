@@ -27,6 +27,11 @@ Este proyecto se conecta a la API de Django a través de la variable `BACKEND_UR
 
 ## Inicio del Proyecto
 
+Ambas opciones requieren el backend Django en ejecución. Este repositorio lo espera como
+proyecto hermano en `../backendGestionTicketsNacimiento`; si lo clonas en otra ruta, ajusta
+los comandos. El backend necesita su propio `.env` (ver su README) y, para tener datos y
+cuentas de prueba, ejecutar `docker compose exec web python manage.py poblar_datos_iniciales`.
+
 ### Opción 1: Con Docker Compose (Recomendada)
 
 1. **Asegúrate de que el Backend esté corriendo:**
@@ -34,7 +39,7 @@ Este proyecto se conecta a la API de Django a través de la variable `BACKEND_UR
    cd ../backendGestionTicketsNacimiento
    docker compose up -d
    ```
-   *(Esto levantará la API de Django y creará la red `red-muni`).*
+   *(Esto levantará la API de Django y creará la red `red-muni`, que el frontend usa como red externa).*
 
 2. **Configurar variables de entorno del Frontend:**
    ```bash
@@ -54,16 +59,20 @@ Este proyecto se conecta a la API de Django a través de la variable `BACKEND_UR
 
 ### Opción 2: Desarrollo Local (`npm run dev`)
 
-1. **Instalar dependencias:**
+1. **Configurar `.env`:**
    ```bash
-   npm install
+   cp .env.example .env
    ```
-
-2. **Configurar `.env`:**
-   En `.env`, asegúrate de tener:
+   En `.env`, comenta `BACKEND_URL=http://muni-backend:8000` y descomenta:
    ```env
    BACKEND_URL=http://127.0.0.1:8000
    ```
+
+2. **Instalar dependencias:**
+   ```bash
+   npm ci
+   ```
+   *(Usa `package-lock.json` para instalar las versiones exactas. Con `npm install` se actualiza el lockfile).*
 
 3. **Iniciar el servidor de desarrollo:**
    ```bash
@@ -104,12 +113,15 @@ siguiente. El plazo del contrato se muestra como referencial: los tickets calcul
 su vencimiento desde la prioridad. La migración de metadatos
 `contratos.0004_alter_contrato_dias_respuesta_ticket` acompaña estos cambios.
 
+Estas cuentas las crea el comando `poblar_datos_iniciales` del backend si no existen.
+Si ya existen, conserva sus contraseñas actuales.
+
 | Rol | Correo | Contraseña | Perfil / Vista |
 | :--- | :--- | :--- | :--- |
 | **Administrador Municipal** | `admin@nacimiento.cl` | `admin1234` | Acceso total, indicadores, cierre/reapertura y módulo Admin |
 | **Director Municipal** | `director.obras@nacimiento.cl` | `director1234` | Visar conformidad técnica, cierre y generación de enlaces |
 | **Usuario municipal** | `carolina.vega@nacimiento.cl` | `carolina1234` | Creación de tickets en terreno y visación |
-| **Supervisor Contratista** | `patricia.munoz@losandes.cl` | `supervisor1234` | Constructora Los Andes: responder observaciones de su empresa |
+| **Supervisor Contratista** | `losandes@nacimiento.cl` | `demo1234` | Constructora Los Andes: responder observaciones de su empresa |
 
 ---
 
