@@ -29,6 +29,7 @@ vi.mock("@/components/mapa-simulado", () => ({
 const CONTRATOS: Contrato[] = [
   {
     codigo: "CT-2024-018",
+    idLicitacion: "",
     nombre: "Mejoramiento Avenida Principal, Etapa II",
     rutEmpresa: "76.123.456-0",
     empresa: "Constructora Los Andes SpA",
@@ -36,10 +37,13 @@ const CONTRATOS: Contrato[] = [
     fechaTermino: "31-12-2026",
     diaRespuestaTicket: 3,
     vigente: true,
+    montoActual: null,
     ordenesCompra: [],
+    historialMontos: [],
   },
   {
     codigo: "CT-2026-005",
+    idLicitacion: "",
     nombre: "Reposición Luminarias Sector Oriente",
     rutEmpresa: "76.123.456-0",
     empresa: "Constructora Los Andes SpA",
@@ -47,10 +51,13 @@ const CONTRATOS: Contrato[] = [
     fechaTermino: "31-01-2027",
     diaRespuestaTicket: 5,
     vigente: false,
+    montoActual: null,
     ordenesCompra: [],
+    historialMontos: [],
   },
   {
     codigo: "CT-2025-031",
+    idLicitacion: "",
     nombre: "Mantención de Áreas Verdes Sector Norte",
     rutEmpresa: "77.890.123-4",
     empresa: "Servicios Integrales Verde Sur SpA",
@@ -58,10 +65,13 @@ const CONTRATOS: Contrato[] = [
     fechaTermino: "28-02-2027",
     diaRespuestaTicket: 5,
     vigente: true,
+    montoActual: null,
     ordenesCompra: [],
+    historialMontos: [],
   },
   {
     codigo: "CT-2025-027",
+    idLicitacion: "",
     nombre: "Pavimentación Calle Los Álamos",
     rutEmpresa: "78.456.789-3",
     empresa: "Pavimentos Urbanos Ltda.",
@@ -69,10 +79,13 @@ const CONTRATOS: Contrato[] = [
     fechaTermino: "14-03-2026",
     diaRespuestaTicket: 4,
     vigente: true,
+    montoActual: null,
     ordenesCompra: [],
+    historialMontos: [],
   },
   {
     codigo: "CT-2024-011",
+    idLicitacion: "",
     nombre: "Servicio de Aseo y Recolección Domiciliaria",
     rutEmpresa: "79.321.654-8",
     empresa: "Mantención Vial del Centro Ltda.",
@@ -80,7 +93,9 @@ const CONTRATOS: Contrato[] = [
     fechaTermino: "30-06-2026",
     diaRespuestaTicket: 3,
     vigente: false,
+    montoActual: null,
     ordenesCompra: [],
+    historialMontos: [],
   },
 ];
 

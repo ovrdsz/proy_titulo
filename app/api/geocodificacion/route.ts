@@ -1,17 +1,18 @@
 import "server-only";
 
 import {
-  mapearResultadoNominatim,
+  mapearResultadoPhoton,
   mapearResultadosBusqueda,
+  type RespuestaPhoton,
   type SugerenciaBusqueda,
 } from "@/lib/geocodificacion";
 
-const NOMINATIM_URL =
-  process.env.NOMINATIM_URL ?? "https://nominatim.openstreetmap.org/reverse";
+// shortcut: usa el servidor público de Photon; migrar a una instancia propia si crece el uso.
+const PHOTON_BUSQUEDA_URL =
+  process.env.PHOTON_SEARCH_URL ?? "https://photon.komoot.io/api/";
 
-const NOMINATIM_BUSQUEDA_URL =
-  process.env.NOMINATIM_SEARCH_URL ??
-  "https://nominatim.openstreetmap.org/search";
+const PHOTON_REVERSE_URL =
+  process.env.PHOTON_REVERSE_URL ?? "https://photon.komoot.io/reverse";
 
 const USER_AGENT =
   "proyecto-muni-fiscalizacion/0.1 (proxy geocodificación)";
@@ -19,18 +20,6 @@ const USER_AGENT =
 const MAX_CACHE = 500;
 const CACHE = new Map<string, { direccion: string; sector: string } | null>();
 const CACHE_BUSQUEDA = new Map<string, SugerenciaBusqueda[]>();
-
-let ultimaSalida = 0;
-const MINIMO_ENTRE_CONSULTAS_MS = 1100;
-
-async function esperarEspacio(): Promise<void> {
-  const ahora = Date.now();
-  const espera = MINIMO_ENTRE_CONSULTAS_MS - (ahora - ultimaSalida);
-  if (espera > 0) {
-    await new Promise((resolver) => setTimeout(resolver, espera));
-  }
-  ultimaSalida = Date.now();
-}
 
 function limpiarCache(): void {
   if (CACHE.size > MAX_CACHE) CACHE.clear();
@@ -44,7 +33,7 @@ function parsearCoordenada(valor: string | null): number | null {
   return numero;
 }
 
-async function buscarEnNominatim(consulta: string): Promise<Response> {
+async function buscarEnPhoton(consulta: string): Promise<Response> {
   const termino = consulta.trim().slice(0, 200);
   if (termino.length < 3) return Response.json([]);
 
@@ -52,45 +41,35 @@ async function buscarEnNominatim(consulta: string): Promise<Response> {
     return Response.json(CACHE_BUSQUEDA.get(termino) ?? []);
   }
 
-  const url = new URL(NOMINATIM_BUSQUEDA_URL);
+  const url = new URL(PHOTON_BUSQUEDA_URL);
   url.searchParams.set("q", termino);
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("addressdetails", "1");
   url.searchParams.set("limit", "5");
-  url.searchParams.set("countrycodes", "cl");
-  url.searchParams.set("accept-language", "es");
-  url.searchParams.set("email", "fiscalizacion@muni.cl");
+  url.searchParams.set("countrycode", "CL");
 
   let respuesta: Response;
   try {
-    await esperarEspacio();
     respuesta = await fetch(url, {
-      headers: {
-        "User-Agent": USER_AGENT,
-        "Accept-Language": "es",
-      },
+      headers: { "User-Agent": USER_AGENT },
       signal: AbortSignal.timeout(10000),
       cache: "no-store",
     });
   } catch {
-    return Response.json({ error: "nominatim-no-disponible" }, { status: 502 });
+    return Response.json({ error: "photon-no-disponible" }, { status: 502 });
   }
 
   if (!respuesta.ok) {
-    return Response.json({ error: "nominatim-error" }, { status: 502 });
+    return Response.json({ error: "photon-error" }, { status: 502 });
   }
 
   let cuerpo: unknown;
   try {
     cuerpo = await respuesta.json();
   } catch {
-    return Response.json({ error: "nominatim-error" }, { status: 502 });
+    return Response.json({ error: "photon-error" }, { status: 502 });
   }
 
   const resultados = mapearResultadosBusqueda(
-    Array.isArray(cuerpo)
-      ? (cuerpo as Parameters<typeof mapearResultadosBusqueda>[0])
-      : [],
+    cuerpo as RespuestaPhoton,
   );
   CACHE_BUSQUEDA.set(termino, resultados);
   limpiarCache();
@@ -100,14 +79,13 @@ async function buscarEnNominatim(consulta: string): Promise<Response> {
 export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   if (params.has("q")) {
-    return buscarEnNominatim(params.get("q") ?? "");
+    return buscarEnPhoton(params.get("q") ?? "");
   }
 
   const latitud = parsearCoordenada(params.get("lat"));
   const longitud = parsearCoordenada(params.get("lon"));
 
-  const latInvalida =
-    latitud === null || latitud < -90 || latitud > 90;
+  const latInvalida = latitud === null || latitud < -90 || latitud > 90;
   const lonInvalida =
     longitud === null || longitud < -180 || longitud > 180;
   if (latInvalida || lonInvalida) {
@@ -119,51 +97,33 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json(CACHE.get(clave) ?? null);
   }
 
-  const url = new URL(NOMINATIM_URL);
+  const url = new URL(PHOTON_REVERSE_URL);
   url.searchParams.set("lat", params.get("lat")!.trim());
   url.searchParams.set("lon", params.get("lon")!.trim());
-  url.searchParams.set("format", "jsonv2");
-  url.searchParams.set("zoom", "18");
-  url.searchParams.set("addressdetails", "1");
-  url.searchParams.set("layer", "address");
-  url.searchParams.set("accept-language", "es");
-  url.searchParams.set("email", "fiscalizacion@muni.cl");
 
   let respuesta: Response;
   try {
-    await esperarEspacio();
     respuesta = await fetch(url, {
-      headers: {
-        "User-Agent": USER_AGENT,
-        "Accept-Language": "es",
-      },
+      headers: { "User-Agent": USER_AGENT },
       signal: AbortSignal.timeout(10000),
       cache: "no-store",
     });
   } catch {
-    return Response.json({ error: "nominatim-no-disponible" }, { status: 502 });
+    return Response.json({ error: "photon-no-disponible" }, { status: 502 });
   }
 
   if (!respuesta.ok) {
-    return Response.json({ error: "nominatim-error" }, { status: 502 });
+    return Response.json({ error: "photon-error" }, { status: 502 });
   }
 
   let cuerpo: unknown;
   try {
     cuerpo = await respuesta.json();
   } catch {
-    return Response.json({ error: "nominatim-error" }, { status: 502 });
+    return Response.json({ error: "photon-error" }, { status: 502 });
   }
 
-  if (!cuerpo || typeof cuerpo !== "object" || "error" in cuerpo) {
-    CACHE.set(clave, null);
-    limpiarCache();
-    return Response.json(null);
-  }
-
-  const direccion = mapearResultadoNominatim(
-    cuerpo as Parameters<typeof mapearResultadoNominatim>[0],
-  );
+  const direccion = mapearResultadoPhoton(cuerpo as RespuestaPhoton);
   CACHE.set(clave, direccion);
   limpiarCache();
   return Response.json(direccion);

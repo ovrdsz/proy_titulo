@@ -37,18 +37,29 @@ export interface OrdenCompraDTO {
   fecha: string;
 }
 
+export interface CambioMontoDTO {
+  monto_anterior: number | string | null;
+  monto_nuevo: number | string;
+  motivo: string;
+  usuario: string;
+  creado_en: string;
+}
+
 export interface ContratoDTO {
   codigo: string;
+  id_licitacion?: string;
   nombre: string;
   empresa_rut: string;
   empresa_nombre: string;
   supervisores_empresa?: SupervisorEmpresa[];
   fecha_inicio: string;
   fecha_termino: string;
+  monto_actual?: number | string | null;
   dias_respuesta_ticket: number;
   vigente: boolean;
   estado_vigencia?: "VIGENTE" | "PENDIENTE" | "TERMINADO";
   ordenes_compra?: OrdenCompraDTO[];
+  historial_montos?: CambioMontoDTO[];
 }
 
 const SOLO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -81,6 +92,7 @@ export function mapearOrdenCompra(dto: OrdenCompraDTO): OrdenCompra {
 export function mapearContrato(dto: ContratoDTO): Contrato {
   return {
     codigo: dto.codigo,
+    idLicitacion: dto.id_licitacion ?? "",
     nombre: dto.nombre,
     rutEmpresa: dto.empresa_rut,
     empresa: dto.empresa_nombre,
@@ -91,7 +103,19 @@ export function mapearContrato(dto: ContratoDTO): Contrato {
     pendiente: dto.estado_vigencia === "PENDIENTE",
     diaRespuestaTicket: dto.dias_respuesta_ticket,
     vigente: dto.vigente,
+    montoActual:
+      dto.monto_actual === null || dto.monto_actual === undefined
+        ? null
+        : Number(dto.monto_actual),
     ordenesCompra: (dto.ordenes_compra ?? []).map(mapearOrdenCompra),
+    historialMontos: (dto.historial_montos ?? []).map((cambio) => ({
+      montoAnterior:
+        cambio.monto_anterior === null ? null : Number(cambio.monto_anterior),
+      montoNuevo: Number(cambio.monto_nuevo),
+      motivo: cambio.motivo,
+      usuario: cambio.usuario,
+      fecha: formatearFecha(cambio.creado_en.slice(0, 10)),
+    })),
   };
 }
 
@@ -105,10 +129,12 @@ export function contratosDeRut(
 
 export interface DatosContrato {
   codigo: string;
+  idLicitacion: string;
   nombre: string;
   empresaRut: string;
   fechaInicio: string;
   fechaTermino: string;
+  montoActual: string;
   diaRespuestaTicket: string;
 }
 
@@ -122,11 +148,14 @@ export type ErroresFormulario = Record<string, string>;
 
 const CAMPOS_CONTRATO: Record<string, string> = {
   codigo: "codigo",
+  id_licitacion: "idLicitacion",
   nombre: "nombre",
   empresa_rut: "empresaRut",
   empresa: "empresaRut",
   fecha_inicio: "fechaInicio",
   fecha_termino: "fechaTermino",
+  monto_actual: "montoActual",
+  motivo_monto: "motivo",
   dias_respuesta_ticket: "diaRespuestaTicket",
 };
 
@@ -136,10 +165,15 @@ const CAMPOS_ORDEN: Record<string, string> = {
   fecha: "fecha",
 };
 
-export function validarContrato(datos: DatosContrato): ErroresFormulario {
+export function validarContrato(
+  datos: DatosContrato,
+  codigoAutomatico = false,
+): ErroresFormulario {
   const errores: ErroresFormulario = {};
 
-  if (!datos.codigo.trim()) errores.codigo = "Indica el código del contrato.";
+  if (!codigoAutomatico && !datos.codigo.trim()) {
+    errores.codigo = "Indica el código del contrato.";
+  }
   if (!datos.nombre.trim()) errores.nombre = "Indica el nombre del contrato.";
   if (!datos.empresaRut) errores.empresaRut = "Selecciona la empresa.";
   if (!datos.fechaInicio) errores.fechaInicio = "Indica la fecha de inicio.";
@@ -151,6 +185,13 @@ export function validarContrato(datos: DatosContrato): ErroresFormulario {
   ) {
     errores.fechaTermino =
       "La fecha de término no puede ser anterior a la de inicio.";
+  }
+
+  if (datos.montoActual.trim() !== "") {
+    const monto = Number(datos.montoActual);
+    if (!Number.isFinite(monto) || monto < 0) {
+      errores.montoActual = "Indica un monto válido en pesos.";
+    }
   }
 
   const dias = Number(datos.diaRespuestaTicket);
@@ -180,10 +221,13 @@ export function validarOrdenCompra(
 export function construirCuerpoContrato(datos: DatosContrato) {
   return {
     codigo: datos.codigo.trim(),
+    id_licitacion: datos.idLicitacion.trim(),
     nombre: datos.nombre.trim(),
     empresa_rut: datos.empresaRut,
     fecha_inicio: datos.fechaInicio,
     fecha_termino: datos.fechaTermino,
+    monto_actual:
+      datos.montoActual.trim() === "" ? null : Number(datos.montoActual),
     dias_respuesta_ticket: Number(datos.diaRespuestaTicket),
   };
 }

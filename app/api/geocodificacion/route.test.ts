@@ -36,11 +36,23 @@ describe("GET /api/geocodificacion", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("consulta Nominatim con parámetros y UA identificados", async () => {
+  test("consulta Photon con parámetros y UA identificados", async () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValueOnce(
       respuestaOk({
-        address: { road: "Av. Principal", house_number: "1220", suburb: "Centro" },
+        features: [
+          {
+            properties: {
+              street: "Av. Principal",
+              housenumber: "1220",
+              locality: "Centro",
+            },
+            geometry: {
+              type: "Point",
+              coordinates: [-70.6534, -33.44214],
+            },
+          },
+        ],
       }),
     );
 
@@ -52,25 +64,20 @@ describe("GET /api/geocodificacion", () => {
 
     expect(cuerpo).toEqual({ direccion: "Av. Principal 1220", sector: "Centro" });
     const [url, init] = fetchMock.mock.calls[0];
-    const urlNominatim = new URL(url as string);
-    expect(urlNominatim.origin).toBe("https://nominatim.openstreetmap.org");
-    expect(urlNominatim.pathname).toBe("/reverse");
-    expect(urlNominatim.searchParams.get("lat")).toBe("-33.442140");
-    expect(urlNominatim.searchParams.get("lon")).toBe("-70.653400");
-    expect(urlNominatim.searchParams.get("format")).toBe("jsonv2");
-    expect(urlNominatim.searchParams.get("addressdetails")).toBe("1");
-    expect(urlNominatim.searchParams.get("layer")).toBe("address");
-    expect(urlNominatim.searchParams.get("accept-language")).toBe("es");
+    const urlPhoton = new URL(url as string);
+    expect(urlPhoton.origin).toBe("https://photon.komoot.io");
+    expect(urlPhoton.pathname).toBe("/reverse");
+    expect(urlPhoton.searchParams.get("lat")).toBe("-33.442140");
+    expect(urlPhoton.searchParams.get("lon")).toBe("-70.653400");
+    expect(urlPhoton.searchParams.get("lang")).toBeNull();
     expect((init as RequestInit).headers).toMatchObject({
       "User-Agent": expect.stringContaining("proyecto-muni"),
     });
   });
 
-  test("devuelve null cuando Nominatim no encuentra el punto", async () => {
+  test("devuelve null cuando Photon no encuentra el punto", async () => {
     vi.stubGlobal("fetch", fetchMock);
-    fetchMock.mockResolvedValueOnce(
-      respuestaOk({ error: "Unable to geocode" }),
-    );
+    fetchMock.mockResolvedValueOnce(respuestaOk({ features: [] }));
 
     const respuesta = await solicitar("-70.4", "-70.5");
     const cuerpo = (await respuesta.json()) as unknown;
@@ -79,7 +86,7 @@ describe("GET /api/geocodificacion", () => {
     expect(respuesta.status).toBe(200);
   });
 
-  test("devuelve 502 cuando Nominatim no responde", async () => {
+  test("devuelve 502 cuando Photon no responde", async () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockRejectedValueOnce(new TypeError("fetch failed"));
 
@@ -91,19 +98,25 @@ describe("GET /api/geocodificacion", () => {
   test("busca direcciones cuando recibe q", async () => {
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockResolvedValueOnce(
-      respuestaOk([
-        {
-          place_id: 123,
-          lat: "-33.44214",
-          lon: "-70.6534",
-          display_name: "Av. Principal 1220, Nacimiento, Chile",
-          address: {
-            road: "Av. Principal",
-            house_number: "1220",
-            suburb: "Centro",
+      respuestaOk({
+        features: [
+          {
+            properties: {
+              osm_type: "W",
+              osm_id: 123,
+              street: "Av. Principal",
+              housenumber: "1220",
+              locality: "Centro",
+              city: "Nacimiento",
+              country: "Chile",
+            },
+            geometry: {
+              type: "Point",
+              coordinates: [-70.6534, -33.44214],
+            },
           },
-        },
-      ]),
+        ],
+      }),
     );
 
     const url = new URL(
@@ -114,7 +127,7 @@ describe("GET /api/geocodificacion", () => {
 
     expect(cuerpo).toEqual([
       {
-        id: "123",
+        id: "W123",
         direccion: "Av. Principal 1220",
         sector: "Centro",
         etiqueta: "Av. Principal 1220, Nacimiento, Chile",
@@ -123,11 +136,12 @@ describe("GET /api/geocodificacion", () => {
       },
     ]);
 
-    const [urlNominatim] = fetchMock.mock.calls[0];
-    const parametros = new URL(urlNominatim as string);
-    expect(parametros.pathname).toBe("/search");
+    const [urlPhoton] = fetchMock.mock.calls[0];
+    const parametros = new URL(urlPhoton as string);
+    expect(parametros.pathname).toBe("/api/");
     expect(parametros.searchParams.get("q")).toBe("Av. Principal 1220");
     expect(parametros.searchParams.get("limit")).toBe("5");
-    expect(parametros.searchParams.get("countrycodes")).toBe("cl");
+    expect(parametros.searchParams.get("countrycode")).toBe("CL");
+    expect(parametros.searchParams.get("lang")).toBeNull();
   });
 });

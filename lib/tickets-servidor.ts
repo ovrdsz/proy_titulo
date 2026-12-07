@@ -2,6 +2,7 @@ import "server-only";
 
 import { llamarBackend } from "./backend-servidor";
 import {
+  calcularDiasRestantes,
   construirQueryTickets,
   construirResumen,
   ESTADOS_CERRADOS,
@@ -23,6 +24,8 @@ import {
   type TicketConFotos,
   type TicketDTO,
 } from "./tickets";
+import { parsearCoordenadas } from "./ubicacion";
+import type { TicketMapa } from "./mapa-tickets";
 import type { EventoBitacora, TicketEstado } from "./datos/tipos";
 
 const PAGINA_POR_DEFECTO = 1;
@@ -82,6 +85,33 @@ async function listarTodosLosTickets(
   }
 
   return dtos;
+}
+
+/**
+ * Todos los tickets visibles para el usuario, reducidos a los datos del mapa.
+ * Recorre las páginas internas del listado (200 por página).
+ */
+export async function listarTicketsMapa(): Promise<TicketMapa[]> {
+  const dtos = await listarTodosLosTickets({});
+  const hoy = hoyEnSantiago();
+
+  return dtos.map((dto) => {
+    const punto = parsearCoordenadas(dto.coordenadas);
+    return {
+      codigo: dto.codigo,
+      empresa: dto.empresa.nombre,
+      area: dto.area,
+      estado: dto.estado,
+      prioridad: dto.prioridad,
+      sector: dto.sector ?? "",
+      direccion: dto.direccion ?? "",
+      diasRestantes: ESTADOS_CERRADOS.includes(dto.estado)
+        ? null
+        : calcularDiasRestantes(dto.fecha_vencimiento, hoy),
+      latitud: punto?.latitud ?? null,
+      longitud: punto?.longitud ?? null,
+    };
+  });
 }
 
 export async function obtenerIndicadores(

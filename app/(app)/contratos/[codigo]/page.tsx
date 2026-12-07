@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { EtiquetaVigencia } from "@/components/contratos/etiqueta-vigencia";
+import { EditarDatosContrato } from "@/components/contratos/editar-datos-contrato";
 import { ProrrogaContrato } from "@/components/contratos/prorroga-contrato";
 import { EquipoSupervisores } from "@/components/equipo-supervisores";
 import { EtiquetaEstado } from "@/components/badges/etiqueta-estado";
@@ -107,12 +108,19 @@ export default async function ContratoDetallePage({
               {contrato.empresa} · RUT {contrato.rutEmpresa}
             </p>
           </div>
-          {contrato.fechaTerminoISO ? (
-            <ProrrogaContrato
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+            <EditarDatosContrato
               codigo={contrato.codigo}
-              fechaActual={contrato.fechaTerminoISO}
+              idLicitacion={contrato.idLicitacion}
+              montoActual={contrato.montoActual}
             />
-          ) : null}
+            {contrato.fechaTerminoISO ? (
+              <ProrrogaContrato
+                codigo={contrato.codigo}
+                fechaActual={contrato.fechaTerminoISO}
+              />
+            ) : null}
+          </div>
         </div>
       </Tarjeta>
 
@@ -161,8 +169,20 @@ export default async function ContratoDetallePage({
                     <span className="font-mono text-sm">{contrato.codigo}</span>
                   }
                 />
+                <DatoMeta
+                  label="ID de licitación"
+                  value={contrato.idLicitacion || "—"}
+                />
                 <DatoMeta label="Empresa" value={contrato.empresa} />
                 <DatoMeta label="RUT de la empresa" value={contrato.rutEmpresa} />
+                <DatoMeta
+                  label="Monto actualizado"
+                  value={
+                    contrato.montoActual === null
+                      ? "Sin monto registrado"
+                      : formatearMonto(contrato.montoActual)
+                  }
+                />
                 <DatoMeta label="Fecha de inicio" value={contrato.fechaInicio} />
                 <DatoMeta label="Fecha de término" value={contrato.fechaTermino} />
                 <DatoMeta
@@ -172,6 +192,49 @@ export default async function ContratoDetallePage({
                   }`}
                 />
               </div>
+              {contrato.historialMontos.length > 0 ? (
+                <div className="mt-6">
+                  <h3 className="text-sm font-bold text-ink-900">
+                    Historial del monto
+                  </h3>
+                  <div className="mt-2 overflow-x-auto">
+                    <Tabla>
+                      <TablaCabecera>
+                        <TablaFila>
+                          <TablaEncabezado>Fecha</TablaEncabezado>
+                          <TablaEncabezado>Monto anterior</TablaEncabezado>
+                          <TablaEncabezado>Monto nuevo</TablaEncabezado>
+                          <TablaEncabezado>Motivo</TablaEncabezado>
+                          <TablaEncabezado>Usuario</TablaEncabezado>
+                        </TablaFila>
+                      </TablaCabecera>
+                      <TablaCuerpo>
+                        {contrato.historialMontos.map((cambio, indice) => (
+                          <TablaFila key={`${cambio.fecha}-${indice}`}>
+                            <TablaCelda className="text-sm tabular-nums text-ink-500">
+                              {cambio.fecha}
+                            </TablaCelda>
+                            <TablaCelda className="text-sm tabular-nums text-ink-500">
+                              {cambio.montoAnterior === null
+                                ? "Sin monto"
+                                : formatearMonto(cambio.montoAnterior)}
+                            </TablaCelda>
+                            <TablaCelda className="text-sm font-medium tabular-nums text-ink-900">
+                              {formatearMonto(cambio.montoNuevo)}
+                            </TablaCelda>
+                            <TablaCelda className="text-sm text-ink-600">
+                              {cambio.motivo || "—"}
+                            </TablaCelda>
+                            <TablaCelda className="text-sm text-ink-500">
+                              {cambio.usuario}
+                            </TablaCelda>
+                          </TablaFila>
+                        ))}
+                      </TablaCuerpo>
+                    </Tabla>
+                  </div>
+                </div>
+              ) : null}
               <p className="mt-4 rounded-lg border border-ink-100 bg-ink-50/70 px-3 py-2.5 text-sm text-ink-500">
                 El vencimiento de cada ticket se calcula desde su prioridad.
               </p>

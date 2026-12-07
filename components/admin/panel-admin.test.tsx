@@ -35,6 +35,14 @@ const EMPRESA = {
   rut: "76.123.456-0",
   nombre: "Constructora Los Andes SpA",
   activo: true,
+  direccion_comercial: null,
+  direccion_base: null,
+  contacto_administrador_nombre: null,
+  contacto_administrador_correo: null,
+  contacto_administrador_telefono: null,
+  contacto_supervisor_nombre: null,
+  contacto_supervisor_correo: null,
+  contacto_supervisor_telefono: null,
 };
 
 const DATOS: DatosAdmin = {
@@ -283,7 +291,7 @@ describe("PanelAdmin", () => {
     fireEvent.change(screen.getByLabelText(/^RUT/), {
       target: { value: "12.345.678-5" },
     });
-    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+    fireEvent.change(screen.getByLabelText(/^Razón social/), {
       target: { value: "Empresa Nueva SpA" },
     });
     fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
@@ -295,6 +303,14 @@ describe("PanelAdmin", () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       rut: "12.345.678-5",
       nombre: "Empresa Nueva SpA",
+      direccion_comercial: "",
+      direccion_base: "",
+      contacto_administrador_nombre: "",
+      contacto_administrador_correo: "",
+      contacto_administrador_telefono: "",
+      contacto_supervisor_nombre: "",
+      contacto_supervisor_correo: "",
+      contacto_supervisor_telefono: "",
       activo: true,
     });
   });

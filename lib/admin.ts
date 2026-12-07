@@ -23,6 +23,14 @@ export interface EmpresaAdmin {
   rut: string;
   nombre: string;
   activo: boolean;
+  direccion_comercial: string | null;
+  direccion_base: string | null;
+  contacto_administrador_nombre: string | null;
+  contacto_administrador_correo: string | null;
+  contacto_administrador_telefono: string | null;
+  contacto_supervisor_nombre: string | null;
+  contacto_supervisor_correo: string | null;
+  contacto_supervisor_telefono: string | null;
 }
 
 export interface UsuarioAdmin {

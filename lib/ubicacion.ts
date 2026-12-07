@@ -60,5 +60,9 @@ export function parsearCoordenadas(valor?: string): Punto | null {
   if (!Number.isFinite(latitud) || !Number.isFinite(longitud)) return null;
   if (Math.abs(latitud) > 90 || Math.abs(longitud) > 180) return null;
 
-  return { latitud, longitud };
+  // El backend guarda 7 decimales; más precisión hace que rechace el valor.
+  return {
+    latitud: Number(latitud.toFixed(7)),
+    longitud: Number(longitud.toFixed(7)),
+  };
 }

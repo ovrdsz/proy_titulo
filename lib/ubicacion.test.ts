@@ -122,6 +122,15 @@ describe("parsearCoordenadas", () => {
     });
   });
 
+  test("redondea a siete decimales", () => {
+    expect(
+      parsearCoordenadas("-37.4642589031209, -72.37326707196166"),
+    ).toEqual({
+      latitud: -37.4642589,
+      longitud: -72.3732671,
+    });
+  });
+
   test("rechaza vacíos, textos y rangos fuera de límite", () => {
     expect(parsearCoordenadas()).toBeNull();
     expect(parsearCoordenadas("")).toBeNull();

@@ -15,24 +15,37 @@ import {
 
 const DTO: ContratoDTO = {
   codigo: "CT-2024-018",
+  id_licitacion: "1050-12-LR26",
   nombre: "Mejoramiento Avenida Principal, Etapa II",
   empresa_rut: "76.123.456-0",
   empresa_nombre: "Constructora Los Andes SpA",
   fecha_inicio: "2026-01-02",
   fecha_termino: "2026-12-31",
+  monto_actual: "45800000.00",
   dias_respuesta_ticket: 3,
   vigente: true,
   ordenes_compra: [
     { codigo: "OC-4500123456", monto: 45800000, fecha: "2026-01-15" },
   ],
+  historial_montos: [
+    {
+      monto_anterior: null,
+      monto_nuevo: "45800000.00",
+      motivo: "Monto inicial",
+      usuario: "Admin",
+      creado_en: "2026-01-02T10:30:00-03:00",
+    },
+  ],
 };
 
 const CONTRATO = {
   codigo: "CT-2026-001",
+  idLicitacion: "1050-12-LR26",
   nombre: "Contrato de prueba",
   empresaRut: "76.123.456-0",
   fechaInicio: "2026-01-01",
   fechaTermino: "2026-12-31",
+  montoActual: "45800000",
   diaRespuestaTicket: "5",
 };
 
@@ -42,6 +55,7 @@ describe("mapearContrato", () => {
 
     expect(contrato).toEqual({
       codigo: "CT-2024-018",
+      idLicitacion: "1050-12-LR26",
       nombre: "Mejoramiento Avenida Principal, Etapa II",
       rutEmpresa: "76.123.456-0",
       empresa: "Constructora Los Andes SpA",
@@ -52,8 +66,18 @@ describe("mapearContrato", () => {
       pendiente: false,
       diaRespuestaTicket: 3,
       vigente: true,
+      montoActual: 45800000,
       ordenesCompra: [
         { codigo: "OC-4500123456", monto: 45800000, fecha: "15-01-2026" },
+      ],
+      historialMontos: [
+        {
+          montoAnterior: null,
+          montoNuevo: 45800000,
+          motivo: "Monto inicial",
+          usuario: "Admin",
+          fecha: "02-01-2026",
+        },
       ],
     });
   });
@@ -96,10 +120,12 @@ describe("validarContrato", () => {
   test("exige los campos obligatorios", () => {
     const errores = validarContrato({
       codigo: "",
+      idLicitacion: "",
       nombre: "",
       empresaRut: "",
       fechaInicio: "",
       fechaTermino: "",
+      montoActual: "",
       diaRespuestaTicket: "",
     });
 
@@ -125,8 +151,17 @@ describe("validarContrato", () => {
     expect(errores.diaRespuestaTicket).toBeDefined();
   });
 
+  test("el monto actualizado es opcional pero no puede ser negativo", () => {
+    expect(validarContrato({ ...CONTRATO, montoActual: "" })).toEqual({});
+    expect(validarContrato({ ...CONTRATO, montoActual: "-1" }).montoActual).toBeDefined();
+  });
+
   test("acepta un contrato completo", () => {
     expect(validarContrato(CONTRATO)).toEqual({});
+  });
+
+  test("no exige código cuando la generación es automática", () => {
+    expect(validarContrato({ ...CONTRATO, codigo: "" }, true)).toEqual({});
   });
 });
 
@@ -156,7 +191,9 @@ describe("cuerpos de envío", () => {
   test("convierten el monto y los días a número", () => {
     expect(construirCuerpoContrato(CONTRATO)).toMatchObject({
       codigo: "CT-2026-001",
+      id_licitacion: "1050-12-LR26",
       empresa_rut: "76.123.456-0",
+      monto_actual: 45800000,
       dias_respuesta_ticket: 5,
     });
     expect(

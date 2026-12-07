@@ -22,6 +22,7 @@ import {
 import { mensajeParaEstado } from "@/lib/errores-envio";
 import {
   MAX_CODIGO_CONTRATO,
+  MAX_ID_LICITACION,
   MAX_NOMBRE_CONTRATO,
 } from "@/lib/limites";
 
@@ -41,18 +42,24 @@ export function FormularioContrato({
   empresas,
   supervisores = [],
   contratosExistentes = [],
+  codigoAutomatico = false,
+  codigoPlantilla = "",
 }: {
   empresas: EmpresaDTO[];
   supervisores?: SupervisorOpcion[];
   contratosExistentes?: Contrato[];
+  codigoAutomatico?: boolean;
+  codigoPlantilla?: string;
 }) {
   const router = useRouter();
   const [datos, setDatos] = useState<DatosContrato>({
     codigo: "",
+    idLicitacion: "",
     nombre: "",
     empresaRut: "",
     fechaInicio: "",
     fechaTermino: "",
+    montoActual: "",
     diaRespuestaTicket: "5",
   });
   const [errores, setErrores] = useState<ErroresFormulario>({});
@@ -102,7 +109,7 @@ export function FormularioContrato({
       return;
     }
 
-    const validacion = validarContrato(datos);
+    const validacion = validarContrato(datos, codigoAutomatico);
     setErrores(validacion);
     if (Object.keys(validacion).length > 0) return;
 
@@ -153,21 +160,35 @@ export function FormularioContrato({
             </p>
           ) : null}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Campo
-              label="Código"
-              required
-              error={errores.codigo}
-              hint="Identifica el contrato en el catastro municipal"
-            >
-              <CampoTexto
-                name="codigo"
-                className="font-mono text-sm"
-                placeholder="CT-2026-001"
-                maxLength={MAX_CODIGO_CONTRATO}
-                value={datos.codigo}
-                onChange={(e) => actualizar("codigo", e.target.value)}
-              />
-            </Campo>
+            {codigoAutomatico ? (
+              <Campo
+                label="Código"
+                hint={`Se generará automáticamente con el formato ${codigoPlantilla}.`}
+              >
+                <CampoTexto
+                  name="codigo"
+                  className="font-mono text-sm"
+                  value="Automático"
+                  readOnly
+                />
+              </Campo>
+            ) : (
+              <Campo
+                label="Código"
+                required
+                error={errores.codigo}
+                hint="Identifica el contrato en el catastro municipal"
+              >
+                <CampoTexto
+                  name="codigo"
+                  className="font-mono text-sm"
+                  placeholder="CT-2026-001"
+                  maxLength={MAX_CODIGO_CONTRATO}
+                  value={datos.codigo}
+                  onChange={(e) => actualizar("codigo", e.target.value)}
+                />
+              </Campo>
+            )}
             <Campo label="Nombre del contrato" required error={errores.nombre}>
               <CampoTexto
                 name="nombre"
@@ -175,6 +196,36 @@ export function FormularioContrato({
                 maxLength={MAX_NOMBRE_CONTRATO}
                 value={datos.nombre}
                 onChange={(e) => actualizar("nombre", e.target.value)}
+              />
+            </Campo>
+            <Campo
+              label="ID de licitación"
+              error={errores.idLicitacion}
+              hint="Identificador de la licitación en Mercado Público u otro registro"
+            >
+              <CampoTexto
+                name="id_licitacion"
+                className="font-mono text-sm"
+                placeholder="1050-12-LR26"
+                maxLength={MAX_ID_LICITACION}
+                value={datos.idLicitacion}
+                onChange={(e) => actualizar("idLicitacion", e.target.value)}
+              />
+            </Campo>
+            <Campo
+              label="Monto actualizado"
+              error={errores.montoActual}
+              hint="En pesos. Se puede actualizar luego por reajuste de IPC o modificaciones."
+            >
+              <CampoTexto
+                name="monto_actual"
+                type="number"
+                min={0}
+                step={1}
+                className="tabular-nums"
+                placeholder="45800000"
+                value={datos.montoActual}
+                onChange={(e) => actualizar("montoActual", e.target.value)}
               />
             </Campo>
             <Campo label="Empresa" required error={errores.empresaRut}>

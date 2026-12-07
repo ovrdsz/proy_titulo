@@ -3,17 +3,22 @@ import { redirect } from "next/navigation";
 import { IconoVolver } from "@/components/iconos";
 import { FormularioContrato } from "@/components/contratos/formulario-contrato";
 import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
-import { listarContratos, listarEmpresas } from "@/lib/contratos-servidor";
+import {
+  listarContratos,
+  listarEmpresas,
+  obtenerConfiguracionCodigoContrato,
+} from "@/lib/contratos-servidor";
 import { listarSupervisores } from "@/lib/admin-servidor";
 import { getRol } from "@/lib/sesion";
 
 export default async function NuevoContratoPage() {
   const rol = await getRol();
   if (rol === "empresa") redirect("/tickets");
-  const [empresas, supervisores, contratos] = await Promise.all([
+  const [empresas, supervisores, contratos, codigo] = await Promise.all([
     listarEmpresas(),
     listarSupervisores(),
     listarContratos(),
+    obtenerConfiguracionCodigoContrato(),
   ]);
 
   return (
@@ -35,6 +40,8 @@ export default async function NuevoContratoPage() {
         empresas={empresas}
         supervisores={supervisores}
         contratosExistentes={contratos}
+        codigoAutomatico={codigo.codigoAutomatico}
+        codigoPlantilla={codigo.codigoPlantilla}
       />
     </>
   );

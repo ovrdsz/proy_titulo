@@ -6,13 +6,11 @@ services:
       context: .
       args:
         BACKEND_URL: ${BACKEND_URL:-http://muni-backend:8000}
-        NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:-}
     image: muni_frontend
     container_name: muni-frontend
     restart: unless-stopped
     environment:
       BACKEND_URL: ${BACKEND_URL:-http://muni-backend:8000}
-      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${NEXT_PUBLIC_GOOGLE_MAPS_API_KEY:-}
     ports:
       - "3000:3000"
     networks:

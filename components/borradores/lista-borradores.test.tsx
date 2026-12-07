@@ -17,12 +17,17 @@ vi.mock("@/lib/borradores-local", () => ({
   guardarBorradorLocal: (borrador: BorradorLocal) => guardarLocal(borrador),
 }));
 
-vi.mock("@/lib/borradores-cliente", () => ({
-  listarBorradoresRemotos: () => listarRemotos(),
-  eliminarBorradorRemoto: (id: string) => eliminarRemoto(id),
-  sincronizarBorrador: (borrador: BorradorLocal) => sincronizar(borrador),
-}));
+vi.mock("@/lib/borradores-cliente", () => {
+  class BorradorEliminado extends Error {}
+  return {
+    BorradorEliminado,
+    listarBorradoresRemotos: () => listarRemotos(),
+    eliminarBorradorRemoto: (id: string) => eliminarRemoto(id),
+    sincronizarBorrador: (borrador: BorradorLocal) => sincronizar(borrador),
+  };
+});
 
+import { BorradorEliminado } from "@/lib/borradores-cliente";
 import { ListaBorradores } from "./lista-borradores";
 
 function local(parcial: Partial<BorradorLocal> = {}): BorradorLocal {
@@ -68,7 +73,7 @@ beforeEach(() => {
   eliminarRemoto.mockReset();
   guardarLocal.mockReset();
   sincronizar.mockReset();
-  listarRemotos.mockResolvedValue([]);
+  listarRemotos.mockResolvedValue([remoto({ id: "srv-1" })]);
   sincronizar.mockImplementation(async (borrador: BorradorLocal) => ({
     borrador: { ...borrador, pendiente: false },
   }));
@@ -97,6 +102,7 @@ describe("ListaBorradores", () => {
 
   test("muestra el estado vacío", async () => {
     listarLocales.mockResolvedValue([]);
+    listarRemotos.mockResolvedValue([]);
 
     render(<ListaBorradores />);
 
@@ -169,6 +175,41 @@ describe("ListaBorradores", () => {
     expect(eliminarRemoto).toHaveBeenCalledWith("srv-1");
     expect(eliminarLocal).toHaveBeenCalledWith("local-1");
     expect(screen.queryByText("Fisuras en la calzada.")).toBeNull();
+  });
+
+  test("olvida un borrador que el servidor reemplazó por el límite", async () => {
+    listarLocales.mockResolvedValue([local({ pendiente: true })]);
+    listarRemotos.mockResolvedValue([]);
+    sincronizar.mockRejectedValue(new BorradorEliminado());
+
+    render(<ListaBorradores />);
+
+    expect(
+      await screen.findByText(/no hay borradores guardados/i),
+    ).toBeDefined();
+    expect(eliminarLocal).toHaveBeenCalledWith("local-1");
+  });
+
+  test("quita la copia local de un borrador que ya no está en el servidor", async () => {
+    listarLocales.mockResolvedValue([
+      local({ id: "local-1", remoteId: "srv-1", pendiente: false }),
+      local({
+        id: "local-2",
+        remoteId: "srv-2",
+        pendiente: false,
+        datos: {
+          ...datosVacios("NORMAL"),
+          descripcion: "Borrador reemplazado.",
+        },
+      }),
+    ]);
+    listarRemotos.mockResolvedValue([remoto({ id: "srv-1" })]);
+
+    render(<ListaBorradores />);
+
+    expect(await screen.findByText("Fisuras en la calzada.")).toBeDefined();
+    expect(screen.queryByText("Borrador reemplazado.")).toBeNull();
+    expect(eliminarLocal).toHaveBeenCalledWith("local-2");
   });
 
   test("sin conexión quita el borrador y avisa que se reintentará", async () => {

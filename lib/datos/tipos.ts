@@ -82,6 +82,7 @@ export interface EventoBitacora {
 
 export interface Contrato {
   codigo: string;
+  idLicitacion: string;
   nombre: string;
   rutEmpresa: string;
   empresa: string;
@@ -92,7 +93,17 @@ export interface Contrato {
   fechaTerminoISO?: string;
   pendiente?: boolean;
   vigente: boolean;
+  montoActual: number | null;
   ordenesCompra: OrdenCompra[];
+  historialMontos: CambioMontoContrato[];
+}
+
+export interface CambioMontoContrato {
+  montoAnterior: number | null;
+  montoNuevo: number;
+  motivo: string;
+  usuario: string;
+  fecha: string;
 }
 
 export interface SupervisorEmpresa {

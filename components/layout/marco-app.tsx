@@ -10,6 +10,7 @@ import { BarraSuperior } from "./barra-superior";
 function resolverActiva(pathname: string): ClaveNavegacion {
   if (pathname === "/tickets/nuevo") return "nuevo";
   if (pathname.startsWith("/tickets/borradores")) return "borradores";
+  if (pathname.startsWith("/tickets/mapa")) return "mapa";
   if (pathname.startsWith("/tickets")) return "tickets";
   if (pathname.startsWith("/contratos")) return "contratos";
   if (pathname.startsWith("/admin/auditoria")) return "auditoria";

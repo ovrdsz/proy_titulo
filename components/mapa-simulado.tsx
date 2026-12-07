@@ -1,29 +1,28 @@
 "use client";
 
-import Script from "next/script";
 import { useEffect, useRef, useState } from "react";
+import type { Map as MapaLibre, Marker as MarcadorLibre } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
 import {
   formatearCoordenadas,
   parsearCoordenadas,
-  type Punto,
 } from "@/lib/ubicacion";
 import { IconoCamara, IconoUbicacion } from "./iconos";
+
+// shortcut: usa el servicio público de OpenFreeMap; migrar a una instancia con SLA si crece el uso.
+const ESTILO_OPENFREEMAP = "https://tiles.openfreemap.org/styles/liberty";
 
 interface Props {
   coords?: string;
   onCoordsChange?: (coords: string) => void;
 }
 
-function posicionDe(punto: Punto): google.maps.LatLngLiteral {
-  return { lat: punto.latitud, lng: punto.longitud };
-}
-
 export function MapaReferencial({ coords, onCoordsChange }: Props) {
-  const clave = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
   const punto = parsearCoordenadas(coords);
+  const hayPunto = Boolean(punto);
   const contenedorRef = useRef<HTMLDivElement>(null);
-  const mapaRef = useRef<google.maps.Map | null>(null);
-  const marcadorRef = useRef<google.maps.Marker | null>(null);
+  const mapaRef = useRef<MapaLibre | null>(null);
+  const marcadorRef = useRef<MarcadorLibre | null>(null);
   const alCambiarRef = useRef(onCoordsChange);
   const coordsRef = useRef(coords);
   const [errorCarga, setErrorCarga] = useState(false);
@@ -33,38 +32,69 @@ export function MapaReferencial({ coords, onCoordsChange }: Props) {
     coordsRef.current = coords;
   }, [onCoordsChange, coords]);
 
-  function inicializarMapa() {
-    const inicial = parsearCoordenadas(coordsRef.current);
-    if (!contenedorRef.current || !inicial) return;
+  useEffect(() => {
+    if (!hayPunto) return;
 
-    const mapa = new google.maps.Map(contenedorRef.current, {
-      center: posicionDe(inicial),
-      zoom: 17,
-      mapTypeControl: false,
-      streetViewControl: false,
-      fullscreenControl: false,
-    });
+    let activo = true;
+    let mapa: MapaLibre | null = null;
+    let marcador: MarcadorLibre | null = null;
 
-    // shortcut: google.maps.Marker está deprecado; migrar a AdvancedMarkerElement
-    // cuando se configure un Map ID de producción.
-    const marcador = new google.maps.Marker({
-      map: mapa,
-      position: posicionDe(inicial),
-      title: "Ubicación del ticket",
-      draggable: Boolean(alCambiarRef.current),
-    });
+    void import("maplibre-gl")
+      .then((maplibre) => {
+        if (!activo || !contenedorRef.current) return;
 
-    marcador.addListener("dragend", () => {
-      const posicion = marcador.getPosition();
-      if (!posicion) return;
-      alCambiarRef.current?.(
-        formatearCoordenadas(posicion.lat(), posicion.lng()),
-      );
-    });
+        const inicial = parsearCoordenadas(coordsRef.current);
+        if (!inicial) return;
 
-    mapaRef.current = mapa;
-    marcadorRef.current = marcador;
-  }
+        maplibre.setWorkerUrl(
+          new URL(
+            "maplibre-gl/dist/maplibre-gl-worker.mjs",
+            import.meta.url,
+          ).toString(),
+        );
+
+        mapa = new maplibre.Map({
+          container: contenedorRef.current,
+          style: ESTILO_OPENFREEMAP,
+          center: [inicial.longitud, inicial.latitud],
+          zoom: 17,
+          attributionControl: false,
+        });
+
+        marcador = new maplibre.Marker({
+          draggable: Boolean(alCambiarRef.current),
+          color: "#0e7048",
+        })
+          .setLngLat([inicial.longitud, inicial.latitud])
+          .addTo(mapa);
+
+        marcador.on("dragend", () => {
+          const posicion = marcador?.getLngLat();
+          if (!posicion) return;
+          alCambiarRef.current?.(
+            formatearCoordenadas(posicion.lat, posicion.lng),
+          );
+        });
+
+        mapa.on("error", () => {
+          if (activo) setErrorCarga(true);
+        });
+
+        mapaRef.current = mapa;
+        marcadorRef.current = marcador;
+      })
+      .catch(() => {
+        if (activo) setErrorCarga(true);
+      });
+
+    return () => {
+      activo = false;
+      marcador?.remove();
+      mapa?.remove();
+      mapaRef.current = null;
+      marcadorRef.current = null;
+    };
+  }, [hayPunto]);
 
   useEffect(() => {
     const mapa = mapaRef.current;
@@ -72,36 +102,60 @@ export function MapaReferencial({ coords, onCoordsChange }: Props) {
     const siguiente = parsearCoordenadas(coords);
     if (!mapa || !marcador || !siguiente) return;
 
-    const actual = marcador.getPosition();
+    const actual = marcador.getLngLat();
     if (
-      actual &&
-      Math.abs(actual.lat() - siguiente.latitud) < 1e-6 &&
-      Math.abs(actual.lng() - siguiente.longitud) < 1e-6
+      Math.abs(actual.lat - siguiente.latitud) < 1e-6 &&
+      Math.abs(actual.lng - siguiente.longitud) < 1e-6
     ) {
       return;
     }
 
-    const posicion = posicionDe(siguiente);
-    marcador.setPosition(posicion);
+    const posicion: [number, number] = [
+      siguiente.longitud,
+      siguiente.latitud,
+    ];
+    marcador.setLngLat(posicion);
     mapa.panTo(posicion);
   }, [coords]);
 
-  if (clave && punto && !errorCarga) {
+  if (hayPunto && !errorCarga) {
     return (
-      <div className="relative overflow-hidden rounded-lg border border-ink-200/70">
+      <div className="overflow-hidden rounded-lg border border-ink-200/70 bg-surface">
         <div
           ref={contenedorRef}
           role="region"
           aria-label="Mapa de la ubicación del ticket"
-          data-testid="mapa-google"
+          data-testid="mapa-ubicacion"
           className="h-44 w-full"
         />
-        <Script
-          src={`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(clave)}&v=weekly&libraries=marker&language=es`}
-          strategy="afterInteractive"
-          onReady={inicializarMapa}
-          onError={() => setErrorCarga(true)}
-        />
+        <p className="border-t border-ink-100 px-2 py-1 text-xs leading-tight text-ink-500">
+          <a
+            href="https://openfreemap.org"
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-ink-700"
+          >
+            OpenFreeMap
+          </a>{" "}
+          ·{" "}
+          <a
+            href="https://www.openmaptiles.org/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-ink-700"
+          >
+            © OpenMapTiles
+          </a>{" "}
+          · Datos de{" "}
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noreferrer"
+            className="underline hover:text-ink-700"
+          >
+            OpenStreetMap
+          </a>
+        </p>
       </div>
     );
   }

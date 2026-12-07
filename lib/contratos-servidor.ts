@@ -8,6 +8,37 @@ import {
 } from "./contratos";
 import type { Contrato } from "./datos/tipos";
 
+export interface ConfiguracionCodigoContrato {
+  codigoAutomatico: boolean;
+  codigoPlantilla: string;
+}
+
+const PLANTILLA_POR_DEFECTO = "CT-{YYYY}-{SEQ:3}";
+
+export async function obtenerConfiguracionCodigoContrato(): Promise<ConfiguracionCodigoContrato> {
+  const respuesta = await llamarBackend("/api/contratos/configuracion/");
+
+  if (!respuesta.ok) {
+    return {
+      codigoAutomatico: false,
+      codigoPlantilla: PLANTILLA_POR_DEFECTO,
+    };
+  }
+
+  const datos = (await respuesta.json()) as {
+    codigo_automatico?: unknown;
+    codigo_plantilla?: unknown;
+  };
+
+  return {
+    codigoAutomatico: datos.codigo_automatico === true,
+    codigoPlantilla:
+      typeof datos.codigo_plantilla === "string" && datos.codigo_plantilla
+        ? datos.codigo_plantilla
+        : PLANTILLA_POR_DEFECTO,
+  };
+}
+
 export async function listarContratos(): Promise<Contrato[]> {
   const respuesta = await llamarBackend("/api/contratos/");
 

@@ -23,13 +23,25 @@ vi.mock("./borradores-local", () => ({
   eliminarBorradorLocal: (id: string) => mocks.eliminar(id),
 }));
 
-vi.mock("./borradores-cliente", () => ({
-  sincronizarBorrador: (borrador: BorradorLocal) =>
-    mocks.sincronizar(borrador),
-  obtenerBorradorRemoto: (id: string) => mocks.obtenerRemoto(id),
-  eliminarBorradorRemoto: (id: string) => mocks.eliminarRemoto(id),
-}));
+vi.mock("./borradores-cliente", () => {
+  class BorradorEliminado extends Error {
+    constructor() {
+      super(
+        "Este borrador ya no existe en el servidor: se eliminó o se reemplazó por el límite de 5.",
+      );
+      this.name = "BorradorEliminado";
+    }
+  }
+  return {
+    BorradorEliminado,
+    sincronizarBorrador: (borrador: BorradorLocal) =>
+      mocks.sincronizar(borrador),
+    obtenerBorradorRemoto: (id: string) => mocks.obtenerRemoto(id),
+    eliminarBorradorRemoto: (id: string) => mocks.eliminarRemoto(id),
+  };
+});
 
+import { BorradorEliminado } from "./borradores-cliente";
 import { useBorradorTicket } from "./borradores-autoguardado";
 
 const DATOS = {
@@ -168,6 +180,26 @@ describe("useBorradorTicket", () => {
 
     expect(mocks.eliminarRemoto).toHaveBeenCalledWith("srv-1");
     expect(mocks.eliminar).toHaveBeenCalledWith("local-1");
+    expect(result.current.estado).toBe("inactivo");
+  });
+
+  test("descarta un borrador que el servidor reemplazó por el límite", async () => {
+    mocks.leer.mockResolvedValue(borradorLocal({ pendiente: true }));
+    mocks.sincronizar.mockRejectedValue(new BorradorEliminado());
+
+    const { result } = renderHook(() =>
+      useBorradorTicket({
+        borradorInicial: "local-1",
+        datos: datosVacios(),
+        fotos: [],
+        adjuntos: [],
+        onCargar: vi.fn(),
+        onSincronizado: vi.fn(),
+      }),
+    );
+
+    await waitFor(() => expect(mocks.eliminar).toHaveBeenCalledWith("local-1"));
+    expect(result.current.error).toMatch(/límite/i);
     expect(result.current.estado).toBe("inactivo");
   });
 

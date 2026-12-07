@@ -187,6 +187,7 @@ describe("mapearTicket", () => {
 
     expect(ticket.contratoDetalle).toEqual({
       codigo: "CT-2024-018",
+      idLicitacion: "",
       nombre: "Mejoramiento de vías",
       rutEmpresa: "76.123.456-0",
       empresa: "Constructora Los Andes SpA",
@@ -197,9 +198,11 @@ describe("mapearTicket", () => {
       pendiente: false,
       diaRespuestaTicket: 3,
       vigente: true,
+      montoActual: null,
       ordenesCompra: [
         { codigo: "OC-1", monto: 1500000, fecha: "15-01-2026" },
       ],
+      historialMontos: [],
     });
   });
 

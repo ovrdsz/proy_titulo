@@ -15,11 +15,13 @@ import {
   IconoAjustes,
   IconoPortapapeles,
   IconoTicket,
+  IconoUbicacion,
 } from "../iconos";
 
 export type ClaveNavegacion =
   | "dashboard"
   | "tickets"
+  | "mapa"
   | "nuevo"
   | "borradores"
   | "contratos"
@@ -39,6 +41,12 @@ const grupos: { titulo: string; items: ItemNavegacion[] }[] = [
     items: [
       { key: "dashboard", href: "/dashboard", label: "Reportes", icon: IconoCuadricula },
       { key: "tickets", href: "/tickets", label: "Tickets", icon: IconoTicket },
+      {
+        key: "mapa",
+        href: "/tickets/mapa",
+        label: "Mapa de tickets",
+        icon: IconoUbicacion,
+      },
       { key: "contratos", href: "/contratos", label: "Contratos", icon: IconoArchivoTexto },
     ],
   },
@@ -68,7 +76,7 @@ const grupos: { titulo: string; items: ItemNavegacion[] }[] = [
   },
 ];
 
-const CLAVES_SUPERVISOR: ClaveNavegacion[] = ["dashboard", "tickets"];
+const CLAVES_SUPERVISOR: ClaveNavegacion[] = ["dashboard", "tickets", "mapa"];
 
 function EnlaceItemNavegacion({
   item,

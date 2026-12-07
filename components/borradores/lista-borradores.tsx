@@ -18,6 +18,7 @@ import {
   type BorradorDTO,
 } from "@/lib/borradores";
 import {
+  BorradorEliminado,
   eliminarBorradorRemoto,
   listarBorradoresRemotos,
   sincronizarBorrador,
@@ -108,29 +109,53 @@ export function ListaBorradores() {
     setError(null);
     const locales = await listarBorradoresLocales();
     const eliminados = await borrarTombstones(locales);
-    const sincronizados = await Promise.all(
-      locales.map(async (local) => {
-        if (!local.pendiente || local.eliminado) return local;
-        try {
-          const resultado = await sincronizarBorrador(local);
-          if (resultado.conflicto) return local;
-          await guardarBorradorLocal(resultado.borrador);
-          return resultado.borrador;
-        } catch {
-          return local;
-        }
-      }),
-    );
+    const sincronizados = (
+      await Promise.all(
+        locales.map(async (local) => {
+          if (!local.pendiente || local.eliminado) return local;
+          try {
+            const resultado = await sincronizarBorrador(local);
+            if (resultado.conflicto) return local;
+            await guardarBorradorLocal(resultado.borrador);
+            return resultado.borrador;
+          } catch (error) {
+            if (error instanceof BorradorEliminado) {
+              await eliminarBorradorLocal(local.id);
+              return null;
+            }
+            return local;
+          }
+        }),
+      )
+    ).filter((local): local is BorradorLocal => local !== null);
 
     let remotos: BorradorDTO[] = [];
+    let consultaOk = false;
     try {
       remotos = await listarBorradoresRemotos();
       setSinConexion(false);
+      consultaOk = true;
     } catch {
       setSinConexion(true);
     }
 
-    const visibles = sincronizados
+    const idsRemotos = new Set(remotos.map((remoto) => remoto.id));
+    let vigentes = sincronizados;
+    if (consultaOk) {
+      // Los borradores que el servidor reemplazó por el límite dejan de estar
+      // sincronizados en este equipo.
+      vigentes = sincronizados.filter(
+        (local) =>
+          local.pendiente ||
+          !local.remoteId ||
+          idsRemotos.has(local.remoteId),
+      );
+      for (const local of sincronizados) {
+        if (!vigentes.includes(local)) await eliminarBorradorLocal(local.id);
+      }
+    }
+
+    const visibles = vigentes
       .filter((local) => !local.eliminado)
       .map(desdeLocal);
     const idsLocales = new Set(

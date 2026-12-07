@@ -6,6 +6,7 @@ import { EtiquetaVigencia } from "./etiqueta-vigencia";
 
 const base: Contrato = {
   codigo: "CT-2025-001",
+  idLicitacion: "",
   nombre: "Contrato de prueba",
   rutEmpresa: "76.123.456-7",
   empresa: "Empresa de prueba",
@@ -13,7 +14,9 @@ const base: Contrato = {
   fechaTermino: "31-12-2025",
   diaRespuestaTicket: 5,
   vigente: true,
+  montoActual: null,
   ordenesCompra: [],
+  historialMontos: [],
 };
 
 describe("EtiquetaVigencia", () => {

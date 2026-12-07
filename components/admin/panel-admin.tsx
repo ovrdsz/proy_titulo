@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ConfiguracionAvisosContrato } from "@/components/admin/configuracion-avisos-contrato";
+import { ConfiguracionCodigoContrato } from "@/components/admin/configuracion-codigo-contrato";
 import { ConfiguracionAvisosTicket } from "@/components/admin/configuracion-avisos-ticket";
 import { ConfiguracionEdicionTicket } from "@/components/admin/configuracion-edicion-ticket";
 import { ConfiguracionPostergacion } from "@/components/admin/configuracion-postergacion";
@@ -45,11 +46,13 @@ import { mensajeParaEstado } from "@/lib/errores-envio";
 import {
   MAX_CORREO,
   MAX_CORREO_DESTINATARIO,
+  MAX_DIRECCION,
   MAX_NOMBRE,
   MAX_NOMBRE_EMPRESA,
   MAX_PASSWORD,
   MAX_PRIORIDAD,
   MAX_RUT,
+  MAX_TELEFONO,
 } from "@/lib/limites";
 import { formatearRut, validarRut } from "@/lib/rut";
 
@@ -1260,11 +1263,28 @@ export function PanelAdmin({
           eliminable
           filas={datos.empresas}
           idDe={(fila) => fila.rut as string}
-          anchos={["60%", "20%", "10%"]}
-          iniciales={{ rut: "", nombre: "", activo: true }}
+          anchos={["36%", "12%", "30%", "10%"]}
+          iniciales={{
+            rut: "",
+            nombre: "",
+            direccion_comercial: "",
+            direccion_base: "",
+            contacto_administrador_nombre: "",
+            contacto_administrador_correo: "",
+            contacto_administrador_telefono: "",
+            contacto_supervisor_nombre: "",
+            contacto_supervisor_correo: "",
+            contacto_supervisor_telefono: "",
+            activo: true,
+          }}
           columnas={[
             nombreFila("nombre"),
             { label: "RUT", ...texto("rut") },
+            {
+              label: "Administrador de contrato",
+              completa: true,
+              ...texto("contacto_administrador_nombre", "max-w-48"),
+            },
             estado("activo"),
           ]}
           campos={[
@@ -1277,9 +1297,51 @@ export function PanelAdmin({
             },
             {
               nombre: "nombre",
-              label: "Nombre",
+              label: "Razón social",
               requerido: true,
               maxLength: MAX_NOMBRE_EMPRESA,
+            },
+            {
+              nombre: "direccion_comercial",
+              label: "Dirección comercial",
+              maxLength: MAX_DIRECCION,
+            },
+            {
+              nombre: "direccion_base",
+              label: "Dirección base Nacimiento",
+              maxLength: MAX_DIRECCION,
+            },
+            {
+              nombre: "contacto_administrador_nombre",
+              label: "Administrador de contrato / jefe zonal",
+              maxLength: MAX_NOMBRE,
+            },
+            {
+              nombre: "contacto_administrador_correo",
+              label: "Correo del administrador / jefe zonal",
+              tipo: "email",
+              maxLength: MAX_CORREO,
+            },
+            {
+              nombre: "contacto_administrador_telefono",
+              label: "Teléfono del administrador / jefe zonal",
+              maxLength: MAX_TELEFONO,
+            },
+            {
+              nombre: "contacto_supervisor_nombre",
+              label: "Supervisor (contraparte local)",
+              maxLength: MAX_NOMBRE,
+            },
+            {
+              nombre: "contacto_supervisor_correo",
+              label: "Correo del supervisor (contraparte local)",
+              tipo: "email",
+              maxLength: MAX_CORREO,
+            },
+            {
+              nombre: "contacto_supervisor_telefono",
+              label: "Teléfono del supervisor (contraparte local)",
+              maxLength: MAX_TELEFONO,
             },
             { nombre: "activo", label: "Activa", tipo: "checkbox" },
           ]}
@@ -1396,11 +1458,12 @@ export function PanelAdmin({
               Parámetros generales
             </h2>
             <p className="mb-3 mt-0.5 max-w-2xl text-sm text-ink-500">
-              Configuración global de fechas y avisos de contratos y tickets.
+              Configuración global de códigos, fechas y avisos de contratos y tickets.
             </p>
             <InterruptorFechaHora />
             <ConfiguracionEdicionTicket />
             <ConfiguracionPostergacion maximoPrioridad={plazoMayor} />
+            <ConfiguracionCodigoContrato />
             <ConfiguracionAvisosContrato />
             <ConfiguracionAvisosTicket />
             <p className="text-sm text-ink-500">

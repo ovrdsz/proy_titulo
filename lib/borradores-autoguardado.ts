@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { AdjuntoSeleccionado } from "./adjuntos";
 import { hayContenidoBorrador, type ConflictoBorrador } from "./borradores";
 import {
+  BorradorEliminado,
   ErrorBorrador,
   materializarBorrador,
   sincronizarBorrador,
@@ -177,68 +178,6 @@ export function useBorradorTicket({
   }, []);
 
   useEffect(() => {
-    if (!borradorInicial) return;
-
-    let cancelado = false;
-    const cargar = async () => {
-      setCargando(true);
-      setError(null);
-      try {
-        const soporta = await soportaBorradoresLocales();
-        let local = soporta
-          ? await leerBorradorLocal(borradorInicial)
-          : null;
-
-        if (!local) {
-          const { obtenerBorradorRemoto } = await import(
-            "./borradores-cliente"
-          );
-          const remoto = await obtenerBorradorRemoto(borradorInicial);
-          if (!remoto) {
-            if (!cancelado) {
-              setError("El borrador ya no existe.");
-              setListo(true);
-            }
-            return;
-          }
-          local = await materializarBorrador(remoto);
-          if (soporta) await guardarBorradorLocal(local);
-        }
-
-        if (cancelado) return;
-        borradorRef.current = local;
-        saltarEfectoRef.current = true;
-        ultimaFirmaRef.current = firma(
-          local.datos,
-          local.fotos.map((foto) => ({
-            ...foto,
-            url: "",
-          })),
-          local.adjuntos,
-        );
-        onCargarRef.current(contenidoDesdeLocal(local));
-        setListo(true);
-        setEstado(local.pendiente ? "guardado-local" : "sincronizado");
-        if (local.pendiente) void sincronizarRef.current(local);
-      } catch {
-        if (!cancelado) {
-          setError(
-            "No se pudo abrir el borrador. Revisa la conexión e intenta nuevamente.",
-          );
-          setListo(true);
-        }
-      } finally {
-        if (!cancelado) setCargando(false);
-      }
-    };
-
-    void cargar();
-    return () => {
-      cancelado = true;
-    };
-  }, [borradorInicial]);
-
-  useEffect(() => {
     const fusionar = (
       actual: BorradorLocal,
       remoto: BorradorLocal,
@@ -314,6 +253,13 @@ export function useBorradorTicket({
         });
         setEstado("sincronizado");
       } catch (error) {
+        if (error instanceof BorradorEliminado) {
+          await eliminarBorradorLocal(registro.id).catch(() => {});
+          borradorRef.current = null;
+          setError(error.message);
+          setEstado("inactivo");
+          return;
+        }
         if (error instanceof ErrorBorrador && error.borrador) {
           const actual = borradorRef.current;
           const huboCambios = cambiosRef.current !== cambiosAlIniciar;
@@ -353,6 +299,68 @@ export function useBorradorTicket({
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!borradorInicial) return;
+
+    let cancelado = false;
+    const cargar = async () => {
+      setCargando(true);
+      setError(null);
+      try {
+        const soporta = await soportaBorradoresLocales();
+        let local = soporta
+          ? await leerBorradorLocal(borradorInicial)
+          : null;
+
+        if (!local) {
+          const { obtenerBorradorRemoto } = await import(
+            "./borradores-cliente"
+          );
+          const remoto = await obtenerBorradorRemoto(borradorInicial);
+          if (!remoto) {
+            if (!cancelado) {
+              setError("El borrador ya no existe.");
+              setListo(true);
+            }
+            return;
+          }
+          local = await materializarBorrador(remoto);
+          if (soporta) await guardarBorradorLocal(local);
+        }
+
+        if (cancelado) return;
+        borradorRef.current = local;
+        saltarEfectoRef.current = true;
+        ultimaFirmaRef.current = firma(
+          local.datos,
+          local.fotos.map((foto) => ({
+            ...foto,
+            url: "",
+          })),
+          local.adjuntos,
+        );
+        onCargarRef.current(contenidoDesdeLocal(local));
+        setListo(true);
+        setEstado(local.pendiente ? "guardado-local" : "sincronizado");
+        if (local.pendiente) void sincronizarRef.current(local);
+      } catch {
+        if (!cancelado) {
+          setError(
+            "No se pudo abrir el borrador. Revisa la conexión e intenta nuevamente.",
+          );
+          setListo(true);
+        }
+      } finally {
+        if (!cancelado) setCargando(false);
+      }
+    };
+
+    void cargar();
+    return () => {
+      cancelado = true;
+    };
+  }, [borradorInicial]);
 
   const sincronizar = useCallback(
     (registro: BorradorLocal, forzar = false) =>

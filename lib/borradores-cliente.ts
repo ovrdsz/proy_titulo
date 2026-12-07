@@ -16,6 +16,15 @@ export class ErrorBorrador extends Error {
   }
 }
 
+export class BorradorEliminado extends Error {
+  constructor() {
+    super(
+      "Este borrador ya no existe en el servidor: se eliminó o se reemplazó por el límite de 5.",
+    );
+    this.name = "BorradorEliminado";
+  }
+}
+
 async function cuerpoJson(respuesta: Response): Promise<unknown> {
   return respuesta.json().catch(() => null);
 }
@@ -73,6 +82,7 @@ async function actualizarBorradorRemoto(
   if (respuesta.status === 409) {
     return (await cuerpoJson(respuesta)) as ConflictoBorrador;
   }
+  if (respuesta.status === 404) throw new BorradorEliminado();
   return leerDto(respuesta);
 }
 
@@ -204,6 +214,7 @@ export async function sincronizarBorrador(
       },
     };
   } catch (error) {
+    if (error instanceof BorradorEliminado) throw error;
     throw new ErrorBorrador(
       error instanceof Error ? error.message : "No se pudo sincronizar el borrador.",
       parcial,

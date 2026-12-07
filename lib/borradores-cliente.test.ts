@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { datosVacios, type BorradorDTO } from "./borradores";
 import {
+  BorradorEliminado,
   materializarBorrador,
   sincronizarBorrador,
 } from "./borradores-cliente";
@@ -149,6 +150,14 @@ describe("sincronizarBorrador", () => {
 
     expect(resultado.conflicto?.borrador.version).toBe(5);
     expect(resultado.borrador.version).toBe(2);
+  });
+
+  test("avisa cuando el borrador ya no existe en el servidor", async () => {
+    fetchMock.mockResolvedValueOnce(respuesta(404, { detail: "No encontrado" }));
+
+    await expect(
+      sincronizarBorrador(local({ remoteId: "srv-1", version: 2 })),
+    ).rejects.toBeInstanceOf(BorradorEliminado);
   });
 
   test("conserva el id remoto si falla la subida de una foto", async () => {
