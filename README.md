@@ -1,7 +1,7 @@
 # Frontend - Plataforma de Fiscalización de Contratos
 ## Ilustre Municipalidad de Nacimiento
 
-Plataforma web para la gestión de tickets de fiscalización de contratos municipales. Reemplaza el funcionamiento basado en Google Sheets por un sistema moderno de tickets que permite crear, asignar, comunicar, responder, controlar y cerrar observaciones que deben ser subsanadas por empresas contratistas.
+Plataforma web para la gestión de tickets de fiscalización de contratos municipales. Reemplaza el funcionamiento basado en planillas de Google Sheets por un sistema moderno de tickets que permite crear, asignar, comunicar, responder, controlar y cerrar observaciones que deben ser subsanadas por empresas contratistas.
 
 El ticket es la unidad central de gestión: cada observación permanece abierta durante todo su ciclo y la respuesta de la empresa no implica por sí sola la subsanación. El cierre es una actuación expresa de un usuario municipal autorizado.
 
@@ -12,7 +12,13 @@ El ticket es la unidad central de gestión: cada observación permanece abierta 
 - **Framework:** [Next.js 16](https://nextjs.org) (App Router, Turbopack, React 19)
 - **Lenguaje:** TypeScript
 - **Estilos:** Tailwind CSS 4
+- **Mapas:** [MapLibre GL JS](https://maplibre.org/) con el estilo público de [OpenFreeMap](https://openfreemap.org/)
+- **Geocodificación:** [Photon](https://photon.komoot.io/) a través de `app/api/geocodificacion/`
 - **Autenticación:** Django REST Framework + JWT vía cookies HttpOnly seguras y rotación automática de tokens
+
+Los mapas y la búsqueda de direcciones usan servicios públicos sin clave de API. No se
+requiere configuración de Google Maps. Las variables `PHOTON_SEARCH_URL` y
+`PHOTON_REVERSE_URL` solo son necesarias para apuntar a otra instancia de Photon.
 
 ---
 
@@ -138,11 +144,15 @@ components/
   auth/               Formulario de login
   badges/             Etiquetas de estado, prioridad y vencimiento
   layout/             Barra lateral, barra superior, usuario y navegación
+  mapa-tickets/       Mapa interactivo de tickets sobre MapLibre y OpenFreeMap
   ui/                 Componentes de interfaz (botones, tarjetas, tablas, chips)
 lib/
   backend-servidor.ts Llamadas autenticadas al backend con refresh automático de token
   sesion.ts           Manejo de cookies de sesión HttpOnly y tipos de usuario
   acciones.ts         Server Actions (login / logout)
+  geocodificacion.ts  Mapeo de resultados de Photon para direcciones y sectores
+  mapa-tickets.ts     Filtros y tipos del mapa de tickets
+  ubicacion.ts        Parseo y formato de coordenadas
   nuevo-ticket.ts     Validación, plazos y subida de fotos/adjuntos
 ```
 
