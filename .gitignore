@@ -37,3 +37,6 @@ capturas-stitch/
 
 # Docker 
 .dockerignore
+
+# Artefactos locales de playwright-cli
+.playwright-cli/

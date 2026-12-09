@@ -14,6 +14,22 @@ function respuestaJson(cuerpo: unknown, status: number): Response {
   return Response.json(cuerpo, { status });
 }
 
+// fetch descomprime el cuerpo pero conserva content-length del origen: al
+// reenviarlo el navegador corta la respuesta en ese tamaño.
+function respuestaDelBackend(respuesta: Response): Response {
+  if (!respuesta.body) return respuesta;
+
+  const headers = new Headers(respuesta.headers);
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  headers.delete("transfer-encoding");
+  return new Response(respuesta.body, {
+    status: respuesta.status,
+    statusText: respuesta.statusText,
+    headers,
+  });
+}
+
 export async function llamarBackend(
   ruta: string,
   init: RequestInit = {},
@@ -40,7 +56,7 @@ export async function llamarBackend(
     return respuestaJson({ error: "backend-no-disponible" }, 502);
   }
 
-  if (respuesta.status !== 401) return respuesta;
+  if (respuesta.status !== 401) return respuestaDelBackend(respuesta);
 
   if (!refresh) {
     return respuestaJson({ error: "sesion-expirada" }, 401);
@@ -77,14 +93,16 @@ export async function llamarBackend(
   });
 
   try {
-    return await fetch(`${BACKEND_URL}${ruta}`, {
-      ...init,
-      headers: {
-        ...(init.headers ?? {}),
-        Authorization: `Bearer ${datos.access}`,
-      },
-      cache: "no-store",
-    });
+    return respuestaDelBackend(
+      await fetch(`${BACKEND_URL}${ruta}`, {
+        ...init,
+        headers: {
+          ...(init.headers ?? {}),
+          Authorization: `Bearer ${datos.access}`,
+        },
+        cache: "no-store",
+      }),
+    );
   } catch {
     return respuestaJson({ error: "backend-no-disponible" }, 502);
   }
