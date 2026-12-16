@@ -6,6 +6,8 @@ import type { ResumenNotificaciones } from "@/lib/notificaciones";
 import type { Rol, UsuarioSesion } from "@/lib/sesion";
 import { BarraLateral, type ClaveNavegacion } from "./barra-lateral";
 import { BarraSuperior } from "./barra-superior";
+import { EnlacePrivacidad } from "./enlace-privacidad";
+import { VigilanteSesion } from "./vigilante-sesion";
 
 function resolverActiva(pathname: string): ClaveNavegacion {
   if (pathname === "/tickets/nuevo") return "nuevo";
@@ -93,7 +95,11 @@ export function MarcoApp({
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
           {children}
         </main>
+        <footer className="px-4 py-4 text-center">
+          <EnlacePrivacidad />
+        </footer>
       </div>
+      <VigilanteSesion />
     </div>
   );
 }

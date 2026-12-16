@@ -75,7 +75,18 @@ export async function llamarBackend(
   }
 
   if (!respuestaRefresh.ok) {
-    return respuestaJson({ error: "sesion-expirada" }, 401);
+    const cuerpo = (await respuestaRefresh.json().catch(() => null)) as {
+      detail?: string;
+    } | null;
+    return respuestaJson(
+      {
+        error:
+          cuerpo?.detail === "sesion-reemplazada"
+            ? "sesion-reemplazada"
+            : "sesion-expirada",
+      },
+      401,
+    );
   }
 
   const datos = (await respuestaRefresh.json()) as {

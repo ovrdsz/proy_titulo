@@ -1,4 +1,5 @@
 import { Logo } from "@/components/logo";
+import { EnlacePrivacidad } from "@/components/layout/enlace-privacidad";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { FormularioLogin } from "@/components/auth/formulario-login";
 
@@ -35,9 +36,10 @@ export default async function LoginPage({
             }
           />
         </Tarjeta>
-        <p className="login-entrada login-entrada-3 mt-6 text-center text-xs text-ink-500">
-          Departamento de Fiscalización · Ilustre Municipalidad
-        </p>
+        <div className="login-entrada login-entrada-3 mt-6 text-center text-xs text-ink-500">
+          <p>Departamento de Fiscalización · Ilustre Municipalidad</p>
+          <EnlacePrivacidad className="mt-1 inline-block" />
+        </div>
       </div>
     </main>
   );

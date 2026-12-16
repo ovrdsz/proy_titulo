@@ -44,6 +44,21 @@ describe("llamarBackend", () => {
     });
   });
 
+  test("distingue una sesión reemplazada al fallar el refresh", async () => {
+    almacen.set("muni_refresh", "refresh-viejo");
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 401 }))
+      .mockResolvedValueOnce(
+        Response.json({ detail: "sesion-reemplazada" }, { status: 401 }),
+      );
+
+    const respuesta = await llamarBackend("/api/auth/me/");
+
+    expect(respuesta.status).toBe(401);
+    expect(await respuesta.json()).toEqual({ error: "sesion-reemplazada" });
+    almacen.delete("muni_refresh");
+  });
+
   test("conserva el estado 204 sin cuerpo", async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
 

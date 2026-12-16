@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { FormularioPassword } from "@/components/auth/formulario-password";
+import { EnlacePrivacidad } from "@/components/layout/enlace-privacidad";
 import { Logo } from "@/components/logo";
 import { IconoAlerta } from "@/components/iconos";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
@@ -50,9 +51,6 @@ export default async function RestablecerContrasenaPage({
               </p>
               <FormularioPassword uid={uid} token={token} tipo="restablecer" />
             </Tarjeta>
-            <p className="login-entrada login-entrada-3 mt-6 text-center text-xs text-ink-500">
-              Departamento de Fiscalización · Ilustre Municipalidad
-            </p>
           </>
         ) : (
           <Tarjeta className="login-entrada login-entrada-2 p-6 text-center">
@@ -78,6 +76,10 @@ export default async function RestablecerContrasenaPage({
             </BotonEnlace>
           </Tarjeta>
         )}
+        <div className="login-entrada login-entrada-3 mt-6 text-center text-xs text-ink-500">
+          <p>Departamento de Fiscalización · Ilustre Municipalidad</p>
+          <EnlacePrivacidad className="mt-1 inline-block" />
+        </div>
       </div>
     </main>
   );

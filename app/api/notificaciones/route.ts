@@ -15,8 +15,16 @@ export async function GET(peticion: Request) {
   );
 
   if (!respuesta.ok) {
+    const cuerpo = (await respuesta.json().catch(() => null)) as {
+      error?: string;
+    } | null;
     return Response.json(
-      { noLeidas: 0, total: 0, notificaciones: [] },
+      {
+        error: cuerpo?.error ?? "sesion-expirada",
+        noLeidas: 0,
+        total: 0,
+        notificaciones: [],
+      },
       { status: respuesta.status },
     );
   }

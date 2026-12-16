@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { IconoOjo } from "@/components/iconos";
+import { EnlacePrivacidad } from "@/components/layout/enlace-privacidad";
 import { Logo } from "@/components/logo";
 import { Chip } from "@/components/ui/chip";
 
@@ -16,6 +17,9 @@ export default function ConsultaLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       {children}
+      <footer className="px-4 pb-5 pt-4 text-center">
+        <EnlacePrivacidad />
+      </footer>
     </div>
   );
 }

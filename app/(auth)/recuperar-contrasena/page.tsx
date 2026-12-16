@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { FormularioRecuperacion } from "@/components/auth/formulario-recuperacion";
+import { EnlacePrivacidad } from "@/components/layout/enlace-privacidad";
 import { Logo } from "@/components/logo";
 import { BotonEnlace } from "@/components/ui/boton-enlace";
 import { Tarjeta } from "@/components/ui/tarjeta";
@@ -35,9 +36,10 @@ export default function RecuperarContrasenaPage() {
             Volver al inicio de sesión
           </BotonEnlace>
         </Tarjeta>
-        <p className="login-entrada login-entrada-3 mt-6 text-center text-xs text-ink-500">
-          Departamento de Fiscalización · Ilustre Municipalidad
-        </p>
+        <div className="login-entrada login-entrada-3 mt-6 text-center text-xs text-ink-500">
+          <p>Departamento de Fiscalización · Ilustre Municipalidad</p>
+          <EnlacePrivacidad className="mt-1 inline-block" />
+        </div>
       </div>
     </main>
   );

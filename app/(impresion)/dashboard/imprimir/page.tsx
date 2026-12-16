@@ -25,16 +25,19 @@ import {
   normalizarPeriodo,
   type FiltrosDashboard,
   type FotoTicket,
+  type TicketConFotos,
 } from "@/lib/tickets";
 import { obtenerIndicadores, obtenerTicketsDetallados } from "@/lib/tickets-servidor";
 
 function Dato({ label, value }: { label: string; value: string }) {
   return (
-    <div>
+    <div className="min-w-0">
       <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-400">
         {label}
       </p>
-      <p className="mt-0.5 text-[13px] font-medium text-ink-800">{value}</p>
+      <p className="mt-0.5 text-[13px] font-medium text-ink-800 wrap-break-word">
+        {value}
+      </p>
     </div>
   );
 }
@@ -55,6 +58,66 @@ function IndicadorImprimible({
         {value}
       </p>
     </div>
+  );
+}
+
+/** Listado en pantallas angostas: la tabla de siete columnas queda para
+ * escritorio e impresión. */
+function ListadoTicketsMovil({ tickets }: { tickets: TicketConFotos[] }) {
+  return (
+    <ul className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:hidden print:hidden">
+      {tickets.map((t) => (
+        <li
+          key={t.codigo}
+          className="min-w-0 rounded-lg border border-ink-200 bg-surface p-3.5"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-mono text-xs font-semibold text-ink-900">
+              {t.codigo}
+            </p>
+            <EtiquetaPrioridad prioridad={t.prioridad} />
+          </div>
+          <p className="mt-1.5 text-sm font-medium leading-snug text-ink-800 wrap-break-word">
+            {t.empresa}
+          </p>
+          <p className="mt-0.5 text-xs leading-snug text-ink-500 wrap-break-word">
+            {t.area} · {t.supervisor}
+          </p>
+          <div className="mt-2.5">
+            <EtiquetaEstado
+              estado={t.estado}
+              className="whitespace-normal py-1 text-[10px] leading-tight"
+            />
+          </div>
+          <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-ink-100 pt-2.5">
+            <div className="min-w-0">
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-400">
+                Creación
+              </dt>
+              <dd className="mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-ink-700">
+                {t.fechaCreacion}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-400">
+                Vencimiento
+              </dt>
+              <dd className="mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-ink-700">
+                {t.fechaVencimiento}
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-400">
+                Cierre
+              </dt>
+              <dd className="mt-0.5 whitespace-nowrap text-[11px] tabular-nums text-ink-700">
+                {t.fechaCierre ?? "—"}
+              </dd>
+            </div>
+          </dl>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -148,7 +211,7 @@ export default async function ImprimirDashboardPage({
   ];
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-8 print:max-w-none print:px-0 print:py-0">
+    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:px-0 print:py-0">
       <MarcoReporte
         encabezado={
           <>
@@ -175,10 +238,10 @@ export default async function ImprimirDashboardPage({
           <IconoVolver className="h-3.5 w-3.5" />
           Volver a reportes
         </Link>
-        <BotonImprimir />
+        <BotonImprimir className="min-h-10 sm:min-h-8" />
       </div>
 
-      <header className="mt-6 border-b border-ink-200 pb-4 print:mt-0">
+      <header className="mt-5 border-b border-ink-200 pb-4 sm:mt-6 print:mt-0">
         <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500 print:hidden">
           Ilustre Municipalidad · Departamento de Fiscalización
         </p>
@@ -194,7 +257,7 @@ export default async function ImprimirDashboardPage({
         <h2 className="break-after-avoid text-sm font-semibold text-ink-900">
           Criterios y periodo consultado
         </h2>
-        <div className="mt-3 grid gap-x-6 gap-y-3 rounded-lg border border-ink-200 bg-surface p-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg border border-ink-200 bg-surface p-4 min-[420px]:grid-cols-2 lg:grid-cols-3">
           <Dato label="Periodo consultado" value={etiquetaPeriodo} />
           <Dato
             label="Empresa"
@@ -275,8 +338,10 @@ export default async function ImprimirDashboardPage({
             No se encontraron tickets con los filtros aplicados.
           </p>
         ) : (
-          <div className="mt-3 overflow-hidden rounded-lg border border-ink-200 bg-surface">
-            <table className="w-full border-collapse text-left text-xs">
+          <>
+            <ListadoTicketsMovil tickets={tickets} />
+            <div className="mt-3 hidden overflow-hidden rounded-lg border border-ink-200 bg-surface lg:block print:block">
+              <table className="w-full border-collapse text-left text-xs">
               <thead className="bg-ink-50/70">
                 <tr>
                   <th className="whitespace-nowrap px-3 py-2.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-500">
@@ -338,19 +403,20 @@ export default async function ImprimirDashboardPage({
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </section>
 
       {alcance === "detalle" && tickets.length > 0 ? (
-        <section className="mt-8 space-y-6">
+        <section className="mt-6 space-y-4 sm:mt-8 sm:space-y-6">
           <h2 className="break-after-avoid text-sm font-semibold text-ink-900">
             Detalle de tickets, observaciones y antecedentes de subsanación
           </h2>
           {tickets.map((ticket) => (
             <article
               key={ticket.codigo}
-              className="rounded-xl border border-ink-200 bg-surface p-5"
+              className="rounded-xl border border-ink-200 bg-surface p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-100 pb-3 break-after-avoid">
                 <div>

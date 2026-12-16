@@ -77,6 +77,11 @@ describe("GET /api/notificaciones", () => {
     const cuerpo = await respuestaHttp.json();
 
     expect(respuestaHttp.status).toBe(401);
-    expect(cuerpo).toEqual({ noLeidas: 0, total: 0, notificaciones: [] });
+    expect(cuerpo).toEqual({
+      error: "sesion-expirada",
+      noLeidas: 0,
+      total: 0,
+      notificaciones: [],
+    });
   });
 });
