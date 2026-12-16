@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { ConfiguracionAvisosContrato } from "@/components/admin/configuracion-avisos-contrato";
 import { ConfiguracionCodigoContrato } from "@/components/admin/configuracion-codigo-contrato";
 import { ConfiguracionAvisosTicket } from "@/components/admin/configuracion-avisos-ticket";
@@ -77,12 +84,18 @@ interface CampoFormulario {
   visibleSi?: (valores: Fila, fila?: Fila | null) => boolean;
   soloCreacion?: boolean;
   soloAlta?: boolean;
-  opciones?: { valor: string; label: string; deshabilitada?: boolean }[];
+  opciones?: {
+    valor: string;
+    label: string;
+    grupo?: string;
+    deshabilitada?: boolean;
+  }[];
   ayuda?: string;
   nuloSiVacio?: boolean;
   maxLength?: number;
   min?: number;
   extraer?: (fila: Fila) => unknown;
+  alEnviar?: (valor: unknown, valores: Fila) => Fila;
 }
 
 interface Columna {
@@ -174,6 +187,10 @@ function construirCuerpo(
     }
     if (campo.soloCreacion && !esCreacion) {
       if (String(bruto ?? "").trim() === "") continue;
+    }
+    if (campo.alEnviar) {
+      Object.assign(cuerpo, campo.alEnviar(bruto, valores));
+      continue;
     }
     let valor: unknown =
       campo.tipo === "checkbox"
@@ -658,15 +675,46 @@ function SeccionCatalogo({
                               }
                             >
                               <option value="">Seleccionar…</option>
-                              {(campo.opciones ?? []).map((opcion) => (
-                                <option
-                                  key={opcion.valor}
-                                  value={opcion.valor}
-                                  disabled={opcion.deshabilitada}
-                                >
-                                  {opcion.label}
-                                </option>
-                              ))}
+                              {(campo.opciones ?? []).map((opcion, indice) => {
+                                const anterior =
+                                  campo.opciones?.[indice - 1]?.grupo;
+                                const opcionJsx = (
+                                  <option
+                                    key={opcion.valor}
+                                    value={opcion.valor}
+                                    disabled={opcion.deshabilitada}
+                                  >
+                                    {opcion.label}
+                                  </option>
+                                );
+                                if (!opcion.grupo) {
+                                  return opcionJsx;
+                                }
+                                if (opcion.grupo !== anterior) {
+                                  const delGrupo = (
+                                    campo.opciones ?? []
+                                  ).filter(
+                                    (item) => item.grupo === opcion.grupo,
+                                  );
+                                  return (
+                                    <optgroup
+                                      key={opcion.grupo}
+                                      label={opcion.grupo}
+                                    >
+                                      {delGrupo.map((item) => (
+                                        <option
+                                          key={item.valor}
+                                          value={item.valor}
+                                          disabled={item.deshabilitada}
+                                        >
+                                          {item.label}
+                                        </option>
+                                      ))}
+                                    </optgroup>
+                                  );
+                                }
+                                return <Fragment key={opcion.valor} />;
+                              })}
                             </Selector>
                           ) : campo.tipo === "areas" ? (
                             <div className="grid gap-1.5 py-1">
@@ -921,6 +969,11 @@ export function PanelAdmin({
       }
     }
   }
+  for (const destinatario of datos.destinatarios) {
+    if (destinatario.area && !areasConAsignadas.has(destinatario.area.id)) {
+      areasConAsignadas.set(destinatario.area.id, destinatario.area);
+    }
+  }
   const opcionesAreas = Array.from(areasConAsignadas.values()).map((area) => ({
     valor: String(area.id),
     label: `${area.nombre}${area.activa ? "" : " (inactiva)"}`,
@@ -933,6 +986,23 @@ export function PanelAdmin({
       valor: empresa.rut,
       label: `${empresa.rut} · ${empresa.nombre}`,
     }));
+
+  const opcionesAlcance = [
+    ...Array.from(areasConAsignadas.values()).map((area) => ({
+      valor: `area:${area.id}`,
+      label: `${area.nombre}${area.activa ? "" : " (inactiva)"}`,
+      grupo: "Áreas",
+      deshabilitada: !area.activa,
+    })),
+    ...datos.empresas.map((empresa) => ({
+      valor: `empresa:${empresa.rut}`,
+      label: `${empresa.nombre} · ${empresa.rut}${
+        empresa.activo ? "" : " (inactiva)"
+      }`,
+      grupo: "Empresas",
+      deshabilitada: !empresa.activo,
+    })),
+  ];
 
   const plazoMayor = Math.max(
     1,
@@ -1424,24 +1494,44 @@ export function PanelAdmin({
         <SeccionCatalogo
           id="destinatarios"
           titulo="Destinatarios de notificaciones"
-          descripcion="Correos que reciben avisos automáticos del sistema."
+          descripcion="Correos que reciben avisos de tickets según el área o empresa seleccionada."
           etiquetaNuevo="Nuevo destinatario"
           recurso="/api/admin/destinatarios"
           oculto={activa !== "destinatarios"}
           eliminable
           filas={datos.destinatarios}
           idDe={(fila) => fila.id as number}
-          anchos={["35%", "45%", "10%"]}
-          iniciales={{ nombre: "", correo: "", activo: true }}
+          anchos={["25%", "30%", "30%", "10%"]}
+          iniciales={{ nombre: "", correo: "", alcance: "", activo: true }}
           columnas={[
             nombreFila("nombre"),
             { label: "Correo", completa: true, ...texto("correo", "max-w-56") },
+            {
+              label: "Alcance",
+              valor: (fila) => {
+                const area = fila.area as AreaAdmin | null | undefined;
+                const empresa = fila.empresa as
+                  | { nombre: string; rut: string }
+                  | null
+                  | undefined;
+                return (
+                  <span className="text-sm text-ink-600">
+                    {area
+                      ? `Área: ${area.nombre}`
+                      : empresa
+                        ? `Empresa: ${empresa.nombre}`
+                        : "—"}
+                  </span>
+                );
+              },
+            },
             estado("activo"),
           ]}
           campos={[
             {
               nombre: "nombre",
               label: "Nombre",
+              requerido: true,
               maxLength: MAX_NOMBRE,
             },
             {
@@ -1450,6 +1540,29 @@ export function PanelAdmin({
               tipo: "email",
               requerido: true,
               maxLength: MAX_CORREO_DESTINATARIO,
+            },
+            {
+              nombre: "alcance",
+              label: "Área o empresa",
+              tipo: "select",
+              requerido: true,
+              opciones: opcionesAlcance,
+              ayuda: "Recibe avisos solo de los tickets del área o empresa seleccionada.",
+              extraer: (fila) => {
+                const area = fila.area as AreaAdmin | null | undefined;
+                const empresa = fila.empresa as { rut: string } | null | undefined;
+                return area
+                  ? `area:${area.id}`
+                  : empresa
+                    ? `empresa:${empresa.rut}`
+                    : "";
+              },
+              alEnviar: (valor) => {
+                const [tipo, referencia] = String(valor ?? "").split(":");
+                return tipo === "area"
+                  ? { area_id: Number(referencia), empresa_rut: null }
+                  : { area_id: null, empresa_rut: referencia ?? null };
+              },
             },
             { nombre: "activo", label: "Activo", tipo: "checkbox" },
           ]}

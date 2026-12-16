@@ -16,6 +16,8 @@ export interface DestinatarioAdmin {
   id: number;
   nombre: string;
   correo: string;
+  area: AreaAdmin | null;
+  empresa: { rut: string; nombre: string } | null;
   activo: boolean;
 }
 

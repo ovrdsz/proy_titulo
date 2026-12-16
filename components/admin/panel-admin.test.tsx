@@ -51,7 +51,14 @@ const DATOS: DatosAdmin = {
     { id: 1, codigo: "NORMAL", nombre: "Normal", dias_habiles: 5, activa: true },
   ],
   destinatarios: [
-    { id: 1, nombre: "Director", correo: "director@muni.cl", activo: true },
+    {
+      id: 1,
+      nombre: "Director",
+      correo: "director@muni.cl",
+      area: { id: 1, nombre: "Obras Municipales", activa: true },
+      empresa: null,
+      activo: true,
+    },
   ],
   empresas: [EMPRESA],
   usuarios: [
@@ -244,6 +251,66 @@ describe("PanelAdmin", () => {
     irASeccion("Destinatarios");
     const destinatarios = document.getElementById("destinatarios") as HTMLElement;
     expect(within(destinatarios).getByText("director@muni.cl")).toBeDefined();
+    expect(
+      within(destinatarios).getByText("Área: Obras Municipales"),
+    ).toBeDefined();
+  });
+
+  test("crea un destinatario asociado a un área", async () => {
+    renderPanel();
+    irASeccion("Destinatarios");
+
+    fireEvent.click(screen.getByRole("button", { name: /nuevo destinatario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Encargado Obras" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo electrónico/), {
+      target: { value: "obras@muni.cl" },
+    });
+    elegirOpcion(/^Área o empresa/, "Obras Municipales");
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() =>
+      expect(llamada("/api/admin/destinatarios", "POST")).toBeTruthy(),
+    );
+    const [, init] = llamada("/api/admin/destinatarios", "POST")!;
+    expect(JSON.parse(String(init?.body))).toEqual({
+      nombre: "Encargado Obras",
+      correo: "obras@muni.cl",
+      area_id: 1,
+      empresa_rut: null,
+      activo: true,
+    });
+  });
+
+  test("crea un destinatario asociado a una empresa", async () => {
+    renderPanel();
+    irASeccion("Destinatarios");
+
+    fireEvent.click(screen.getByRole("button", { name: /nuevo destinatario/i }));
+    fireEvent.change(screen.getByLabelText(/^Nombre/), {
+      target: { value: "Encargado Empresa" },
+    });
+    fireEvent.change(screen.getByLabelText(/^Correo electrónico/), {
+      target: { value: "empresa@muni.cl" },
+    });
+    elegirOpcion(
+      /^Área o empresa/,
+      `${EMPRESA.nombre} · ${EMPRESA.rut}`,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await vi.waitFor(() =>
+      expect(llamada("/api/admin/destinatarios", "POST")).toBeTruthy(),
+    );
+    const [, init] = llamada("/api/admin/destinatarios", "POST")!;
+    expect(JSON.parse(String(init?.body))).toEqual({
+      nombre: "Encargado Empresa",
+      correo: "empresa@muni.cl",
+      area_id: null,
+      empresa_rut: EMPRESA.rut,
+      activo: true,
+    });
   });
 
   test("crea un área en el catálogo", async () => {
