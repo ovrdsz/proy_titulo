@@ -19,6 +19,7 @@ export interface UsuarioSesion {
   correo: string;
   rol: RolBackend;
   cargo?: Cargo;
+  puede_modificar_contratos?: boolean;
   empresa: EmpresaResumen | null;
   area_id?: number | null;
   area?: { id: number; nombre: string; activa: boolean } | null;

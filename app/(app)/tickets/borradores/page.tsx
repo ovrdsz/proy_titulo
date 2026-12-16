@@ -20,7 +20,7 @@ export default async function BorradoresPage() {
           </BotonEnlace>
         }
       />
-      <ListaBorradores />
+      <ListaBorradores usuarioId={usuario.id} />
     </>
   );
 }

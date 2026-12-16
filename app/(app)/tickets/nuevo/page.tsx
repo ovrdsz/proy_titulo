@@ -65,6 +65,7 @@ export default async function NuevoTicketPage({
         </Tarjeta>
       ) : (
         <FormularioNuevoTicket
+          usuarioId={usuario.id}
           creador={usuario.nombre}
           puedeModificarFecha={configuracion?.permitir_modificar_fecha ?? false}
           contratos={contratos}

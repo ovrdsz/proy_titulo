@@ -67,16 +67,19 @@ function desdeRemoto(remoto: BorradorDTO): BorradorVisible {
   };
 }
 
-async function borrarTombstones(locales: BorradorLocal[]): Promise<Set<string>> {
+async function borrarTombstones(
+  locales: BorradorLocal[],
+  usuarioId: number,
+): Promise<Set<string>> {
   const eliminados = new Set<string>();
   for (const local of locales.filter((item) => item.eliminado)) {
     if (!local.remoteId) {
-      await eliminarBorradorLocal(local.id);
+      await eliminarBorradorLocal(local.id, usuarioId);
       continue;
     }
     try {
       await eliminarBorradorRemoto(local.remoteId);
-      await eliminarBorradorLocal(local.id);
+      await eliminarBorradorLocal(local.id, usuarioId);
       eliminados.add(local.remoteId);
     } catch {
       // Sin conexión: se conserva oculto y se reintenta al volver a la lista.
@@ -86,7 +89,11 @@ async function borrarTombstones(locales: BorradorLocal[]): Promise<Set<string>> 
   return eliminados;
 }
 
-export function ListaBorradores() {
+export function ListaBorradores({
+  usuarioId = 0,
+}: {
+  usuarioId?: number;
+}) {
   const [borradores, setBorradores] = useState<BorradorVisible[]>([]);
   const [cargando, setCargando] = useState(true);
   const [sinConexion, setSinConexion] = useState(false);
@@ -107,8 +114,8 @@ export function ListaBorradores() {
   async function cargar() {
     setCargando(true);
     setError(null);
-    const locales = await listarBorradoresLocales();
-    const eliminados = await borrarTombstones(locales);
+    const locales = await listarBorradoresLocales(usuarioId);
+    const eliminados = await borrarTombstones(locales, usuarioId);
     const sincronizados = (
       await Promise.all(
         locales.map(async (local) => {
@@ -116,11 +123,11 @@ export function ListaBorradores() {
           try {
             const resultado = await sincronizarBorrador(local);
             if (resultado.conflicto) return local;
-            await guardarBorradorLocal(resultado.borrador);
+            await guardarBorradorLocal(resultado.borrador, usuarioId);
             return resultado.borrador;
           } catch (error) {
             if (error instanceof BorradorEliminado) {
-              await eliminarBorradorLocal(local.id);
+              await eliminarBorradorLocal(local.id, usuarioId);
               return null;
             }
             return local;
@@ -151,7 +158,7 @@ export function ListaBorradores() {
           idsRemotos.has(local.remoteId),
       );
       for (const local of sincronizados) {
-        if (!vigentes.includes(local)) await eliminarBorradorLocal(local.id);
+        if (!vigentes.includes(local)) await eliminarBorradorLocal(local.id, usuarioId);
       }
     }
 
@@ -219,7 +226,7 @@ export function ListaBorradores() {
     try {
       if (item.remoteId) await eliminarBorradorRemoto(item.remoteId);
       if (item.local) {
-        await eliminarBorradorLocal(item.local.id);
+        await eliminarBorradorLocal(item.local.id, usuarioId);
       }
       setBorradores((previos) =>
         previos.filter((borrador) => borrador.id !== item.id),
@@ -241,12 +248,15 @@ export function ListaBorradores() {
           pendiente: true,
           eliminado: false,
         } satisfies BorradorLocal);
-      await guardarBorradorLocal({
-        ...base,
-        datos: item.datos,
-        eliminado: true,
-        pendiente: true,
-      });
+      await guardarBorradorLocal(
+        {
+          ...base,
+          datos: item.datos,
+          eliminado: true,
+          pendiente: true,
+        },
+        usuarioId,
+      );
       setBorradores((previos) =>
         previos.filter((borrador) => borrador.id !== item.id),
       );

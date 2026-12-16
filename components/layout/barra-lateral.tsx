@@ -4,6 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import type { Rol, UsuarioSesion } from "@/lib/sesion";
 import { logout } from "@/lib/acciones";
+import { limpiarBorradoresLocales } from "@/lib/borradores-local";
 import { Logo } from "../logo";
 import { iniciales } from "./iniciales";
 import {
@@ -178,7 +179,13 @@ function BloqueUsuario({
               : "Personal municipal"}
           </p>
         </div>
-        <form action={logout}>
+        <form
+          onSubmit={async (evento) => {
+            evento.preventDefault();
+            await limpiarBorradoresLocales(usuario.id).catch(() => {});
+            await logout();
+          }}
+        >
           <button
             type="submit"
             aria-label="Cerrar sesión"

@@ -1,7 +1,14 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { borrarSesion, crearSesion, type UsuarioSesion } from "./sesion";
+import {
+  borrarSesion,
+  COOKIE_ACCESS,
+  COOKIE_REFRESH,
+  crearSesion,
+  type UsuarioSesion,
+} from "./sesion";
 
 export interface EstadoLogin {
   error?: string;
@@ -223,6 +230,34 @@ export async function restablecerPassword(
 }
 
 export async function logout(): Promise<void> {
+  try {
+    const store = await cookies();
+    const access = store.get(COOKIE_ACCESS)?.value;
+    const refresh = store.get(COOKIE_REFRESH)?.value;
+    const backendUrl = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
+    const cerrar = (token: string) =>
+      fetch(`${backendUrl}/api/auth/logout/`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+
+    let respuesta: Response | null = access ? await cerrar(access) : null;
+    if ((!respuesta || respuesta.status === 401) && refresh) {
+      const renovacion = await fetch(`${backendUrl}/api/auth/refresh/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh }),
+        cache: "no-store",
+      });
+      if (renovacion.ok) {
+        const datos = (await renovacion.json()) as { access?: string };
+        if (datos.access) respuesta = await cerrar(datos.access);
+      }
+    }
+  } catch {
+    // La cookie local se borra igual si el backend no está disponible.
+  }
   await borrarSesion();
   redirect("/login");
 }

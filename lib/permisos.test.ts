@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 
-import { esAutorizado, puedeCerrarTicket } from "./permisos";
+import {
+  esAutorizado,
+  puedeCerrarTicket,
+  puedeModificarContratos,
+} from "./permisos";
 
 describe("permisos por cargo", () => {
   test("administrador y director siempre pueden cerrar", () => {
@@ -23,5 +27,35 @@ describe("permisos por cargo", () => {
     expect(esAutorizado("DIRECTOR")).toBe(true);
     expect(esAutorizado("INSPECTOR")).toBe(false);
     expect(esAutorizado(undefined)).toBe(false);
+  });
+
+  test("contratos solo los modifica un municipal autorizado", () => {
+    expect(
+      puedeModificarContratos({ rol: "MUNICIPAL", cargo: "ADMINISTRADOR" }),
+    ).toBe(true);
+    expect(
+      puedeModificarContratos({ rol: "MUNICIPAL", cargo: "DIRECTOR" }),
+    ).toBe(true);
+    expect(
+      puedeModificarContratos({
+        rol: "MUNICIPAL",
+        cargo: "INSPECTOR",
+        puede_modificar_contratos: true,
+      }),
+    ).toBe(true);
+    expect(
+      puedeModificarContratos({
+        rol: "MUNICIPAL",
+        cargo: "INSPECTOR",
+        puede_modificar_contratos: false,
+      }),
+    ).toBe(false);
+    expect(
+      puedeModificarContratos({
+        rol: "EMPRESA",
+        cargo: "INSPECTOR",
+        puede_modificar_contratos: true,
+      }),
+    ).toBe(false);
   });
 });

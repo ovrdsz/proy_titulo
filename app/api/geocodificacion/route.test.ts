@@ -1,6 +1,11 @@
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+
+const authMock = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/backend-servidor", () => ({
+  llamarBackend: () => authMock(),
+}));
 
 import { GET } from "./route";
 
@@ -15,12 +20,27 @@ function solicitar(lat: string, lon: string) {
   return GET(new Request(url));
 }
 
+beforeEach(() => {
+  authMock.mockReset();
+  authMock.mockResolvedValue(Response.json({ id: 1 }));
+});
+
 afterEach(() => {
   vi.unstubAllGlobals();
   fetchMock.mockReset();
 });
 
 describe("GET /api/geocodificacion", () => {
+  test("exige una sesión válida antes de consultar Photon", async () => {
+    vi.stubGlobal("fetch", fetchMock);
+    authMock.mockResolvedValue(Response.json({ error: "sesion-expirada" }, { status: 401 }));
+
+    const respuesta = await solicitar("-33.4", "-70.6");
+
+    expect(respuesta.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   test("rechaza coordenadas fuera de rango", async () => {
     vi.stubGlobal("fetch", fetchMock);
 

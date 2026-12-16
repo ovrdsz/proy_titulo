@@ -1000,6 +1000,12 @@ export function PanelAdmin({
       tipo: "checkbox",
       visibleSi: (valores) => valores.cargo === "INSPECTOR",
     },
+    {
+      nombre: "puede_modificar_contratos",
+      label: "Puede administrar contratos y órdenes de compra",
+      tipo: "checkbox",
+      visibleSi: (valores) => valores.cargo === "INSPECTOR",
+    },
     { nombre: "is_active", label: "Activo", tipo: "checkbox" },
   ];
 
@@ -1147,6 +1153,7 @@ export function PanelAdmin({
             areas_ids: [],
             password: "",
             puede_reabrir: false,
+            puede_modificar_contratos: false,
             is_active: true,
           }}
           columnas={[

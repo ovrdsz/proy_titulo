@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { logout } from "@/lib/acciones";
+import { limpiarBorradoresLocales } from "@/lib/borradores-local";
 import {
   PUNTO_NOTIFICACION,
   TITULO_NOTIFICACION,
@@ -352,7 +353,13 @@ export function BarraSuperior({
         >
           {iniciales(usuario.nombre)}
         </div>
-        <form action={logout}>
+        <form
+          onSubmit={async (evento) => {
+            evento.preventDefault();
+            await limpiarBorradoresLocales(usuario.id).catch(() => {});
+            await logout();
+          }}
+        >
           <button
             type="submit"
             aria-label="Cerrar sesión"

@@ -27,6 +27,7 @@ import {
   type SeccionContrato,
 } from "@/lib/contratos";
 import { obtenerContrato } from "@/lib/contratos-servidor";
+import { puedeModificarContratos } from "@/lib/permisos";
 import { verificarSesion } from "@/lib/sesion";
 import { listarTickets } from "@/lib/tickets-servidor";
 
@@ -61,6 +62,7 @@ export default async function ContratoDetallePage({
 
   const usuario = await verificarSesion();
   if (usuario.rol === "EMPRESA") redirect("/tickets");
+  const puedeEditar = puedeModificarContratos(usuario);
   const contrato = await obtenerContrato(codigo);
   if (!contrato) redirect("/contratos");
 
@@ -108,19 +110,21 @@ export default async function ContratoDetallePage({
               {contrato.empresa} · RUT {contrato.rutEmpresa}
             </p>
           </div>
-          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            <EditarDatosContrato
-              codigo={contrato.codigo}
-              idLicitacion={contrato.idLicitacion}
-              montoActual={contrato.montoActual}
-            />
-            {contrato.fechaTerminoISO ? (
-              <ProrrogaContrato
+          {puedeEditar ? (
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+              <EditarDatosContrato
                 codigo={contrato.codigo}
-                fechaActual={contrato.fechaTerminoISO}
+                idLicitacion={contrato.idLicitacion}
+                montoActual={contrato.montoActual}
               />
-            ) : null}
-          </div>
+              {contrato.fechaTerminoISO ? (
+                <ProrrogaContrato
+                  codigo={contrato.codigo}
+                  fechaActual={contrato.fechaTerminoISO}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </Tarjeta>
 
@@ -253,14 +257,16 @@ export default async function ContratoDetallePage({
                     {contrato.ordenesCompra.length}{" "}
                     {contrato.ordenesCompra.length === 1 ? "orden" : "órdenes"}
                   </Chip>
-                  <BotonEnlace
-                    variant="secondary"
-                    size="sm"
-                    icon={<IconoMas className="h-3.5 w-3.5" />}
-                    href={`/contratos/ordenes/nuevo?contrato=${encodeURIComponent(contrato.codigo)}`}
-                  >
-                    Nueva orden
-                  </BotonEnlace>
+                  {puedeEditar ? (
+                    <BotonEnlace
+                      variant="secondary"
+                      size="sm"
+                      icon={<IconoMas className="h-3.5 w-3.5" />}
+                      href={`/contratos/ordenes/nuevo?contrato=${encodeURIComponent(contrato.codigo)}`}
+                    >
+                      Nueva orden
+                    </BotonEnlace>
+                  ) : null}
                 </div>
               }
             />

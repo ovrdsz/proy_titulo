@@ -1,8 +1,7 @@
 // Reducción de fotografías en el navegador, previa al envío.
 //
-// El backend también redimensiona (apps/tickets/imagenes.py), pero hacerlo acá
-// evita subir decenas de megabytes por cada ticket. Ambas partes comparten el
-// mismo límite de lado mayor y calidad para que el resultado sea equivalente.
+// El backend no redimensiona: valida cantidad, tamaño, extensión y firma del
+// archivo. Reducir acá evita subir decenas de megabytes por cada ticket.
 
 export const LADO_MAXIMO_FOTO = 1600;
 export const CALIDAD_JPEG = 0.85;

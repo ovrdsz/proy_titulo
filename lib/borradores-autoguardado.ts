@@ -70,6 +70,7 @@ function firma(
 }
 
 export function useBorradorTicket({
+  usuarioId = 0,
   borradorInicial,
   datos,
   fotos,
@@ -78,6 +79,7 @@ export function useBorradorTicket({
   onCargar,
   onSincronizado,
 }: {
+  usuarioId?: number;
   borradorInicial?: string;
   datos: DatosNuevoTicket;
   fotos: FotoConArchivo[];
@@ -221,7 +223,7 @@ export function useBorradorTicket({
           conflictoRef.current = true;
           setConflicto(resultado.conflicto);
           setEstado("conflicto");
-          await guardarBorradorLocal(registro);
+          await guardarBorradorLocal(registro, usuarioId);
           return;
         }
 
@@ -233,7 +235,7 @@ export function useBorradorTicket({
             : resultado.borrador;
 
         borradorRef.current = actualizado;
-        await guardarBorradorLocal(actualizado);
+        await guardarBorradorLocal(actualizado, usuarioId);
         ultimaFirmaRef.current = firma(
           actualizado.datos,
           actualizado.fotos.map((foto) => ({ ...foto, url: "" })),
@@ -254,7 +256,7 @@ export function useBorradorTicket({
         setEstado("sincronizado");
       } catch (error) {
         if (error instanceof BorradorEliminado) {
-          await eliminarBorradorLocal(registro.id).catch(() => {});
+          await eliminarBorradorLocal(registro.id, usuarioId).catch(() => {});
           borradorRef.current = null;
           setError(error.message);
           setEstado("inactivo");
@@ -268,7 +270,7 @@ export function useBorradorTicket({
               ? fusionar(actual, error.borrador)
               : error.borrador;
           borradorRef.current = parcial;
-          await guardarBorradorLocal(parcial).catch(() => {});
+          await guardarBorradorLocal(parcial, usuarioId).catch(() => {});
           ultimaFirmaRef.current = firma(
             parcial.datos,
             parcial.fotos.map((foto) => ({ ...foto, url: "" })),
@@ -298,7 +300,7 @@ export function useBorradorTicket({
         }
       }
     };
-  }, []);
+  }, [usuarioId]);
 
   useEffect(() => {
     if (!borradorInicial) return;
@@ -308,9 +310,9 @@ export function useBorradorTicket({
       setCargando(true);
       setError(null);
       try {
-        const soporta = await soportaBorradoresLocales();
+        const soporta = await soportaBorradoresLocales(usuarioId);
         let local = soporta
-          ? await leerBorradorLocal(borradorInicial)
+          ? await leerBorradorLocal(borradorInicial, usuarioId)
           : null;
 
         if (!local) {
@@ -326,7 +328,7 @@ export function useBorradorTicket({
             return;
           }
           local = await materializarBorrador(remoto);
-          if (soporta) await guardarBorradorLocal(local);
+          if (soporta) await guardarBorradorLocal(local, usuarioId);
         }
 
         if (cancelado) return;
@@ -360,7 +362,7 @@ export function useBorradorTicket({
     return () => {
       cancelado = true;
     };
-  }, [borradorInicial]);
+  }, [borradorInicial, usuarioId]);
 
   const sincronizar = useCallback(
     (registro: BorradorLocal, forzar = false) =>
@@ -388,7 +390,7 @@ export function useBorradorTicket({
     cambiosRef.current += 1;
     borradorRef.current = actual;
     setEstado("guardando");
-    void guardarBorradorLocal(actual).catch(() => setEstado("error"));
+    void guardarBorradorLocal(actual, usuarioId).catch(() => setEstado("error"));
 
     const temporizador = setTimeout(() => {
       void sincronizar(actual);
@@ -404,6 +406,7 @@ export function useBorradorTicket({
     adjuntos,
     construirRegistro,
     sincronizar,
+    usuarioId,
   ]);
 
   useEffect(() => {
@@ -414,7 +417,7 @@ export function useBorradorTicket({
     };
     const alSalir = () => {
       if (borradorRef.current) {
-        void guardarBorradorLocal(borradorRef.current);
+        void guardarBorradorLocal(borradorRef.current, usuarioId);
       }
     };
 
@@ -424,7 +427,7 @@ export function useBorradorTicket({
       window.removeEventListener("online", alVolverConexion);
       window.removeEventListener("pagehide", alSalir);
     };
-  }, [sincronizar]);
+  }, [sincronizar, usuarioId]);
 
   const guardarAhora = useCallback(async () => {
     const actual = construirRegistro();
@@ -435,18 +438,18 @@ export function useBorradorTicket({
     borradorRef.current = actual;
     setEstado("guardando");
     try {
-      await guardarBorradorLocal(actual);
+      await guardarBorradorLocal(actual, usuarioId);
     } catch {
       setEstado("error");
       return;
     }
     await sincronizar(actual);
-  }, [construirRegistro, sincronizar]);
+  }, [construirRegistro, sincronizar, usuarioId]);
 
   const descartar = useCallback(async () => {
     const actual = borradorRef.current;
     if (!actual) {
-      if (borradorInicial) await eliminarBorradorLocal(borradorInicial);
+      if (borradorInicial) await eliminarBorradorLocal(borradorInicial, usuarioId);
       return;
     }
 
@@ -457,23 +460,23 @@ export function useBorradorTicket({
         await eliminarBorradorRemoto(actual.remoteId);
       } catch {
         // El tombstone local evita que reaparezca; la lista reintenta borrarlo.
-        await guardarBorradorLocal({ ...actual, eliminado: true, pendiente: true });
+        await guardarBorradorLocal({ ...actual, eliminado: true, pendiente: true }, usuarioId);
         conservarTombstone = true;
       }
     }
     if (!conservarTombstone) {
-      await eliminarBorradorLocal(actual.id);
+      await eliminarBorradorLocal(actual.id, usuarioId);
     }
     borradorRef.current = null;
     setConflicto(null);
     conflictoRef.current = false;
     setEstado("inactivo");
-  }, [borradorInicial]);
+  }, [borradorInicial, usuarioId]);
 
   const recargarRemoto = useCallback(async () => {
     if (!conflicto) return;
     const local = await materializarBorrador(conflicto.borrador);
-    await guardarBorradorLocal(local);
+    await guardarBorradorLocal(local, usuarioId);
     borradorRef.current = local;
     conflictoRef.current = false;
     setConflicto(null);
@@ -485,7 +488,7 @@ export function useBorradorTicket({
     );
     onCargarRef.current(contenidoDesdeLocal(local));
     setEstado("sincronizado");
-  }, [conflicto]);
+  }, [conflicto, usuarioId]);
 
   const sobrescribir = useCallback(async () => {
     const actual = construirRegistro();
@@ -493,9 +496,9 @@ export function useBorradorTicket({
     conflictoRef.current = false;
     setConflicto(null);
     borradorRef.current = actual;
-    await guardarBorradorLocal(actual);
+    await guardarBorradorLocal(actual, usuarioId);
     await sincronizar(actual, true);
-  }, [construirRegistro, sincronizar]);
+  }, [construirRegistro, sincronizar, usuarioId]);
 
   return {
     estado,

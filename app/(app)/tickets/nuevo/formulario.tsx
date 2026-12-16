@@ -109,6 +109,7 @@ interface PrioridadOpcion {
 }
 
 interface FormularioNuevoTicketProps {
+  usuarioId?: number;
   creador: string;
   puedeModificarFecha?: boolean;
   contratos: Contrato[];
@@ -146,6 +147,7 @@ function ahoraLocal(): string {
 }
 
 export function FormularioNuevoTicket({
+  usuarioId = 0,
   creador,
   puedeModificarFecha = false,
   contratos,
@@ -260,6 +262,7 @@ export function FormularioNuevoTicket({
     recargarRemoto,
     sobrescribir,
   } = useBorradorTicket({
+    usuarioId,
     borradorInicial,
     datos,
     fotos,

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/tabla";
 import { FilaCliqueable } from "@/components/ui/fila-cliqueable";
 import { verificarSesion } from "@/lib/sesion";
+import { puedeModificarContratos } from "@/lib/permisos";
 import { listarContratos } from "@/lib/contratos-servidor";
 
 export default async function ContratosPage({
@@ -30,6 +31,7 @@ export default async function ContratosPage({
   const usuario = await verificarSesion();
   if (usuario.rol === "EMPRESA") redirect("/tickets");
   const contratos = await listarContratos();
+  const puedeEditar = puedeModificarContratos(usuario);
 
   return (
     <>
@@ -37,12 +39,14 @@ export default async function ContratosPage({
         titulo="Contratos"
         descripcion="Catastro de contratos fiscalizados por la municipalidad."
         acciones={
-          <BotonEnlace
-            icon={<IconoMas className="h-4 w-4" />}
-            href="/contratos/nuevo"
-          >
-            Nuevo contrato
-          </BotonEnlace>
+          puedeEditar ? (
+            <BotonEnlace
+              icon={<IconoMas className="h-4 w-4" />}
+              href="/contratos/nuevo"
+            >
+              Nuevo contrato
+            </BotonEnlace>
+          ) : undefined
         }
       />
 

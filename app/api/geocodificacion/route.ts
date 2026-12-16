@@ -1,5 +1,6 @@
 import "server-only";
 
+import { llamarBackend } from "@/lib/backend-servidor";
 import {
   mapearResultadoPhoton,
   mapearResultadosBusqueda,
@@ -24,6 +25,22 @@ const CACHE_BUSQUEDA = new Map<string, SugerenciaBusqueda[]>();
 function limpiarCache(): void {
   if (CACHE.size > MAX_CACHE) CACHE.clear();
   if (CACHE_BUSQUEDA.size > MAX_CACHE) CACHE_BUSQUEDA.clear();
+}
+
+const VENTANA_LIMITE_MS = 60_000;
+const MAX_CONSULTAS_POR_MINUTO = 120;
+const CONSULTAS = new Map<string, { inicio: number; cantidad: number }>();
+
+function permitirConsulta(clave: string): boolean {
+  const ahora = Date.now();
+  const registro = CONSULTAS.get(clave);
+  if (!registro || ahora - registro.inicio >= VENTANA_LIMITE_MS) {
+    CONSULTAS.set(clave, { inicio: ahora, cantidad: 1 });
+    return true;
+  }
+  if (registro.cantidad >= MAX_CONSULTAS_POR_MINUTO) return false;
+  registro.cantidad += 1;
+  return true;
 }
 
 function parsearCoordenada(valor: string | null): number | null {
@@ -77,6 +94,26 @@ async function buscarEnPhoton(consulta: string): Promise<Response> {
 }
 
 export async function GET(request: Request): Promise<Response> {
+  const autenticacion = await llamarBackend("/api/auth/me/");
+  if (!autenticacion.ok) {
+    const cuerpo = (await autenticacion.json().catch(() => null)) as {
+      error?: string;
+    } | null;
+    return Response.json(
+      { error: cuerpo?.error ?? "sesion-expirada" },
+      { status: autenticacion.status === 401 ? 401 : 502 },
+    );
+  }
+  const perfil = (await autenticacion.json().catch(() => null)) as {
+    id?: number;
+  } | null;
+  const claveLimite = perfil?.id
+    ? `usuario:${perfil.id}`
+    : `ip:${request.headers.get("x-forwarded-for") ?? "local"}`;
+  if (!permitirConsulta(claveLimite)) {
+    return Response.json({ error: "limite-excedido" }, { status: 429 });
+  }
+
   const params = new URL(request.url).searchParams;
   if (params.has("q")) {
     return buscarEnPhoton(params.get("q") ?? "");

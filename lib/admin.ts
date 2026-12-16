@@ -46,6 +46,7 @@ export interface UsuarioAdmin {
   areas: AreaAdmin[];
   is_active: boolean;
   puede_reabrir: boolean;
+  puede_modificar_contratos?: boolean;
   invitacion_pendiente?: boolean;
 }
 

@@ -5,7 +5,8 @@ import { FormularioOrdenCompra } from "@/components/contratos/formulario-orden-c
 import { CabeceraPagina } from "@/components/ui/cabecera-pagina";
 import { Tarjeta } from "@/components/ui/tarjeta";
 import { listarContratos } from "@/lib/contratos-servidor";
-import { getRol } from "@/lib/sesion";
+import { puedeModificarContratos } from "@/lib/permisos";
+import { verificarSesion } from "@/lib/sesion";
 
 export default async function NuevaOrdenPage({
   searchParams,
@@ -13,8 +14,9 @@ export default async function NuevaOrdenPage({
   searchParams: Promise<{ contrato?: string }>;
 }) {
   const { contrato: contratoParam } = await searchParams;
-  const rol = await getRol();
-  if (rol === "empresa") redirect("/tickets");
+  const usuario = await verificarSesion();
+  if (usuario.rol === "EMPRESA") redirect("/tickets");
+  if (!puedeModificarContratos(usuario)) redirect("/contratos");
   const contratos = await listarContratos();
   const contratoSeleccionado =
     contratos.find((c) => c.codigo === contratoParam)?.codigo ??

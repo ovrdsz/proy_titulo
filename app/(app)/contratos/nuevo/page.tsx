@@ -9,11 +9,13 @@ import {
   obtenerConfiguracionCodigoContrato,
 } from "@/lib/contratos-servidor";
 import { listarSupervisores } from "@/lib/admin-servidor";
-import { getRol } from "@/lib/sesion";
+import { puedeModificarContratos } from "@/lib/permisos";
+import { verificarSesion } from "@/lib/sesion";
 
 export default async function NuevoContratoPage() {
-  const rol = await getRol();
-  if (rol === "empresa") redirect("/tickets");
+  const usuario = await verificarSesion();
+  if (usuario.rol === "EMPRESA") redirect("/tickets");
+  if (!puedeModificarContratos(usuario)) redirect("/contratos");
   const [empresas, supervisores, contratos, codigo] = await Promise.all([
     listarEmpresas(),
     listarSupervisores(),
